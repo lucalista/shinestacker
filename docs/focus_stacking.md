@@ -77,6 +77,9 @@ Arguments for the constructor are:
    * ```kernel_size``` (optional, default: 5)
    * ```gen_kernel``` (optional, default: 0.4)
    * ```float_type``` (optional, default: ```FLOAT_32```, possible values: ```FLOAT_32```, ```FLOAT_64```): precision for internal image representation
+   * ```halo_reduction``` (optional, default: ```True```): reduces halos and ghost contours around foreground objects on defocused backgrounds. By default, every pyramid level takes, pixel by pixel, the frame with the highest local energy; in a defocused background the strongest structure on coarse levels is often the blurred contour of a nearby object, so contours from many frames are collected and mixed with the wrong low frequencies. With this option, coarse levels and the base level are instead taken from the frame that has the most fine detail in the neighbourhood, i.e. the frame in which the nearby edge is sharp, consistently across levels. Fine levels are unchanged. It needs one additional single-channel map per frame and guided level.
+   * ```halo_min_level``` (optional, default: 1): finest pyramid level (0 = finest) from which halo reduction applies.
+   * ```halo_smoothing``` (optional, default: 8): spatial smoothing (Gaussian sigma, in pixels of each level) of the per-frame focus support used for halo reduction; larger values give more coherent frame choices in the background.
 
 ```PyramidTilesStack```, a pyramid algorithm that uses I/O-buffered tile merging to optimize memory use for large files
 

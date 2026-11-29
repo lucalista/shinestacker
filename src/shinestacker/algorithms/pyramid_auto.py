@@ -35,6 +35,9 @@ class PyramidAutoStack(BaseStackAlgo):
         self.min_tile_size = kwargs.get('min_tile_size', pyramid_default_params['min_tile_size'])
         self.min_n_tiled_layers = kwargs.get(
             'min_n_tiled_layers', pyramid_default_params['min_n_tiled_layers'])
+        self.halo_params = {
+            key: kwargs.get(key, pyramid_default_params[key])
+            for key in ('halo_reduction', 'halo_min_level', 'halo_smoothing')}
         self._implementation = None
         self.dtype = None
         self.shape = None
@@ -58,7 +61,8 @@ class PyramidAutoStack(BaseStackAlgo):
                 min_size=self.min_size,
                 kernel_size=self.kernel_size,
                 gen_kernel=self.gen_kernel,
-                float_type=self.float_type_opt
+                float_type=self.float_type_opt,
+                **self.halo_params
             )
             self.print_message(": using memory-based pyramid stacking")
         else:
@@ -70,7 +74,8 @@ class PyramidAutoStack(BaseStackAlgo):
                 float_type=self.float_type_opt,
                 tile_size=optimal_params['tile_size'],
                 n_tiled_layers=optimal_params['n_tiled_layers'],
-                max_threads=self.num_threads
+                max_threads=self.num_threads,
+                **self.halo_params
             )
             self.print_message(f": using tile-based pyramid stacking, "
                                f"tile size: {optimal_params['tile_size']}, "
@@ -90,8 +95,11 @@ class PyramidAutoStack(BaseStackAlgo):
     def _estimate_memory_memory(self):
         h, w = self.shape[:2]
         total_memory = 0
-        for _ in range(self.n_levels):
+        min_halo_level = self.halo_params['halo_min_level']
+        for level in range(self.n_levels):
             total_memory += h * w * self.bytes_per_pixel
+            if self.halo_params['halo_reduction'] and level >= min_halo_level:
+                total_memory += h * w * np.dtype(np.float32).itemsize
             h, w = max(1, h // 2), max(1, w // 2)
         return self.overhead * total_memory * self.n_frames
 
@@ -152,7 +160,8 @@ class PyramidAutoStack(BaseStackAlgo):
                 min_size=self.min_size,
                 kernel_size=self.kernel_size,
                 gen_kernel=self.gen_kernel,
-                float_type=self.float_type_opt
+                float_type=self.float_type_opt,
+                **self.halo_params
             )
             self.init_implementation(self._implementation)
             return self._implementation.focus_stack()

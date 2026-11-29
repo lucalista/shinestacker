@@ -25,6 +25,11 @@ class PyramidBase(BaseStackAlgo):
         kernel = np.array([0.25 - gen_kernel / 2.0, 0.25,
                            gen_kernel, 0.25, 0.25 - gen_kernel / 2.0])
         self.gen_kernel_1d = kernel
+        self.halo_reduction = kwargs.get('halo_reduction', default_params['halo_reduction'])
+        self.halo_min_level = max(0, int(kwargs.get(
+            'halo_min_level', default_params['halo_min_level'])))
+        self.halo_smoothing = float(kwargs.get(
+            'halo_smoothing', default_params['halo_smoothing']))
         self.dtype = None
         self.num_pixel_values = None
         self.max_pixel_value = None
@@ -170,6 +175,49 @@ class PyramidBase(BaseStackAlgo):
             fused[y:y_end] = self._fuse_laplacian_chunk(laplacians_list, y, y_end)
         return fused
 
+    def halo_guided(self, level, n_levels):
+        """True if `level` (0 = finest, n_levels - 1 = base) is fused by focus support."""
+        return self.halo_reduction and self.halo_min_level <= level < n_levels
+
+    def focus_support_pyramid(self, laplacian):
+        """Per-frame focus support for halo reduction.
+
+        `laplacian` is ordered from the finest level to the base. The support of
+        a level is the local fine-detail amplitude of this frame, reduced to the
+        level resolution and spatially smoothed. In a defocused region next to an
+        edge it tells which frame renders that edge sharply, so that coarse levels
+        and the base can be taken consistently from that frame instead of
+        collecting the blurred contours of other frames (ghosting, halos).
+        Returns a dict {level: support map} for the guided levels only."""
+        n_levels = len(laplacian)
+        gray = cv2.cvtColor(laplacian[0][..., :3].astype(np.float32, copy=False),
+                            cv2.COLOR_BGR2GRAY)
+        support = np.sqrt(np.maximum(self.convolve(gray * gray), 0))
+        out = {}
+        for level in range(n_levels):
+            if level > 0:
+                support = self.reduce_layer(support)
+                h, w = laplacian[level].shape[:2]
+                support = support[:h, :w]
+            if self.halo_guided(level, n_levels):
+                smoothed = support
+                if level > 0 and self.halo_smoothing > 0:
+                    smoothed = cv2.GaussianBlur(support, (0, 0), self.halo_smoothing,
+                                                borderType=cv2.BORDER_REFLECT101)
+                out[level] = smoothed.astype(np.float32, copy=False)
+        return out
+
+    @staticmethod
+    def fuse_by_support(images, supports):
+        """Per pixel, take the image whose support is highest (first one on ties)."""
+        fused = np.array(images[0], copy=True)
+        best = np.array(supports[0], dtype=np.float32, copy=True)
+        for img, sup in zip(images[1:], supports[1:]):
+            better = sup > best
+            np.copyto(best, sup, where=better)
+            fused[better] = img[better]
+        return fused
+
 
 class PyramidStack(PyramidBase):
     supports_alpha = True
@@ -181,8 +229,14 @@ class PyramidStack(PyramidBase):
         laplacian = self.single_image_laplacian(img, levels)
         return laplacian[::-1]
 
-    def fuse_pyramids(self, all_laplacians):
-        fused = [self.get_fused_base([p[-1] for p in all_laplacians])]
+    def fuse_pyramids(self, all_laplacians, all_supports=None):
+        n_levels = len(all_laplacians[0])
+        base_level = n_levels - 1
+        if all_supports is not None and self.halo_guided(base_level, n_levels):
+            fused = [self.fuse_by_support([p[-1] for p in all_laplacians],
+                                          [s[base_level] for s in all_supports])]
+        else:
+            fused = [self.get_fused_base([p[-1] for p in all_laplacians])]
         count = 0
         n_layers = len(all_laplacians[0]) - 2
         self.process.callback(constants.CALLBACKS_SET_TOTAL_ACTIONS,
@@ -190,7 +244,11 @@ class PyramidStack(PyramidBase):
         action_count = 0
         for layer in range(n_layers, -1, -1):
             self.print_message(f': fusing pyramids, layer: {layer + 1}')
-            fused.append(self.fuse_laplacian([p[layer] for p in all_laplacians]))
+            if all_supports is not None and self.halo_guided(layer, n_levels):
+                fused.append(self.fuse_by_support([p[layer] for p in all_laplacians],
+                                                  [s[layer] for s in all_supports]))
+            else:
+                fused.append(self.fuse_laplacian([p[layer] for p in all_laplacians]))
             count += 1
             self.after_step(self._steps_per_frame * self.n_frames + count)
             self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
@@ -202,6 +260,7 @@ class PyramidStack(PyramidBase):
 
     def focus_stack(self):
         all_laplacians = []
+        all_supports = [] if self.halo_reduction else None
         for i, img_path in enumerate(self.filenames):
             self.print_message(
                 f": reading and validating {self.image_str(i)}")
@@ -214,7 +273,10 @@ class PyramidStack(PyramidBase):
             self.print_message(
                 f": processing {self.image_str(i)}")
             try:
-                all_laplacians.append(self.process_single_image(img, self.n_levels))
+                laplacian = self.process_single_image(img, self.n_levels)
+                all_laplacians.append(laplacian)
+                if all_supports is not None:
+                    all_supports.append(self.focus_support_pyramid(laplacian))
             except Exception as e:
                 err_msg = f"failed to process {self.image_str(i)}: {str(e)}"
                 self.process.sub_message_r(color_str(f": {err_msg}", constants.LOG_COLOR_ALERT),
@@ -225,6 +287,6 @@ class PyramidStack(PyramidBase):
             self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
                                   self.process.input_path, filename, 201)
             self.check_running()
-        stacked_image = self.collapse(self.fuse_pyramids(all_laplacians))
+        stacked_image = self.collapse(self.fuse_pyramids(all_laplacians, all_supports))
         stacked_image = self.unpremultiply_alpha(stacked_image)
         return np.rint(stacked_image).astype(self.dtype)

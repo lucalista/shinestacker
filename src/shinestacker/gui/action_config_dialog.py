@@ -407,6 +407,19 @@ class FocusStackBaseConfigurator(DefaultActionConfigurator):
             options=self.FLOAT_OPTIONS, values=constants.VALID_FLOATS,
             default=dict(zip(constants.VALID_FLOATS,
                              self.FLOAT_OPTIONS))[AppConfig.get('pyramid_params')['float_type']])
+        self.add_field_to_layout(
+            q_pyramid.layout(), 'pyramid_halo_reduction', FIELD_BOOL, 'Halo reduction',
+            required=False, default=AppConfig.get('pyramid_params')['halo_reduction'])
+        self.add_field_to_layout(
+            q_pyramid.layout(), 'pyramid_halo_min_level', FIELD_INT, 'Halo reduction from level',
+            expert=True,
+            required=False, default=AppConfig.get('pyramid_params')['halo_min_level'],
+            min_val=0, max_val=10)
+        self.add_field_to_layout(
+            q_pyramid.layout(), 'pyramid_halo_smoothing', FIELD_FLOAT, 'Halo reduction smoothing',
+            expert=True,
+            required=False, default=AppConfig.get('pyramid_params')['halo_smoothing'],
+            min_val=0.0, max_val=64.0)
         py_mode = self.add_field_to_layout(
             q_pyramid.layout(), 'pyramid_mode', FIELD_COMBO, 'Mode',
             expert=True,
