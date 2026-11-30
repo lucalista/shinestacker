@@ -81,6 +81,10 @@ Arguments for the constructor are:
    * ```halo_min_level``` (optional, default: 1): finest pyramid level (0 = finest) from which halo reduction applies.
    * ```halo_smoothing``` (optional, default: 8): spatial smoothing (Gaussian sigma, in pixels of each level) of the per-frame focus support used for halo reduction; larger values give more coherent frame choices in the background.
 
+The GUI's Settings → Project Settings → Focus Stacking - Pyramid section sets defaults
+for these three options in new focus-stacking configurations. Halo reduction remains
+off by default; the level and smoothing controls in the action dialog require expert mode.
+
 ```PyramidTilesStack```, a pyramid algorithm that uses I/O-buffered tile merging to optimize memory use for large files
 
 Tiles include overlapping pixels for focus-energy calculation so that internal tile boundaries
