@@ -139,7 +139,10 @@ DEFAULTS = {
         'mode': 'auto',
         'max_tile_size': 4096,
         'min_tile_size': 128,
-        'min_n_tiled_layers': 1
+        'min_n_tiled_layers': 1,
+        'halo_reduction': True,
+        'halo_min_level': 1,
+        'halo_smoothing': 8.0
     },
     'noise_detection_params': {
         'method': 'norm_lab',

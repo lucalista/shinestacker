@@ -240,7 +240,7 @@ def test_process_tile_no_laplacians():
 
 
 def test_fuse_pyramids_mock():
-    pts = PyramidTilesStack()
+    pts = PyramidTilesStack(halo_reduction=False)
     pts.print_message = MagicMock()
     pts.check_running = MagicMock()
     pts.after_step = MagicMock()
@@ -499,7 +499,8 @@ def test_parallel_frame_failure_waits_for_workers_before_cleanup():
 
 @pytest.mark.parametrize("threads", [1, 2])
 def test_focus_stack_missing_tile_fails_and_cleans_up(threads):
-    pts = PyramidTilesStack(max_threads=threads, tile_size=10, n_tiled_layers=1)
+    pts = PyramidTilesStack(max_threads=threads, tile_size=10, n_tiled_layers=1,
+                            halo_reduction=False)
     pts.num_threads = threads
     pts.filenames = ['first.jpg', 'second.jpg']
     pts.shape = (10, 10, 3)
@@ -526,7 +527,7 @@ def test_focus_stack_missing_tile_fails_and_cleans_up(threads):
 
 def test_failed_tiled_stack_does_not_write_output(tmp_path):
     from shinestacker.algorithms.stack import FocusStack
-    pts = PyramidTilesStack(max_threads=1)
+    pts = PyramidTilesStack(max_threads=1, halo_reduction=False)
     pts.num_threads = 1
     pts.filenames = ['first.jpg', 'second.jpg']
     pts.shape = (10, 10, 3)

@@ -63,10 +63,30 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
         level_count = self.process_single_image(img, self.n_levels, idx)
         return idx, img_path, level_count
 
+    def support_path(self, img_index, level):
+        # named to match the 'img_*_level_*.npy' cleanup pattern
+        return os.path.join(self.temp_dir_path, f'img_{img_index}_level_{level}_support.npy')
+
+    def _delete_support_files(self, level, num_images):
+        if not self.halo_reduction:
+            return
+        for img_index in range(num_images):
+            path = self.support_path(img_index, level)
+            if os.path.exists(path):
+                try:
+                    os.remove(path)
+                except Exception as e:
+                    traceback.print_exc()
+                    self.print_message(f': warning: could not delete {path}: {str(e)}')
+
     def process_single_image(self, img, levels, img_index):
         img = self.premultiply_alpha(img)
         laplacian = self.single_image_laplacian(img, levels)
         self.level_shapes[img_index] = [level.shape for level in laplacian[::-1]]
+        if self.halo_reduction:
+            for level, support in self.focus_support_pyramid(laplacian[::-1]).items():
+                self._check_disk_space()
+                np.save(self.support_path(img_index, level), support)
         for level_idx, level_data in enumerate(laplacian[::-1]):
             h, w = level_data.shape[:2]
             if level_idx < self.n_tiled_layers and level_idx < len(laplacian) - 1:
@@ -101,6 +121,26 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
 
     def load_level(self, img_index, level):
         return np.load(os.path.join(self.temp_dir_path, f'img_{img_index}_level_{level}.npy'))
+
+    def load_support(self, img_index, level, bounds=None):
+        support = np.load(self.support_path(img_index, level), mmap_mode='r')
+        if bounds is not None:
+            y_start, y_end, x_start, x_end = bounds
+            support = support[y_start:y_end, x_start:x_end]
+        return np.array(support)
+
+    def _uses_support(self, level, all_level_counts):
+        return self.halo_guided(level, max(all_level_counts))
+
+    def _fuse_level(self, laplacians, level, all_level_counts, bounds=None, base=False):
+        if self._uses_support(level, all_level_counts):
+            supports = [self.load_support(img_index, level, bounds)
+                        for img_index in range(self.num_images())
+                        if level < all_level_counts[img_index]]
+            return self.fuse_by_support(laplacians, supports)
+        if base:
+            return self.get_fused_base(laplacians)
+        return self.fuse_laplacian(laplacians)
 
     def cleanup_temp_files(self):
         try:
@@ -191,8 +231,9 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                             f"failed to load tile for frame {img_index + 1}: {e}") from e
             if not laplacians:
                 raise RuntimeError("no frames available")
-            fused = self.fuse_laplacian(laplacians)
-            y_start, _, x_start, _ = self._tile_bounds(y, x, h, w)
+            bounds = self._tile_bounds(y, x, h, w)
+            fused = self._fuse_level(laplacians, level, all_level_counts, bounds)
+            y_start, _, x_start, _ = bounds
             height, width = min(self.tile_size, h - y), min(self.tile_size, w - x)
             return fused[y - y_start:y - y_start + height,
                          x - x_start:x - x_start + width]
@@ -238,17 +279,17 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                     fused_level, count = self._fuse_level_tiles_serial(
                         level, num_images, all_level_counts, h, w, count)
                 self._delete_level_tiles(level, num_images, all_level_counts, h, w)
+                self._delete_support_files(level, num_images)
             else:
                 laplacians = []
                 for img_index in range(num_images):
                     if level < all_level_counts[img_index]:
                         laplacian = self.load_level(img_index, level)
                         laplacians.append(laplacian)
-                if level == max_levels - 1:
-                    fused_level = self.get_fused_base(laplacians)
-                else:
-                    fused_level = self.fuse_laplacian(laplacians)
+                fused_level = self._fuse_level(laplacians, level, all_level_counts,
+                                               base=level == max_levels - 1)
                 self._delete_level_files(level, num_images, all_level_counts)
+                self._delete_support_files(level, num_images)
                 self.check_running(lambda: None)
             fused.append(fused_level)
             count += 1
@@ -309,6 +350,8 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                 scale = 2 ** level
                 h = max(1, (self.shape[0] + scale - 1) // scale)
                 w = max(1, (self.shape[1] + scale - 1) // scale)
+                if self.halo_guided(level, self.n_levels + 1):
+                    processing_size_bytes += h * w * np.dtype(np.float32).itemsize
                 if level < self.n_tiled_layers and level < self.n_levels:
                     for y in range(0, h, self.tile_size):
                         for x in range(0, w, self.tile_size):
