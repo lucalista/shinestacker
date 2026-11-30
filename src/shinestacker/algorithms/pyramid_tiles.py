@@ -64,7 +64,6 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
         return idx, img_path, level_count
 
     def support_path(self, img_index, level):
-        # named to match the 'img_*_level_*.npy' cleanup pattern
         return os.path.join(self.temp_dir_path, f'img_{img_index}_level_{level}_support.npy')
 
     def _delete_support_files(self, level, num_images):

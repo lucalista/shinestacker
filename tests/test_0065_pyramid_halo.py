@@ -32,8 +32,6 @@ def write_frames(tmp_path, frames):
 
 
 def defocus_stack(shape=(96, 112), dtype=np.uint16, sharp_index=2, n_frames=4):
-    """A textured bright disk on a smooth dark background; one frame is sharp,
-    the others are increasingly blurred versions of it."""
     rng = np.random.default_rng(3)
     h, w = shape
     yy, xx = np.mgrid[0:h, 0:w]

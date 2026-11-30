@@ -176,19 +176,9 @@ class PyramidBase(BaseStackAlgo):
         return fused
 
     def halo_guided(self, level, n_levels):
-        """True if `level` (0 = finest, n_levels - 1 = base) is fused by focus support."""
         return self.halo_reduction and self.halo_min_level <= level < n_levels
 
     def focus_support_pyramid(self, laplacian):
-        """Per-frame focus support for halo reduction.
-
-        `laplacian` is ordered from the finest level to the base. The support of
-        a level is the local fine-detail amplitude of this frame, reduced to the
-        level resolution and spatially smoothed. In a defocused region next to an
-        edge it tells which frame renders that edge sharply, so that coarse levels
-        and the base can be taken consistently from that frame instead of
-        collecting the blurred contours of other frames (ghosting, halos).
-        Returns a dict {level: support map} for the guided levels only."""
         n_levels = len(laplacian)
         gray = cv2.cvtColor(laplacian[0][..., :3].astype(np.float32, copy=False),
                             cv2.COLOR_BGR2GRAY)
@@ -209,7 +199,6 @@ class PyramidBase(BaseStackAlgo):
 
     @staticmethod
     def fuse_by_support(images, supports):
-        """Per pixel, take the image whose support is highest (first one on ties)."""
         fused = np.array(images[0], copy=True)
         best = np.array(supports[0], dtype=np.float32, copy=True)
         for img, sup in zip(images[1:], supports[1:]):
