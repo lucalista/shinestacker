@@ -1,6 +1,5 @@
 # pylint: disable=C0114, C0116, E1101
 import glob
-import logging
 import os
 from unittest.mock import MagicMock
 import cv2
@@ -98,18 +97,6 @@ def test_halo_enabled_changes_coarse_selection(tmp_path):
     stack.fuse_by_support = MagicMock(wraps=stack.fuse_by_support)
     stack.focus_stack()
     assert stack.fuse_by_support.called
-
-
-@pytest.mark.parametrize("stack_class", [PyramidStack, PyramidTilesStack])
-@pytest.mark.parametrize("enabled", [False, True])
-def test_halo_reduction_warning(tmp_path, stack_class, enabled):
-    paths = write_frames(tmp_path, defocus_stack(n_frames=2, sharp_index=1))
-    stack = prepare(stack_class(min_size=16, halo_reduction=enabled), paths)
-    stack.focus_stack()
-    warnings = [call for call in stack.print_message.call_args_list
-                if call.kwargs.get('level') == logging.WARNING
-                and 'may reduce detail' in call.args[0]]
-    assert len(warnings) == int(enabled)
 
 
 @pytest.mark.parametrize("dtype", [np.uint8, np.uint16])

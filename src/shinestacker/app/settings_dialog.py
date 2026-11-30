@@ -9,7 +9,6 @@ from .. config.settings import Settings
 from .. config.constants import constants
 from .. config.gui_constants import gui_constants
 from .. config.defaults import DEFAULTS
-from .. algorithms.pyramid import HALO_REDUCTION_WARNING
 from .. gui.config_dialog import ConfigDialog
 from .. gui.action_config import add_tab, create_tab_widget
 from .. gui.action_config_dialog import AlignFramesConfigBase
@@ -412,9 +411,8 @@ class SettingsDialog(ConfigDialog, AlignFramesConfigBase):
             ]),
             ("Focus Stacking - Pyramid", [
                 NestedCheckBoxParameter(
-                    'pyramid_params', 'halo_reduction', 'Halo reduction (may reduce detail):',
-                    DEFAULTS['pyramid_params']['halo_reduction'],
-                    tooltip=HALO_REDUCTION_WARNING),
+                    'pyramid_params', 'halo_reduction', 'Halo reduction:',
+                    DEFAULTS['pyramid_params']['halo_reduction']),
                 NestedSpinBoxParameter(
                     'pyramid_params', 'halo_min_level', 'Halo reduction from level:',
                     DEFAULTS['pyramid_params']['halo_min_level'], 0, 10),
