@@ -13,13 +13,21 @@ TYPE_NAME_APP_CONFIG_MAP = {
 
 
 class ActionConfig:
-    def __init__(self, type_name: str, params=None, parent=None):
+    def __init__(self, type_name: str, params=None, parent=None, _apply_pyramid_defaults=True):
         self.type_name = type_name
         app_config_params_key = TYPE_NAME_APP_CONFIG_MAP.get(type_name, '')
         if app_config_params_key != '':
             self.params = AppConfig.get(app_config_params_key, {})
         else:
             self.params = {}
+        if (_apply_pyramid_defaults and
+                type_name in (constants.ACTION_FOCUSSTACK, constants.ACTION_FOCUSSTACKBUNCH)):
+            pyramid_defaults = AppConfig.get('pyramid_params')
+            self.params = {
+                **self.params,
+                **{f'pyramid_{key}': pyramid_defaults[key]
+                   for key in ('halo_reduction', 'halo_min_level', 'halo_smoothing')}
+            }
         if params:
             self.params = {**self.params, **params}
         self.metadata = {}
@@ -42,7 +50,8 @@ class ActionConfig:
         action.parent = self
 
     def clone(self, name_postfix=''):
-        c = ActionConfig(self.type_name, deepcopy(self.params), self.parent)
+        c = ActionConfig(self.type_name, deepcopy(self.params), self.parent,
+                         _apply_pyramid_defaults=False)
         if len(self.metadata) > 0:
             c.metadata = deepcopy(self.metadata)
         c.sub_actions = [s.clone() for s in self.sub_actions]
@@ -61,7 +70,7 @@ class ActionConfig:
 
     @classmethod
     def from_dict(cls, data, version):
-        a = ActionConfig(data['type_name'], data['params'])
+        a = ActionConfig(data['type_name'], data['params'], _apply_pyramid_defaults=False)
         if 'metadata' in data.keys():
             a.metadata = data['metadata']
         if 'sub_actions' in data.keys():

@@ -2,7 +2,9 @@ import pytest
 from unittest.mock import patch
 import tempfile
 from shinestacker.config.app_config import AppConfig
+from shinestacker.config.constants import constants
 from shinestacker.config.settings import Settings
+from shinestacker.gui.project_model import ActionConfig
 
 
 def test_singleton_instance():
@@ -56,3 +58,29 @@ def test_loads_defaults():
             instance = AppConfig.instance()
             settings = Settings.instance()
             assert instance.config == settings.settings
+
+
+@pytest.mark.parametrize("action_type", [constants.ACTION_FOCUSSTACK,
+                                         constants.ACTION_FOCUSSTACKBUNCH])
+def test_halo_defaults_for_new_actions(tmp_path, monkeypatch, action_type):
+    monkeypatch.setattr(Settings, '_instance', None)
+    monkeypatch.setattr(Settings, '_observers', [])
+    monkeypatch.setattr(AppConfig, '_instance', None)
+    monkeypatch.setattr(Settings, 'get_config_dir', lambda self: str(tmp_path))
+    settings = Settings.instance()
+    AppConfig.instance()
+    expected = {'halo_reduction': True, 'halo_min_level': 2, 'halo_smoothing': 4.5}
+    settings.set('pyramid_params', {**settings.get('pyramid_params'), **expected})
+    settings.update()
+
+    action = ActionConfig(action_type, {'name': 'stack'})
+    assert {key: action.params[f'pyramid_{key}'] for key in expected} == expected
+    override = ActionConfig(action_type, {'pyramid_halo_reduction': False})
+    assert override.params['pyramid_halo_reduction'] is False
+    old = ActionConfig.from_dict({'type_name': action_type, 'params': {'name': 'old'}}, 1)
+    assert 'pyramid_halo_reduction' not in old.params
+    assert 'pyramid_halo_reduction' not in old.clone().params
+
+    Settings.reset_instance_only_for_testing()
+    reloaded = Settings.instance()
+    assert all(reloaded.get('pyramid_params')[key] == value for key, value in expected.items())

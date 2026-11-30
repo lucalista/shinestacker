@@ -409,6 +409,17 @@ class SettingsDialog(ConfigDialog, AlignFramesConfigBase):
                     'focus_stack_params', 'max_threads', 'Max. num. of cores:',
                     DEFAULTS['focus_stack_params']['max_threads'], 0, 256),
             ]),
+            ("Focus Stacking - Pyramid", [
+                NestedCheckBoxParameter(
+                    'pyramid_params', 'halo_reduction', 'Halo reduction:',
+                    DEFAULTS['pyramid_params']['halo_reduction']),
+                NestedSpinBoxParameter(
+                    'pyramid_params', 'halo_min_level', 'Halo reduction from level:',
+                    DEFAULTS['pyramid_params']['halo_min_level'], 0, 10),
+                NestedDoubleSpinBoxParameter(
+                    'pyramid_params', 'halo_smoothing', 'Halo reduction smoothing:',
+                    DEFAULTS['pyramid_params']['halo_smoothing'], 0.0, 64.0, 0.1)
+            ]),
             ("Focus Stacking - Naming", [
                 NestedComboBoxParameter(
                     'focus_stack_params', 'naming_mode', 'Default filename mode:',
@@ -484,6 +495,7 @@ class SettingsDialog(ConfigDialog, AlignFramesConfigBase):
             "Combined Actions",
             "Align Frames",
             "Focus Stacking - Common",
+            "Focus Stacking - Pyramid",
             "Focus Stacking - Naming",
             "Focus Stacking Bunches - Naming",
         ])
