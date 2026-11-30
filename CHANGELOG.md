@@ -3,7 +3,7 @@
 ## [v1.18.x] - Unreleased
 
 ### Added
-- halo reduction for the pyramid stacker (`halo_reduction`, "Halo reduction" in the GUI, on by default; set it to `False` for the previous behaviour): coarse pyramid levels and the base are taken from the frame that is sharp in the neighbourhood instead of the one with maximum energy, which suppresses ghost contours and dark/bright halos around foreground objects on defocused backgrounds (#128)
+- halo reduction for the pyramid stacker (`halo_reduction`, "Halo reduction" in the GUI, off by default; set it to `True` to enable this new feature): coarse pyramid levels and the base are taken from the frame that is sharp in the neighbourhood instead of the one with maximum energy, which suppresses ghost contours and dark/bright halos around foreground objects on defocused backgrounds (#128)
 
 ### Changed
 - standardized release asset filenames as `shinestacker-version-os-arch`
