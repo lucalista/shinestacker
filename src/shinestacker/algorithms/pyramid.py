@@ -11,6 +11,8 @@ from .utils import read_and_validate_img
 from .base_stack_algo import BaseStackAlgo
 
 FUSION_CHUNK_ROWS = 64
+HALO_REDUCTION_WARNING = (
+    "Halo reduction may reduce detail in the merged stack; use it only when needed.")
 
 
 class PyramidBase(BaseStackAlgo):
@@ -43,6 +45,12 @@ class PyramidBase(BaseStackAlgo):
     def total_steps(self, n_frames):
         self.n_frames = n_frames
         return super().total_steps(n_frames) + self.n_levels
+
+    def warn_halo_reduction(self):
+        if self.halo_reduction:
+            self.print_message(
+                color_str(f": {HALO_REDUCTION_WARNING}", constants.LOG_COLOR_WARNING),
+                level=logging.WARNING)
 
     def convolve(self, image):
         return cv2.sepFilter2D(image, -1, self.gen_kernel_1d, self.gen_kernel_1d,
@@ -248,6 +256,7 @@ class PyramidStack(PyramidBase):
         return fused[::-1]
 
     def focus_stack(self):
+        self.warn_halo_reduction()
         all_laplacians = []
         all_supports = [] if self.halo_reduction else None
         for i, img_path in enumerate(self.filenames):

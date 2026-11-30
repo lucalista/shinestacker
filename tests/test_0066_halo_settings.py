@@ -24,7 +24,8 @@ def settings_environment(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def app():
+def app(monkeypatch):
+    monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
     return QApplication.instance() or QApplication([])
 
 
@@ -38,6 +39,8 @@ def test_halo_settings_persist_and_reset(settings_environment, app):
     app_config = AppConfig.instance()
     dialog = SettingsDialog()
     fields = halo_parameters(dialog)
+    assert 'may reduce detail' in fields['halo_reduction'].label
+    assert 'may reduce detail' in fields['halo_reduction'].widget.toolTip()
     assert {key: field.get_value() for key, field in fields.items()} == {
         key: DEFAULTS['pyramid_params'][key] for key in fields}
 
@@ -83,6 +86,8 @@ def test_halo_settings_apply_to_new_actions(settings_environment, action_type, a
     assert override.params['pyramid_halo_reduction'] is False
     dialog = ActionConfigDialog(override, '.')
     fields = dialog.configurator.get_builder().fields
+    assert 'may reduce detail' in fields['pyramid_halo_reduction']['label']
+    assert 'may reduce detail' in fields['pyramid_halo_reduction']['widget'].toolTip()
     assert not fields['pyramid_halo_reduction']['widget'].isChecked()
     dialog.reset_to_defaults()
     assert fields['pyramid_halo_reduction']['widget'].isChecked()

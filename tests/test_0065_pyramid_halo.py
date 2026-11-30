@@ -1,5 +1,6 @@
 # pylint: disable=C0114, C0116, E1101
 import glob
+import logging
 import os
 from unittest.mock import MagicMock
 import cv2
@@ -50,9 +51,9 @@ def defocus_stack(shape=(96, 112), dtype=np.uint16, sharp_index=2, n_frames=4):
 
 def test_halo_defaults():
     params = DEFAULTS['pyramid_params']
-    assert params['halo_reduction'] is True
+    assert params['halo_reduction'] is False
     stack = PyramidStack()
-    assert stack.halo_reduction is True
+    assert stack.halo_reduction is False
     assert stack.halo_min_level == params['halo_min_level']
     assert stack.halo_smoothing == params['halo_smoothing']
 
@@ -91,12 +92,24 @@ def test_halo_off_uses_energy_selection_on_all_levels(tmp_path):
     stack.focus_stack()
 
 
-def test_halo_on_by_default_changes_coarse_selection(tmp_path):
+def test_halo_enabled_changes_coarse_selection(tmp_path):
     paths = write_frames(tmp_path, defocus_stack())
-    default = prepare(PyramidStack(min_size=16), paths)
-    default.fuse_by_support = MagicMock(wraps=default.fuse_by_support)
-    default.focus_stack()
-    assert default.fuse_by_support.called
+    stack = prepare(PyramidStack(min_size=16, halo_reduction=True), paths)
+    stack.fuse_by_support = MagicMock(wraps=stack.fuse_by_support)
+    stack.focus_stack()
+    assert stack.fuse_by_support.called
+
+
+@pytest.mark.parametrize("stack_class", [PyramidStack, PyramidTilesStack])
+@pytest.mark.parametrize("enabled", [False, True])
+def test_halo_reduction_warning(tmp_path, stack_class, enabled):
+    paths = write_frames(tmp_path, defocus_stack(n_frames=2, sharp_index=1))
+    stack = prepare(stack_class(min_size=16, halo_reduction=enabled), paths)
+    stack.focus_stack()
+    warnings = [call for call in stack.print_message.call_args_list
+                if call.kwargs.get('level') == logging.WARNING
+                and 'may reduce detail' in call.args[0]]
+    assert len(warnings) == int(enabled)
 
 
 @pytest.mark.parametrize("dtype", [np.uint8, np.uint16])

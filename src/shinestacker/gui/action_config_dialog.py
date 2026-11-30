@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QWidget, QLabel, QMessageBox, QStackedWidget, QSpi
 from .. config.constants import constants
 from .. config.app_config import AppConfig
 from .. algorithms.utils import EXTENSIONS_SUPPORTED_IN
+from .. algorithms.pyramid import HALO_REDUCTION_WARNING
 from .. algorithms.feature_match import validate_align_config
 from .. algorithms.silx_sift import silx_installed
 from . action_config import (
@@ -407,9 +408,11 @@ class FocusStackBaseConfigurator(DefaultActionConfigurator):
             options=self.FLOAT_OPTIONS, values=constants.VALID_FLOATS,
             default=dict(zip(constants.VALID_FLOATS,
                              self.FLOAT_OPTIONS))[AppConfig.get('pyramid_params')['float_type']])
-        self.add_field_to_layout(
-            q_pyramid.layout(), 'pyramid_halo_reduction', FIELD_BOOL, 'Halo reduction',
+        halo_reduction = self.add_field_to_layout(
+            q_pyramid.layout(), 'pyramid_halo_reduction', FIELD_BOOL,
+            'Halo reduction (may reduce detail)',
             required=False, default=AppConfig.get('pyramid_params')['halo_reduction'])
+        halo_reduction.setToolTip(HALO_REDUCTION_WARNING)
         self.add_field_to_layout(
             q_pyramid.layout(), 'pyramid_halo_min_level', FIELD_INT, 'Halo reduction from level',
             expert=True,

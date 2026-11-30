@@ -441,6 +441,7 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                 self.print_message(": could not fully clean up temporary files")
 
     def focus_stack(self):
+        self.warn_halo_reduction()
         self.check_disk_space_before_processing()
         try:
             all_level_counts = [0] * self.num_images()
