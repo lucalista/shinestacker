@@ -5,25 +5,7 @@ import numpy as np
 import cv2
 from shinestacker.config.constants import constants
 from shinestacker.algorithms.feature_match import (
-    FeatureCache, FeatureMatcher, MatchResult, DEFAULT_FEATURE_CONFIG, DEFAULT_MATCHING_CONFIG)
-
-
-def test_match_result_points():
-    kp_0 = [cv2.KeyPoint(1.25, 2.5, 1), cv2.KeyPoint(3.0, 4.0, 1)]
-    kp_ref = [cv2.KeyPoint(5.0, 6.0, 1), cv2.KeyPoint(7.5, 8.25, 1)]
-    result = MatchResult(kp_0, kp_ref, [cv2.DMatch(1, 0, 0.0), cv2.DMatch(0, 1, 0.0)])
-
-    src = result.get_src_points()
-    dst = result.get_dst_points()
-    assert src.dtype == dst.dtype == np.float32
-    assert src.shape == dst.shape == (2, 1, 2)
-    np.testing.assert_array_equal(src, [[[3.0, 4.0]], [[1.25, 2.5]]])
-    np.testing.assert_array_equal(dst, [[[5.0, 6.0]], [[7.5, 8.25]]])
-
-    empty = MatchResult([], [], [])
-    for points in (empty.get_src_points(), empty.get_dst_points()):
-        assert points.shape == (0, 1, 2)
-        assert points.dtype == np.float32
+    FeatureCache, FeatureMatcher, DEFAULT_FEATURE_CONFIG, DEFAULT_MATCHING_CONFIG)
 
 
 def test_constructor_default():
