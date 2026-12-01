@@ -63,12 +63,12 @@ class MatchResult:
         return self.n_good_matches() >= min_matches
 
     def get_src_points(self):
-        return np.float32(
+        return np.float32(  # pylint: disable=too-many-function-args
             [self.kp_0[match.queryIdx].pt for match in self.good_matches]
         ).reshape(-1, 1, 2)
 
     def get_dst_points(self):
-        return np.float32(
+        return np.float32(  # pylint: disable=too-many-function-args
             [self.kp_ref[match.trainIdx].pt for match in self.good_matches]
         ).reshape(-1, 1, 2)
 
