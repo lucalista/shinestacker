@@ -6,8 +6,11 @@ class _ConfigBase:
     def __new__(cls):
         if cls._instance is None:
             cls._instance = super().__new__(cls)
-            cls._instance._init_defaults()  # pylint: disable=no-member
+            cls._instance._init_defaults()
         return cls._instance
+
+    def _init_defaults(self):
+        raise NotImplementedError
 
     def init(self, **kwargs):
         if self._initialized:
