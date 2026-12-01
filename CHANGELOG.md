@@ -160,6 +160,7 @@
 ---
 
 ## [v1.16.3] - 2026-08-22
+**Bug fix**
 
 ### Fixed
 - updated PyPI publishing script to prevent warning message
