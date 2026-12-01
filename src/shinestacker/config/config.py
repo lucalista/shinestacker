@@ -9,6 +9,9 @@ class _ConfigBase:
             cls._instance._init_defaults()
         return cls._instance
 
+    def _init_defaults(self):
+        raise NotImplementedError
+
     def init(self, **kwargs):
         if self._initialized:
             raise RuntimeError("Config already initialized")

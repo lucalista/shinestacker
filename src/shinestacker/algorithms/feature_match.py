@@ -63,13 +63,13 @@ class MatchResult:
         return self.n_good_matches() >= min_matches
 
     def get_src_points(self):
-        return np.float32(
-            [self.kp_0[match.queryIdx].pt for match in self.good_matches]
+        return np.asarray(
+            [self.kp_0[match.queryIdx].pt for match in self.good_matches], dtype=np.float32
         ).reshape(-1, 1, 2)
 
     def get_dst_points(self):
-        return np.float32(
-            [self.kp_ref[match.trainIdx].pt for match in self.good_matches]
+        return np.asarray(
+            [self.kp_ref[match.trainIdx].pt for match in self.good_matches], dtype=np.float32
         ).reshape(-1, 1, 2)
 
 
