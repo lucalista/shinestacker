@@ -472,6 +472,12 @@ class Ch1Correction(Correction):
             self.histogrammer.generate_frame_plot(idx, hist)
         return [hist[0]]
 
+    def balance(self, image, idx):
+        correction = self.corr_map_obj.correction(self.get_hist(image, idx))
+        chans = list(cv2.split(image))
+        chans[0] = self.corr_map_obj.adjust(chans[0], correction)
+        return correction, cv2.merge(chans)
+
     def end(self, ref_idx):
         if self.histogrammer.plot_summary:
             self.histogrammer.generate_summary_plot(ref_idx)
@@ -561,7 +567,7 @@ class LABCorrection(Ch1Correction):
             dtype=self.dtype,
             num_pixel_values=self.num_pixel_values,
             max_pixel_value=self.max_pixel_value,
-            channels=2,
+            channels=1,
             plot_histograms=self.plot_histograms,
             plot_summary=self.plot_summary,
             labels=self.labels,
