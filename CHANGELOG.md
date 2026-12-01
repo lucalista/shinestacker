@@ -8,6 +8,9 @@
 ### Changed
 - standardized release asset filenames as `shinestacker-version-os-arch`
 
+### Fixed
+- apply LAB balance lookup table only to the L channel (#130)
+
 ---
 
 ## [v1.18.1] - Improvements and fixes
