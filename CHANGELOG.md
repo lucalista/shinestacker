@@ -1,6 +1,6 @@
 # Changelog
 
-## [v1.18.2] - Fixes and new halo reduction hoption
+## [v1.18.2] - Fixes and new halo reduction option
 
 ### Added
 - optional halo reduction for the pyramid stacker (`halo_reduction`, off by default): may reduce halos around foreground objects on defocused backgrounds, but may also reduce detail in the merged stack (#128)
