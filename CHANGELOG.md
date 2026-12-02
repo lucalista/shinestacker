@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.18.x] - 2026-12-02
+**Unreleased**
+
+### Changed
+- Using a trusted pubisher on PyPI ensure the correct package provenance (#132) 
+
+---
+
 ## [v1.18.2] - 2026-12-01
 **Fixes and new halo reduction option**
 
