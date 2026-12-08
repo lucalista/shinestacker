@@ -17,7 +17,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04  # pinned: ubuntu-latest has a newer glibc than users have (#133)
             label: linux
             python-version: "3.14"
           - os: windows-latest
@@ -57,7 +57,7 @@ jobs:
           path: |
             ${{ matrix.os == 'windows-latest' && 'dist/shinestacker-*.zip' || '' }}
             ${{ matrix.os == 'windows-latest' && 'dist/shinestacker-*.exe' || '' }}
-            ${{ matrix.os == 'ubuntu-latest' && 'dist/shinestacker-*.tar.gz' || '' }}
+            ${{ matrix.label == 'linux' && 'dist/shinestacker-*.tar.gz' || '' }}
             ${{ contains(matrix.label, 'macos') && 'dist/shinestacker-*.dmg' || '' }}
           if-no-files-found: error
 
