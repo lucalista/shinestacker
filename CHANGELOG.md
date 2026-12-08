@@ -4,7 +4,10 @@
 **Unreleased**
 
 ### Changed
-- Using a trusted pubisher on PyPI ensure the correct package provenance (#132) 
+- using a trusted pubisher on PyPI ensure the correct package provenance (#132) 
+
+### Fixed
+- build Linux release on ubuntu-24.04 (#133)
 
 ---
 
