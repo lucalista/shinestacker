@@ -43,6 +43,25 @@ Documentation = "https://shinestacker.readthedocs.io/"
 dev = [
     "pytest",
 ]
+# Tools for scripts/run_quality_checks.sh. Kept out of "dev" because the release
+# workflow installs that extra into the environment PyInstaller packages.
+lint = [
+    "mypy>=2.5",
+    "pip-audit>=2.7",
+    "pyrefly>=1.5",
+    "pytest>=9.0.3",
+    "pytest-mock",
+    "pytest-qt",
+    "PyYAML>=6.0",
+    "ruff>=0.17",
+    "scipy-stubs",
+    "shellcheck-py",
+    "skylos>=5.13",
+    "ty>=1.5",
+    "types-psutil",
+    "types-tqdm",
+    "vulture>=2.16",
+]
 # OpenCL SIFT, optional for pip: silx brings ~250 MB of dependencies on Linux; the
 # executables include it (build_release.py), without those dependencies
 opencl = [
@@ -86,3 +105,157 @@ local_scheme = "no-local-version"
 fallback_version = "0.0.0"
 write_to = "src/shinestacker/_version.py"
 write_to_template = "__version__ = '{version}'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src"]
+extend-exclude = ["examples"]
+
+[tool.ruff.format]
+# The code uses both quote styles; leave them as they are.
+quote-style = "preserve"
+
+[tool.ruff.lint]
+# Every stable rule, minus the ones below.
+select = ["E9", "F", "PLE", "B"]
+ignore = [
+    # Handled by, or in conflict with, the formatter
+    "COM812", "COM819", "E111", "E114", "E117", "E501", "ISC001", "ISC002", "Q", "W191",
+    # Already settled in .flake8 and .pylintrc: late imports, no compulsory docstrings,
+    # naming left to pylint
+    "D", "E402", "N",
+    # Conventions this project does not follow (type annotations, pathlib, absolute
+    # imports, per-file copyright, lazy log formatting, exception message variables).
+    # Remove an entry to adopt the convention.
+    "ANN", "CPY001", "EM", "FBT", "G004", "INP001", "PLC0415", "PLR2004", "PTH", "TID252",
+    "TRY003",
+    # Allow plain TODO comments
+    "FIX002", "TD002", "TD003",
+    "B905"
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/**" = ["T201"]
+# Tests assert, print, use private members and seeded legacy random numbers, and fail
+# with "except Exception: assert False".
+"tests/**" = ["ARG", "B011", "BLE001", "NPY002", "PT", "S101", "S108", "SLF001", "T201"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.pylint]
+max-args = 10
+max-positional-args = 11
+max-branches = 15
+max-statements = 50
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/shinestacker"]
+follow_imports = "silent"
+warn_redundant_casts = true
+warn_unused_ignores = true
+# Most functions have no annotations, and mypy skips their bodies. Setting
+# check_untyped_defs = true checks them too (about 1,700 more errors in December 2026).
+
+[[tool.mypy.overrides]]
+# OpenCV's stubs miss members that exist at run time (.pylintrc exempts cv2 as well).
+module = ["cv2", "cv2.*"]
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+module = [
+    "imagecodecs.*", "psdtags.*", "pyopencl.*", "rawpy.*", "shinestacker._version", "silx.*",
+    "tifftools.*",
+]
+ignore_missing_imports = true
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+include = ["src"]
+
+[tool.ty.analysis]
+replace-imports-with-any = ["cv2.**"]
+
+[tool.ty.rules]
+# About 1,900 reports, nearly all from two habits that work at run time: PySide6's short
+# enum names (Qt.AlignLeft) and attributes that start as None or as mixed-type dicts.
+invalid-argument-type = "ignore"
+missing-attribute = "ignore"
+missing-union-attribute = "ignore"
+not-subscriptable = "ignore"
+# silx is optional and _version.py is generated
+import-not-found = "ignore"
+# Off by default: variables that some path leaves unset
+possibly-unresolved-reference = "warn"
+
+[tool.pyrefly]
+python-version = "3.12"
+project-includes = ["src"]
+search-path = ["src"]
+
+[tool.pyrefly.errors]
+# The kinds that the current code reports (about 2,500 in all, mostly for the same reasons
+# as ty) are off, so that every other kind can block. Remove a line to enforce that kind.
+attribute-assign-on-never = "ignore"
+bad-argument-type = "ignore"
+bad-assignment = "ignore"
+bad-index = "ignore"
+bad-override = "ignore"
+bad-override-param-name = "ignore"
+bad-specialization = "ignore"
+implicit-import = "ignore"
+invalid-argument = "ignore"
+missing-attribute = "ignore"
+missing-import = "ignore"
+no-matching-overload = "ignore"
+not-callable = "ignore"
+not-iterable = "ignore"
+unbound-name = "ignore"
+unexpected-keyword = "ignore"
+unknown-name = "ignore"
+unnecessary-type-conversion = "ignore"
+unreachable-except-clause = "ignore"
+unresolvable-dunder-all = "ignore"
+unsupported-operation = "ignore"
+
+[tool.vulture]
+paths = ["src", "scripts"]
+# At 60 it also lists possibly unused functions and constants, with false positives
+# such as Qt event handlers.
+min_confidence = 100
+
+[tool.skylos]
+complexity = 24
+nesting = 6
+max_lines = 450
+duplicate_strings = 40
+exclude = ["build", "dist", "examples", "*.egg-info"]
+ignore = [
+    "SKY-C401", # small clones can be clearer than indirection
+    "SKY-D225", # rejects opencv-python-headless>=4.11 because the release is 4.11.0.86
+    "SKY-L004", # long try blocks
+    "SKY-L012", # confuses the "constants" object with the module of the same name
+    "SKY-L028", # several return statements
+    "SKY-L029", # boolean parameters (ruff FBT is off too)
+    "SKY-P403", # nested loops
+    "SKY-Q306", # cognitive complexity, whose limit cannot be configured
+    "SKY-Q501", # large classes
+    "SKY-Q502", # large files
+    "SKY-Q701", # coupling
+    "SKY-Q702", # cohesion
+    "SKY-Q802", # module metrics
+    "SKY-Q803", # module metrics
+    "SKY-R104", # no pre-commit configuration
+]
+
+[tool.skylos.gate]
+fail_on_critical = true
+max_critical = 0
+max_high = 0
+max_security = 0
+max_quality = 0
+strict = false
