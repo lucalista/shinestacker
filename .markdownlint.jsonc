@@ -1,0 +1,14 @@
+{
+  // Rules: https://github.com/DavidAnson/markdownlint
+  "default": true,
+  // Long lines are fine in prose, tables and code blocks
+  "MD013": false,
+  "MD010": { "code_blocks": false },
+  "MD012": { "maximum": 2 },
+  "MD003": { "style": "consistent" },
+  // Repeated headings are fine under different parents (the changelog has many)
+  "MD024": { "siblings_only": true },
+  "MD041": false,
+  // HTML that GitHub renders and the README uses
+  "MD033": { "allowed_elements": ["a", "br", "center", "details", "img", "pre", "summary"] }
+}
