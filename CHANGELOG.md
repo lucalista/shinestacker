@@ -1,7 +1,10 @@
 # Changelog
 
-## [v1.18.x] - 2026-12-02
+## [v1.18.x] - 2026-12-30
 **Unreleased**
+
+### Added
+- added new lint check scripts (#135)
 
 ### Changed
 - using a trusted pubisher on PyPI ensure the correct package provenance (#132) 
