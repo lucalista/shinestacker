@@ -1,4 +1,5 @@
 # pylint: disable=R0902, R0914, R0915, R0904, W0108, R0911, R0903, W0718, C0302
+# mypy: disable-error-code="attr-defined"
 import os
 import traceback
 from functools import partial

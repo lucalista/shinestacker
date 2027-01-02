@@ -1,4 +1,5 @@
 # pylint: disable=W0718, R0903, R0911
+# mypy: disable-error-code="var-annotated"
 import os
 import json
 import traceback

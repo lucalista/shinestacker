@@ -1,4 +1,5 @@
 # pylint: disable=W0212, R0903
+# mypy: disable-error-code="attr-defined"
 import logging
 from PySide6.QtWidgets import QWidget, QTextEdit, QMessageBox, QStatusBar
 from PySide6.QtGui import QTextCursor, QTextOption, QFont

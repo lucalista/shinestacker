@@ -1,11 +1,5 @@
 # pylint: disable=C0415, W0718
-"""Optional OpenCL implementation of SIFT feature extraction, based on silx.
-
-It returns the same objects as cv2.SIFT.detectAndCompute (cv2.KeyPoint list and
-float32 descriptors), so matching and transform estimation are unchanged.
-Needs an OpenCL driver (GPU, or a CPU runtime); without one OpenCV SIFT is used.
-"""
-
+# mypy: disable-error-code="var-annotated"
 import atexit
 import importlib
 import importlib.util

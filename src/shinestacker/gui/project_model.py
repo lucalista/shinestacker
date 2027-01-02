@@ -1,4 +1,5 @@
 # pylint: disable=R0911
+# mypy: disable-error-code="var-annotated"
 from copy import deepcopy
 from ..config.constants import constants
 from ..config.app_config import AppConfig

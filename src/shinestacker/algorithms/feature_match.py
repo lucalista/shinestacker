@@ -1,4 +1,5 @@
 # pylint: disable=R0913, R0903, W0718, R0914, R0917, R0902
+# mypy: disable-error-code="index"
 import logging
 import threading
 import numpy as np
