@@ -270,6 +270,35 @@ def test_fuse_pyramids_mock():
     assert all(isinstance(level, np.ndarray) for level in result)
 
 
+@pytest.mark.parametrize("tiled", [False, True])
+def test_fusion_progress_callbacks(tiled):
+    stack = PyramidTilesStack(n_tiled_layers=0) if tiled else PyramidStack()
+    stack.process = MagicMock()
+    stack.process.output_path = "output"
+    stack.output_filename = "stack.tif"
+    stack.filenames = ["frame.tif"]
+    stack.print_message = MagicMock()
+    stack.after_step = MagicMock()
+    stack.check_running = MagicMock()
+    level = np.zeros((2, 2, 3))
+    if tiled:
+        stack.load_level = MagicMock(return_value=level)
+        stack._fuse_level = MagicMock(return_value=level)
+        stack._delete_level_files = MagicMock()
+        stack._delete_support_files = MagicMock()
+        stack.fuse_pyramids([2])
+    else:
+        stack.get_fused_base = MagicMock(return_value=level)
+        stack.fuse_laplacian = MagicMock(return_value=level)
+        stack.fuse_pyramids([[level, level, level]])
+
+    assert stack.process.callback.call_args_list == [
+        ((constants.CALLBACKS_SET_TOTAL_ACTIONS, "output", "stack.tif", 2),),
+        ((constants.CALLBACK_UPDATE_FRAME_STATUS, "output", "stack.tif", 0),),
+        ((constants.CALLBACK_UPDATE_FRAME_STATUS, "output", "stack.tif", 1),),
+    ]
+
+
 def test_focus_stack_serial_mock(example_images):
     pts = PyramidTilesStack()
     pts.print_message = MagicMock()

@@ -45,6 +45,22 @@ class PyramidBase(BaseStackAlgo):
         self.n_frames = n_frames
         return super().total_steps(n_frames) + self.n_levels
 
+    def _set_fusion_action_total(self, total):
+        self.process.callback(
+            constants.CALLBACKS_SET_TOTAL_ACTIONS,
+            self.process.output_path,
+            self.output_filename,
+            total,
+        )
+
+    def _update_fusion_action(self, action_count):
+        self.process.callback(
+            constants.CALLBACK_UPDATE_FRAME_STATUS,
+            self.process.output_path,
+            self.output_filename,
+            action_count,
+        )
+
     def convolve(self, image):
         return cv2.sepFilter2D(
             image, -1, self.gen_kernel_1d, self.gen_kernel_1d, borderType=cv2.BORDER_REFLECT101
@@ -241,12 +257,7 @@ class PyramidStack(PyramidBase):
             fused = [self.get_fused_base([p[-1] for p in all_laplacians])]
         count = 0
         n_layers = len(all_laplacians[0]) - 2
-        self.process.callback(
-            constants.CALLBACKS_SET_TOTAL_ACTIONS,
-            self.process.output_path,
-            self.output_filename,
-            n_layers + 1,
-        )
+        self._set_fusion_action_total(n_layers + 1)
         action_count = 0
         for layer in range(n_layers, -1, -1):
             self.print_message(f': fusing pyramids, layer: {layer + 1}')
@@ -260,12 +271,7 @@ class PyramidStack(PyramidBase):
                 fused.append(self.fuse_laplacian([p[layer] for p in all_laplacians]))
             count += 1
             self.after_step(self._steps_per_frame * self.n_frames + count)
-            self.process.callback(
-                constants.CALLBACK_UPDATE_FRAME_STATUS,
-                self.process.output_path,
-                self.output_filename,
-                action_count,
-            )
+            self._update_fusion_action(action_count)
             action_count += 1
             self.check_running()
         self.print_message(': pyramids fusion completed')
