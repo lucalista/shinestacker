@@ -188,7 +188,7 @@ def test_submit_threads():
         mock_executor = Mock()
         mock_executor_class.return_value.__enter__.return_value = mock_executor
         futures = []
-        for idx in idxs:
+        for _idx in idxs:
             future = create_mock_future(([], []))
             futures.append(future)
         mock_executor.submit.side_effect = lambda fn, idx: futures.pop(0) \

@@ -1487,15 +1487,15 @@ def test_exif_round_trip_jpg_to_png_to_jpg():
                 else:
                     lost_tags.append((tag_name, original_value, None, "tag missing in final JPG"))
         logger.info("✓ PERFECTLY PRESERVED TAGS:")
-        for tag_name, orig_val, final_val in preserved_tags:
+        for tag_name, orig_val, _final_val in preserved_tags:
             logger.info(f"  {tag_name}: {orig_val}")
         if value_changed_tags:
             logger.info("⚠ VALUE CHANGED TAGS:")
-            for tag_name, orig_val, final_val, reason in value_changed_tags:
+            for tag_name, _orig_val, _final_val, reason in value_changed_tags:
                 logger.info(f"  {tag_name}: {reason}")
         if lost_tags:
             logger.info("✗ COMPLETELY LOST TAGS:")
-            for tag_name, orig_val, final_val, reason in lost_tags:
+            for tag_name, _orig_val, _final_val, reason in lost_tags:
                 logger.info(f"  {tag_name}: {reason}")
         total_tested = len(preserved_tags) + len(value_changed_tags) + len(lost_tags)
         assert total_tested > 0, "No EXIF tags were tested in round-trip"
@@ -1952,7 +1952,7 @@ def test_typed_png_text_parsing():
             ("ARRAY:item1,item2,item3", ["item1", "item2", "item3"]),
             ("UNKNOWN:format", "UNKNOWN:format"),
         ]
-        for input_val, expected_type in test_cases:
+        for input_val, _expected_type in test_cases:
             result = parse_typed_png_text(input_val)
             logger.info(f"Typed PNG text {input_val} -> {result} (type: {type(result)})")
         logger.info("✓ Typed PNG text parsing test passed")
@@ -2560,7 +2560,7 @@ def test_exif_round_trip_tiff_to_png():
                 logger.info(f"  {tag_name}: {orig_val} -> {final_val} ({reason})")
         total_possible_preservations = 0
         actual_preservations = 0
-        for tag_id, tag_name in filtered_critical_tags.items():
+        for tag_id, _tag_name in filtered_critical_tags.items():
             if tag_id in original_exif:
                 total_possible_preservations += 2
                 if tag_id in png_exif and \

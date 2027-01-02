@@ -341,4 +341,4 @@ class OneSliderBaseFilter(BaseFilter):
         return (self.value_from_slider_1(self.slider.value()),)
 
     def apply(self, image, *params):
-        assert False
+        raise AssertionError()

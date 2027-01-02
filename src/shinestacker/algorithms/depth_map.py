@@ -446,7 +446,7 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
     def _build_pyramids_for_image(self, img, weight):
         gp_img = [img]
         gp_weight = [weight]
-        for level in range(self.pyramid_levels - 1):
+        for _level in range(self.pyramid_levels - 1):
             gp_img.append(cv2.pyrDown(gp_img[-1]))
             gp_weight.append(cv2.pyrDown(gp_weight[-1]))
         lp_img = [gp_img[-1]]

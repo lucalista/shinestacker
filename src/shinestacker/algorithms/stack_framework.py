@@ -16,8 +16,10 @@ from .plot_manager import DirectPlotManager
 
 class StackJob(Job):
     def __init__(
-            self, name, working_path, input_path='', input_filepaths=[], plot_manager=None,
+            self, name, working_path, input_path='', input_filepaths=None, plot_manager=None,
             **kwargs):
+        if input_filepaths is None:
+            input_filepaths = []
         check_path_exists(working_path)
         self.working_path = working_path
         self._action_paths = [] if input_path == '' else [input_path]
@@ -126,7 +128,7 @@ class ImageSequenceManager:
         return len(self.input_filepaths())
 
     def print_message(self, msg='', level=logging.INFO, end=None, begin='', tqdm=False):
-        assert False, "this method should be overwritten"
+        raise AssertionError("this method should be overwritten")
 
     def set_filelist(self):
         file_folder = os.path.relpath(self.input_full_path(), self.working_path)
@@ -288,7 +290,9 @@ class SubAction:
 
 
 class CombinedActions(ReferenceFrameTask):
-    def __init__(self, name, actions=[], enabled=True, **kwargs):
+    def __init__(self, name, actions=None, enabled=True, **kwargs):
+        if actions is None:
+            actions = []
         step_process = kwargs.pop('step_process', DEFAULTS['reference_frame_task']['step_process'])
         ReferenceFrameTask.__init__(self, name, enabled, step_process=step_process, **kwargs)
         self._actions = actions

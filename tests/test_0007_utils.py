@@ -131,7 +131,7 @@ class TestUtils(unittest.TestCase):
             validate_image(valid_img, expected_dtype=np.uint16)
 
     def test_read_and_validate_img(self):
-        for img_type, file_path in self.test_files.items():
+        for _img_type, file_path in self.test_files.items():
             if os.path.exists(file_path):
                 img = read_and_validate_img(file_path)
                 self.assertIsNotNone(img)

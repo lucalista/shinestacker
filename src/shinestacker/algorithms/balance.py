@@ -290,7 +290,7 @@ class CorrectionMap(CorrectionMapBase):
 
 class GammaMap(CorrectionMap):
     def correction(self, hist):
-        return [bisect(lambda x: self.mid_val(self.lut(x), h) - r, 0.1, 5)
+        return [bisect(lambda x, h=h, r=r: self.mid_val(self.lut(x), h) - r, 0.1, 5)
                 for h, r in zip(hist, self.reference)]
 
     def lut(self, correction, _reference=None):
