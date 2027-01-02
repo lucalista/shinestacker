@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch, MagicMock
 import matplotlib
 import matplotlib.pyplot as plt
+
 matplotlib.use('Agg')
 import logging
 from shinestacker.algorithms.plot_manager import DirectPlotManager

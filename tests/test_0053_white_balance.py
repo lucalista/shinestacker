@@ -1,4 +1,3 @@
-
 import os
 from shinestacker.algorithms.white_balance import white_balance_from_rgb
 from shinestacker.algorithms.utils import read_img, write_img

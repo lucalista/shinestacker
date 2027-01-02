@@ -1,5 +1,7 @@
 import time
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import pytest
 import numpy as np
 import cv2
@@ -9,7 +11,8 @@ from shinestacker.config.constants import constants
 from shinestacker.config.defaults import DEFAULTS
 from shinestacker.core.exceptions import InvalidOptionError
 from shinestacker.algorithms.utils import read_img, read_and_validate_img, img_bw
-from shinestacker.algorithms.depth_map import DepthMapStack
+from shinestacker.algorithms.depth_map import DepthMapStack, ordered_parallel_map
+
 
 n_images = 6
 
@@ -308,7 +311,7 @@ def test_focus_stack_disk_mode_all_energy_types(example_images):
         constants.DM_ENERGY_LAPLACIAN,
         constants.DM_ENERGY_MOD_LAPLACIAN,
         constants.DM_ENERGY_VARIANCE,
-        constants.DM_ENERGY_TENENGRAD
+        constants.DM_ENERGY_TENENGRAD,
     ]
     for energy_type in energy_types:
         dms = DepthMapStack(mode='i/o', energy=energy_type)
@@ -369,8 +372,9 @@ def test_get_focus_map_from_disk_max(example_images):
     assert np.all(np.isfinite(weights))
 
 
-@pytest.mark.parametrize("path", ["examples/input/img-jpg/0000.jpg",
-                                  "examples/input/img-tif/0000.tif"])
+@pytest.mark.parametrize(
+    "path", ["examples/input/img-jpg/0000.jpg", "examples/input/img-tif/0000.tif"]
+)
 def test_focus_stack_identical_frames_not_darkened(path):
     if not os.path.exists(path):
         pytest.skip(f"Test image {path} not found")
@@ -389,11 +393,14 @@ def test_focus_stack_identical_frames_not_darkened(path):
             assert not diff.any()
 
 
-@pytest.mark.parametrize("params", [
-    {'map_type': 'max'},
-    {'map_type': 'average'},
-    {'map_type': 'average', 'weight_power': 2.0},
-])
+@pytest.mark.parametrize(
+    "params",
+    [
+        {'map_type': 'max'},
+        {'map_type': 'average'},
+        {'map_type': 'average', 'weight_power': 2.0},
+    ],
+)
 def test_focus_stack_threads_identical(example_images, params):
     results = []
     for max_threads in (1, 4):
@@ -415,8 +422,6 @@ def test_energy_gauss_sigma_default_off_and_validated():
 
 
 def test_energy_gauss_sigma_finds_faint_texture(tmp_path):
-    # faint texture in focus in one frame, defocused in the others, all under sensor noise:
-    # the per-pixel energy maximum is mostly noise, its local average is not
     rng = np.random.default_rng(0)
     h, w = 256, 256
     texture = cv2.GaussianBlur(rng.normal(0, 1, (h, w)).astype(np.float32), (0, 0), 2)
@@ -458,9 +463,6 @@ def test_frames_in_flight_respects_memory_limit():
 
 
 def test_ordered_parallel_map_order_and_early_stop():
-    import threading
-    from concurrent.futures import ThreadPoolExecutor
-    from shinestacker.algorithms.depth_map import ordered_parallel_map
     started = []
     lock = threading.Lock()
 
@@ -504,17 +506,17 @@ def test_average_shares_weight_where_no_frame_has_energy(tmp_path):
 
 def test_variance_map_is_not_negative():
     rng = np.random.default_rng(0)
-    img = (0.7 + 0.001 * rng.random((256, 256))).astype(np.float32)   # rounds below 0 without clamp
+    img = (0.7 + 0.001 * rng.random((256, 256))).astype(np.float32)  # rounds below 0 without clamp
     assert DepthMapStack().get_variance_map(img).min() >= 0
 
 
 def test_modified_laplacian_is_second_derivatives():
     dms = DepthMapStack()
     y, x = np.mgrid[0:32, 0:32].astype(np.float32)
-    ramp = 3 * x + 2 * y      # only first derivatives: Sobel sees it, the second ones do not
+    ramp = 3 * x + 2 * y  # only first derivatives: Sobel sees it, the second ones do not
     assert dms.get_sobel_map(ramp)[8:24, 8:24].min() > 0
     assert np.allclose(dms.get_modified_laplacian(ramp)[8:24, 8:24], 0)
-    bowl = x ** 2 + y ** 2              # d2/dx2 = d2/dy2 = 2
+    bowl = x**2 + y**2  # d2/dx2 = d2/dy2 = 2
     assert np.allclose(dms.get_modified_laplacian(bowl)[8:24, 8:24], 4)
     checkerboard = ((x + y) % 2) * 255  # finest texture: |2I - I(x-1) - I(x+1)| = 510 in x and y
     assert np.allclose(dms.get_modified_laplacian(checkerboard)[8:24, 8:24], 1020)

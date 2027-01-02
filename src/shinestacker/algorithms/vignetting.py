@@ -202,7 +202,9 @@ class Vignetting(SubAction):
             s2 = sigmoid_model(self.r_max, *params) / self.v0
             if s1 > p > s2:
                 try:
-                    c = bisect(lambda x, p=p: sigmoid_model(x, *params) / self.v0 - p, 0, self.r_max)
+                    c = bisect(
+                        lambda x, p=p: sigmoid_model(x, *params) / self.v0 - p, 0, self.r_max
+                    )
                 except Exception as e:
                     traceback.print_exc()
                     self.process.sub_message(color_str(f": {str(e).lower()}", "yellow"),

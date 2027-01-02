@@ -4,9 +4,12 @@ import os
 import threading
 from unittest.mock import MagicMock, patch
 import cv2
+from shinestacker.config.constants import constants
 from shinestacker.config.defaults import DEFAULTS
+from shinestacker.algorithms.stack import FocusStack
 from shinestacker.algorithms.pyramid import PyramidStack
 from shinestacker.algorithms.pyramid_tiles import PyramidTilesStack, InsufficientTileDiskSpaceError
+from shinestacker.algorithms.pyramid_auto import PyramidAutoStack
 from shinestacker.core.exceptions import InvalidOptionError, RunStopException
 
 
@@ -24,10 +27,9 @@ def test_initialization():
     pts = PyramidTilesStack()
     assert pts.tile_size == DEFAULTS['pyramid_params']['tile_size']
     assert pts.n_tiled_layers == DEFAULTS['pyramid_params']['n_tiled_layers']
-    assert pts.float_type == {
-        'float-32': np.float32,
-        'float-64': np.float64
-    }.get(DEFAULTS['pyramid_params']['float_type'])
+    assert pts.float_type == {'float-32': np.float32, 'float-64': np.float64}.get(
+        DEFAULTS['pyramid_params']['float_type']
+    )
 
 
 def test_temp_directory_creation():
@@ -69,7 +71,8 @@ def test_process_single_image_with_mock(example_images):
 @pytest.mark.parametrize("shape", [(71, 83), (16, 19)])
 @pytest.mark.parametrize("dtype", [np.uint8, np.uint16])
 def test_tiled_stack_matches_full_image_at_tile_boundaries(
-        tmp_path, channels, float_type, threads, tiled_levels, kernel_length, shape, dtype):
+    tmp_path, channels, float_type, threads, tiled_levels, kernel_length, shape, dtype
+):
     rng = np.random.default_rng(42)
     paths = []
     for i in range(3):
@@ -80,8 +83,12 @@ def test_tiled_stack_matches_full_image_at_tile_boundaries(
 
     memory = PyramidStack(min_size=16, float_type=float_type)
     tiled = PyramidTilesStack(
-        min_size=16, float_type=float_type, tile_size=19, n_tiled_layers=tiled_levels,
-        max_threads=threads)
+        min_size=16,
+        float_type=float_type,
+        tile_size=19,
+        n_tiled_layers=tiled_levels,
+        max_threads=threads,
+    )
     tiled.num_threads = threads
     for stack in (memory, tiled):
         stack.process = MagicMock()
@@ -127,9 +134,11 @@ def test_disk_estimate_covers_overlapping_tiles(tmp_path, float_type):
     pts.temp_dir_path = str(tmp_path)
     pts.print_message = MagicMock()
     pts._check_disk_space = MagicMock()
-    arrays = [np.zeros((33, 34, 3), dtype=pts.float_type),
-              np.zeros((65, 68, 3), dtype=pts.float_type),
-              np.zeros((129, 135, 3), dtype=pts.float_type)]
+    arrays = [
+        np.zeros((33, 34, 3), dtype=pts.float_type),
+        np.zeros((65, 68, 3), dtype=pts.float_type),
+        np.zeros((129, 135, 3), dtype=pts.float_type),
+    ]
     pts.single_image_laplacian = MagicMock(return_value=arrays)
 
     estimate = pts.calculate_max_disk_space_required() * 1024**3
@@ -145,8 +154,10 @@ def test_cleanup_temp_files():
     pts.print_message = MagicMock()
     pts.temp_dir_manager = None
     pts.temp_dir_path = "/tmp/test_dir"
-    with patch('shinestacker.algorithms.pyramid_tiles.glob.glob') as mock_glob, \
-         patch('shinestacker.algorithms.pyramid_tiles.os.remove') as mock_remove:
+    with (
+        patch('shinestacker.algorithms.pyramid_tiles.glob.glob') as mock_glob,
+        patch('shinestacker.algorithms.pyramid_tiles.os.remove') as mock_remove,
+    ):
         mock_glob.return_value = ['file1.npy', 'file2.npy']
         pts.cleanup_temp_files()
         assert mock_remove.call_count == 2
@@ -252,11 +263,7 @@ def test_fuse_pyramids_mock():
     pts.fuse_laplacian = MagicMock(return_value=np.random.rand(50, 50, 3))
     pts.get_fused_base = MagicMock(return_value=np.random.rand(50, 50, 3))
     pts.filenames = ['img1.jpg', 'img2.jpg', 'img3.jpg']
-    pts.level_shapes = {
-        0: [(50, 50), (25, 25)],
-        1: [(50, 50), (25, 25)],
-        2: [(50, 50), (25, 25)]
-    }
+    pts.level_shapes = {0: [(50, 50), (25, 25)], 1: [(50, 50), (25, 25)], 2: [(50, 50), (25, 25)]}
     all_level_counts = [2, 2, 2]
     result = pts.fuse_pyramids(all_level_counts)
     assert len(result) == 2
@@ -305,8 +312,9 @@ def test_process_single_image_wrapper():
     pts.check_running = MagicMock()
     pts.process_single_image = MagicMock(return_value=3)
     mock_img = np.random.rand(100, 100, 3).astype(np.uint8)
-    with patch('shinestacker.algorithms.pyramid_tiles.read_and_validate_img',
-               return_value=mock_img):
+    with patch(
+        'shinestacker.algorithms.pyramid_tiles.read_and_validate_img', return_value=mock_img
+    ):
         args = ('test.jpg', 0, 5)
         result = pts._process_single_image_wrapper(args)
         assert result == (0, 'test.jpg', 3)
@@ -345,8 +353,10 @@ def test_cleanup_temp_files_with_exception():
     pts.print_message = MagicMock()
     pts.temp_dir_manager = None
     pts.temp_dir_path = "/tmp/test_dir"
-    with patch('shinestacker.algorithms.pyramid_tiles.glob.glob') as mock_glob, \
-         patch('shinestacker.algorithms.pyramid_tiles.os.remove') as mock_remove:
+    with (
+        patch('shinestacker.algorithms.pyramid_tiles.glob.glob') as mock_glob,
+        patch('shinestacker.algorithms.pyramid_tiles.os.remove') as mock_remove,
+    ):
         mock_glob.return_value = ['file1.npy', 'file2.npy']
         mock_remove.side_effect = [None, Exception("Permission denied")]
         pts.cleanup_temp_files()  # Should not raise despite one removal failing
@@ -402,8 +412,10 @@ def test_fuse_pyramids_no_tiled_layers():
     pts.filenames = ['img1.jpg', 'img2.jpg']
     pts.level_shapes = {0: [(50, 50)], 1: [(50, 50)]}
     all_level_counts = [1, 1]
-    with patch.object(pts, '_fuse_level_tiles_serial') as mock_serial, \
-         patch.object(pts, '_fuse_level_tiles_parallel') as mock_parallel:
+    with (
+        patch.object(pts, '_fuse_level_tiles_serial') as mock_serial,
+        patch.object(pts, '_fuse_level_tiles_parallel') as mock_parallel,
+    ):
         result = pts.fuse_pyramids(all_level_counts)
         assert len(result) == 1
         mock_serial.assert_not_called()
@@ -423,8 +435,10 @@ def test_fuse_pyramids_empty_level():
     pts.load_level = MagicMock(return_value=np.zeros((50, 50, 3), dtype=np.float32))
     pts.get_fused_base = MagicMock(return_value=np.zeros((50, 50, 3), dtype=np.float32))
     all_level_counts = [1, 1]  # Both images only have level 0
-    with patch.object(pts, '_fuse_level_tiles_serial') as mock_serial, \
-         patch.object(pts, '_fuse_level_tiles_parallel') as mock_parallel:
+    with (
+        patch.object(pts, '_fuse_level_tiles_serial') as mock_serial,
+        patch.object(pts, '_fuse_level_tiles_parallel') as mock_parallel,
+    ):
         mock_parallel.return_value = (np.zeros((50, 50, 3)), 0)
         pts.fuse_pyramids(all_level_counts)
         mock_serial.assert_not_called()
@@ -453,9 +467,12 @@ def test_focus_stack_frame_failure_stops_and_cleans_up(threads):
         return img
 
     pts.process_single_image = MagicMock(return_value=1)
-    with patch('shinestacker.algorithms.pyramid_tiles.read_and_validate_img',
-               side_effect=read_frame), \
-            pytest.raises(RuntimeError, match="broken.jpg.*read failed"):
+    with (
+        patch(
+            'shinestacker.algorithms.pyramid_tiles.read_and_validate_img', side_effect=read_frame
+        ),
+        pytest.raises(RuntimeError, match="broken.jpg.*read failed"),
+    ):
         pts.focus_stack()
 
     pts.fuse_pyramids.assert_not_called()
@@ -499,8 +516,9 @@ def test_parallel_frame_failure_waits_for_workers_before_cleanup():
 
 @pytest.mark.parametrize("threads", [1, 2])
 def test_focus_stack_missing_tile_fails_and_cleans_up(threads):
-    pts = PyramidTilesStack(max_threads=threads, tile_size=10, n_tiled_layers=1,
-                            halo_reduction=False)
+    pts = PyramidTilesStack(
+        max_threads=threads, tile_size=10, n_tiled_layers=1, halo_reduction=False
+    )
     pts.num_threads = threads
     pts.filenames = ['first.jpg', 'second.jpg']
     pts.shape = (10, 10, 3)
@@ -516,9 +534,13 @@ def test_focus_stack_missing_tile_fails_and_cleans_up(threads):
     pts.load_level = MagicMock(return_value=np.zeros((5, 5, 3), dtype=np.float32))
     pts.get_fused_base = MagicMock(return_value=np.zeros((5, 5, 3), dtype=np.float32))
     pts.load_level_tile = MagicMock(side_effect=FileNotFoundError("missing tile"))
-    with patch('shinestacker.algorithms.pyramid_tiles.read_and_validate_img',
-               return_value=np.zeros(pts.shape, dtype=pts.dtype)), \
-            pytest.raises(RuntimeError, match=r"tile \(0, 0\) at level 0.*frame 1"):
+    with (
+        patch(
+            'shinestacker.algorithms.pyramid_tiles.read_and_validate_img',
+            return_value=np.zeros(pts.shape, dtype=pts.dtype),
+        ),
+        pytest.raises(RuntimeError, match=r"tile \(0, 0\) at level 0.*frame 1"),
+    ):
         pts.focus_stack()
 
     pts.collapse.assert_not_called()
@@ -526,7 +548,6 @@ def test_focus_stack_missing_tile_fails_and_cleans_up(threads):
 
 
 def test_failed_tiled_stack_does_not_write_output(tmp_path):
-    from shinestacker.algorithms.stack import FocusStack
     pts = PyramidTilesStack(max_threads=1, halo_reduction=False)
     pts.num_threads = 1
     pts.filenames = ['first.jpg', 'second.jpg']
@@ -545,10 +566,14 @@ def test_failed_tiled_stack_does_not_write_output(tmp_path):
     action.output_full_path = MagicMock(return_value=str(tmp_path))
     action.sub_message_r = MagicMock()
     action.register_source_frames = MagicMock(return_value=2)
-    with patch('shinestacker.algorithms.pyramid_tiles.read_and_validate_img',
-               return_value=np.zeros(pts.shape, dtype=pts.dtype)), \
-            patch('shinestacker.algorithms.stack.write_img') as write_img, \
-            pytest.raises(RuntimeError, match="missing tile"):
+    with (
+        patch(
+            'shinestacker.algorithms.pyramid_tiles.read_and_validate_img',
+            return_value=np.zeros(pts.shape, dtype=pts.dtype),
+        ),
+        patch('shinestacker.algorithms.stack.write_img') as write_img,
+        pytest.raises(RuntimeError, match="missing tile"),
+    ):
         action.focus_stack(pts.filenames)
     write_img.assert_not_called()
     pts._safe_cleanup.assert_called_once()
@@ -567,15 +592,18 @@ def test_focus_stack_cancellation_propagates_and_cleans_up(threads):
     pts._safe_cleanup = MagicMock()
     pts.process_single_image = MagicMock(return_value=1)
     pts.check_running = MagicMock(side_effect=RunStopException('test'))
-    with patch('shinestacker.algorithms.pyramid_tiles.read_and_validate_img',
-               return_value=np.zeros(pts.shape, dtype=pts.dtype)), \
-            pytest.raises(RunStopException):
+    with (
+        patch(
+            'shinestacker.algorithms.pyramid_tiles.read_and_validate_img',
+            return_value=np.zeros(pts.shape, dtype=pts.dtype),
+        ),
+        pytest.raises(RunStopException),
+    ):
         pts.focus_stack()
     pts._safe_cleanup.assert_called_once()
 
 
 def test_auto_propagates_cancellation(example_images):
-    from shinestacker.algorithms.pyramid_auto import PyramidAutoStack
     stack = PyramidAutoStack(mode='auto', memory_limit=0.1, max_threads=1)
     stack.set_process(MagicMock())
     stack.init(example_images)
@@ -589,20 +617,21 @@ def test_auto_propagates_cancellation(example_images):
 @pytest.mark.parametrize("mode", ['auto', 'tiled'])
 @pytest.mark.parametrize("channels,float_type", [(3, 'float-32'), (4, 'float-64')])
 def test_auto_tiled_memory_limit_below_full_image(mode, channels, float_type):
-    from shinestacker.algorithms.pyramid_auto import PyramidAutoStack
     image = np.zeros((100, 200, channels), dtype=np.uint8)
     stack = PyramidAutoStack(mode=mode, memory_limit=0.00001, float_type=float_type)
-    with patch('shinestacker.algorithms.base_stack_algo.get_first_image_file',
-               return_value='first.jpg'), \
-         patch('shinestacker.algorithms.base_stack_algo.read_img', return_value=image), \
-            pytest.raises(InvalidOptionError, match=r"memory_limit.*increase the memory limit"):
+    with (
+        patch(
+            'shinestacker.algorithms.base_stack_algo.get_first_image_file', return_value='first.jpg'
+        ),
+        patch('shinestacker.algorithms.base_stack_algo.read_img', return_value=image),
+        pytest.raises(InvalidOptionError, match=r"memory_limit.*increase the memory limit"),
+    ):
         stack.init(['first.jpg', 'second.jpg'])
     assert stack._implementation is None
 
 
 @pytest.mark.parametrize("fraction", [0.5, 1.0, 1.01])
 def test_auto_tiled_memory_limit_at_image_boundary(fraction):
-    from shinestacker.algorithms.pyramid_auto import PyramidAutoStack
     stack = PyramidAutoStack(memory_limit=1, max_threads=1)
     stack.shape = (1000, 1000)
     stack.n_levels = 4
@@ -627,13 +656,10 @@ def test_safe_cleanup_with_retry():
 
 
 def test_auto_fallback_keeps_output_filename(example_images):
-    from shinestacker.config.constants import constants
-    from shinestacker.algorithms.pyramid_auto import PyramidAutoStack
     calls = []
 
     def callback(name, *args):
-        if name in (constants.CALLBACKS_SET_TOTAL_ACTIONS,
-                    constants.CALLBACK_UPDATE_FRAME_STATUS):
+        if name in (constants.CALLBACKS_SET_TOTAL_ACTIONS, constants.CALLBACK_UPDATE_FRAME_STATUS):
             calls.append((args[0], args[1]))
         return True
 
@@ -647,7 +673,8 @@ def test_auto_fallback_keeps_output_filename(example_images):
     stack.init(example_images)
     stack.set_output_filename('stack_0000_pyram.jpg')
     stack._implementation.focus_stack = MagicMock(
-        side_effect=InsufficientTileDiskSpaceError('test'))
+        side_effect=InsufficientTileDiskSpaceError('test')
+    )
     stack.focus_stack()
     output_keys = {filename for module, filename in calls if module == 'stack-output'}
     assert output_keys == {'stack_0000_pyram.jpg'}

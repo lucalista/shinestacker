@@ -26,8 +26,7 @@ def test_fuse_laplacian_matches_stacked_reference(dtype, channels, shape):
     rng = np.random.default_rng(42)
     height, width = shape
     laplacians = [
-        rng.normal(0, 20, (height, width * 2, channels)).astype(dtype)[:, ::2, :]
-        for _ in range(4)
+        rng.normal(0, 20, (height, width * 2, channels)).astype(dtype)[:, ::2, :] for _ in range(4)
     ]
 
     expected = reference_fuse(algo, laplacians)

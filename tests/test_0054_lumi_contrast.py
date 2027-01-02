@@ -1,4 +1,3 @@
-
 import os
 import math
 import cv2
@@ -42,7 +41,7 @@ def test_vibrance():
         os.makedirs(out_path)
     try:
         h, l, s = cv2.split(bgr_to_hls(img))
-        s_corr = contrast_correction(s, - 0.5)
+        s_corr = contrast_correction(s, -0.5)
         img_corr = hls_to_bgr(cv2.merge([h, l, s_corr]))
         write_img(f"{out_path}/test-vibrance.jpg", img_corr)
         assert True
@@ -94,7 +93,7 @@ def test_vibrance_16():
         os.makedirs(out_path)
     try:
         h, l, s = cv2.split(bgr_to_hls(img))
-        s_corr = contrast_correction(s, - 0.5)
+        s_corr = contrast_correction(s, -0.5)
         img_corr = hls_to_bgr(cv2.merge([h, l, s_corr]))
         write_img(f"{out_path}/test-vibrance.tif", img_corr)
         assert True

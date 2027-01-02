@@ -120,8 +120,9 @@ def test_tiled_halo_reduction_matches_memory(tmp_path, tiled_levels, threads, mi
     paths = write_frames(tmp_path, frames)
     kwargs = {'min_size': 16, 'halo_reduction': True, 'halo_min_level': min_level}
     memory = prepare(PyramidStack(**kwargs), paths)
-    tiled = PyramidTilesStack(tile_size=19, n_tiled_layers=tiled_levels,
-                              max_threads=threads, **kwargs)
+    tiled = PyramidTilesStack(
+        tile_size=19, n_tiled_layers=tiled_levels, max_threads=threads, **kwargs
+    )
     tiled.num_threads = threads
     tiled.temp_dir_path = str(tmp_path / "tiles")
     os.makedirs(tiled.temp_dir_path)
@@ -133,8 +134,7 @@ def test_tiled_halo_reduction_matches_memory(tmp_path, tiled_levels, threads, mi
 
 def test_halo_reduction_supports_alpha(tmp_path):
     rgb = defocus_stack(dtype=np.uint8)
-    frames = [np.concatenate([f, np.full(f.shape[:2] + (1,), 255, np.uint8)], axis=2)
-              for f in rgb]
+    frames = [np.concatenate([f, np.full(f.shape[:2] + (1,), 255, np.uint8)], axis=2) for f in rgb]
     paths = []
     for i, frame in enumerate(frames):
         path = str(tmp_path / f"frame{i}.png")
@@ -148,8 +148,7 @@ def test_halo_reduction_supports_alpha(tmp_path):
 
 def test_auto_stack_passes_halo_parameters():
     auto = PyramidAutoStack(halo_reduction=True, halo_min_level=2, halo_smoothing=3.0)
-    assert auto.halo_params == {
-        'halo_reduction': True, 'halo_min_level': 2, 'halo_smoothing': 3.0}
+    assert auto.halo_params == {'halo_reduction': True, 'halo_min_level': 2, 'halo_smoothing': 3.0}
 
 
 def test_tiled_disk_estimate_includes_support_maps(tmp_path):
@@ -161,4 +160,5 @@ def test_tiled_disk_estimate_includes_support_maps(tmp_path):
         pts.temp_dir_path = str(tmp_path)
         pts.print_message = MagicMock()
         return pts.calculate_max_disk_space_required()
+
     assert estimate(True) > estimate(False)

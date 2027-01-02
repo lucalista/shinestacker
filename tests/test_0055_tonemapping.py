@@ -50,8 +50,7 @@ def test_tonemapping_misc():
         local_tonemapping(img_bw(img), amount=-1.0, clip_limit=2.0, tile_size=4)
         local_tonemapping(img_bw(img), amount=2.0, clip_limit=2.0, tile_size=4)
         try:
-            local_tonemapping(
-                img.astype(np.float32), amount=1.0, clip_limit=2.0, tile_size=4)
+            local_tonemapping(img.astype(np.float32), amount=1.0, clip_limit=2.0, tile_size=4)
             assert False
         except Exception:
             assert True

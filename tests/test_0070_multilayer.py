@@ -1,7 +1,10 @@
 import os
 from shinestacker.algorithms.stack_framework import StackJob
 from shinestacker.algorithms.multilayer import (
-    MultiLayer, write_multilayer_tiff, read_multilayer_tiff)
+    MultiLayer,
+    write_multilayer_tiff,
+    read_multilayer_tiff,
+)
 
 test_path = "output/img-tif-multi"
 test_file = "/multi-out.tif"
@@ -15,8 +18,9 @@ def test_write_tif():
             os.makedirs(output_dir)
         filenames = [f"examples/input/img-tif/000{i}.tif" for i in range(N_LAYERS)]
         labels = [f'Layer {i + 1}' for i in range(N_LAYERS)]
-        write_multilayer_tiff(filenames, output_dir + test_file, labels=labels,
-                              exif_path="examples/input/img-tif")
+        write_multilayer_tiff(
+            filenames, output_dir + test_file, labels=labels, exif_path="examples/input/img-tif"
+        )
     except Exception:
         assert False
 
@@ -28,8 +32,9 @@ def test_write_jpg():
             os.makedirs(output_dir)
         filenames = [f"examples/input/img-jpg/000{i}.jpg" for i in range(N_LAYERS)]
         labels = [f'Layer {i + 1}' for i in range(N_LAYERS)]
-        write_multilayer_tiff(filenames, output_dir + test_file, labels=labels,
-                              exif_path="examples/input/img-jpg")
+        write_multilayer_tiff(
+            filenames, output_dir + test_file, labels=labels, exif_path="examples/input/img-jpg"
+        )
     except Exception:
         assert False
 
@@ -48,8 +53,7 @@ def test_mem_warning():
             raise RuntimeError(f"{err_msg}: {mem:.2f} GBytes")
 
         callbacks = {'memory_warning': mem_err}
-        write_multilayer_tiff(filenames, output_dir + test_file, labels=labels,
-                              callbacks=callbacks)
+        write_multilayer_tiff(filenames, output_dir + test_file, labels=labels, callbacks=callbacks)
         assert False
     except RuntimeError as e:
         assert str(e).startswith(err_msg)
@@ -68,9 +72,14 @@ def test_read():
 def test_jpg():
     try:
         job = StackJob("job", "examples/", input_path="input/img-jpg")
-        job.add_action(MultiLayer("multi", output_path="output/img-jpg-multilayer",
-                                  input_path=["input/img-jpg"],
-                                  reverse_order=True))
+        job.add_action(
+            MultiLayer(
+                "multi",
+                output_path="output/img-jpg-multilayer",
+                input_path=["input/img-jpg"],
+                reverse_order=True,
+            )
+        )
         job.run()
     except Exception:
         assert False
@@ -79,10 +88,15 @@ def test_jpg():
 def test_tif():
     try:
         job = StackJob("job", "examples/", input_path="input/img-tif")
-        job.add_action(MultiLayer("multi", output_path="output/img-tif-multilayer",
-                                  input_path=["input/img-tif"],
-                                  exif_path='input/img-tif',
-                                  reverse_order=True))
+        job.add_action(
+            MultiLayer(
+                "multi",
+                output_path="output/img-tif-multilayer",
+                input_path=["input/img-tif"],
+                exif_path='input/img-tif',
+                reverse_order=True,
+            )
+        )
         job.run()
     except Exception:
         assert False
