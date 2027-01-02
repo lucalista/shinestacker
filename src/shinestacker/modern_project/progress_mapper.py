@@ -1,6 +1,6 @@
 import os
-from .. gui.project_model import get_action_output_path
-from .. common_project.selection_state import SelectionState
+from ..gui.project_model import get_action_output_path
+from ..common_project.selection_state import SelectionState
 
 
 class ProgressMapper:

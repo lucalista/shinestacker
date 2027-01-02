@@ -1,18 +1,18 @@
 # pylint: disable=R0912, R0911, W0718
 import logging
 import traceback
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. core.exceptions import InvalidOptionError, RunStopException
-from .. algorithms.stack_framework import StackJob, CombinedActions
-from .. algorithms.noise_detection import NoiseDetection, MaskNoise
-from .. algorithms.vignetting import Vignetting
-from .. algorithms.align_auto import AlignFramesAuto
-from .. algorithms.balance import BalanceFrames
-from .. algorithms.stack import FocusStack, FocusStackBunch
-from .. algorithms.pyramid_auto import PyramidAutoStack
-from .. algorithms.depth_map import DepthMapStack
-from .. algorithms.multilayer import MultiLayer
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..core.exceptions import InvalidOptionError, RunStopException
+from ..algorithms.stack_framework import StackJob, CombinedActions
+from ..algorithms.noise_detection import NoiseDetection, MaskNoise
+from ..algorithms.vignetting import Vignetting
+from ..algorithms.align_auto import AlignFramesAuto
+from ..algorithms.balance import BalanceFrames
+from ..algorithms.stack import FocusStack, FocusStackBunch
+from ..algorithms.pyramid_auto import PyramidAutoStack
+from ..algorithms.depth_map import DepthMapStack
+from ..algorithms.multilayer import MultiLayer
 from .project_model import Project, ActionConfig
 
 
@@ -111,28 +111,33 @@ class ProjectConverter:
                     raise ValueError(f"Unsupported intensity_interval value: {i}")
                 params['intensity_interval'] = i_converted
             return BalanceFrames(**params)
-        if action_config.type_name in (constants.ACTION_FOCUSSTACK,
-                                       constants.ACTION_FOCUSSTACKBUNCH):
+        if action_config.type_name in (
+            constants.ACTION_FOCUSSTACK,
+            constants.ACTION_FOCUSSTACKBUNCH,
+        ):
             stacker = action_config.params.get('stacker', DEFAULTS['stacker'])
             if stacker == constants.STACK_ALGO_PYRAMID:
-                algo_dict, module_dict = self.filter_dict_keys(
-                    action_config.params, 'pyramid_')
+                algo_dict, module_dict = self.filter_dict_keys(action_config.params, 'pyramid_')
                 stack_algo = PyramidAutoStack(**algo_dict)
             elif stacker == constants.STACK_ALGO_DEPTH_MAP:
-                algo_dict, module_dict = self.filter_dict_keys(
-                    action_config.params, 'depthmap_')
+                algo_dict, module_dict = self.filter_dict_keys(action_config.params, 'depthmap_')
                 stack_algo = DepthMapStack(**algo_dict)
             else:
-                raise InvalidOptionError('stacker', stacker, f"valid options are: "
-                                         f"{constants.STACK_ALGO_PYRAMID}, "
-                                         f"{constants.STACK_ALGO_DEPTH_MAP}")
+                raise InvalidOptionError(
+                    'stacker',
+                    stacker,
+                    f"valid options are: "
+                    f"{constants.STACK_ALGO_PYRAMID}, "
+                    f"{constants.STACK_ALGO_DEPTH_MAP}",
+                )
             if action_config.type_name == constants.ACTION_FOCUSSTACK:
                 return FocusStack(**module_dict, stack_algo=stack_algo)
             if action_config.type_name == constants.ACTION_FOCUSSTACKBUNCH:
                 return FocusStackBunch(**module_dict, stack_algo=stack_algo)
         if action_config.type_name == constants.ACTION_MULTILAYER:
-            input_path = list(filter(lambda p: p != '',
-                              action_config.params.get('input_path', '').split(";")))
+            input_path = list(
+                filter(lambda p: p != '', action_config.params.get('input_path', '').split(";"))
+            )
             params = {k: v for k, v in action_config.params.items() if k != 'imput_path'}
             params['input_path'] = [i.strip() for i in input_path]
             return MultiLayer(**params)
@@ -145,9 +150,16 @@ class ProjectConverter:
             working_path = action_config.params.get('working_path', '')
             input_path = action_config.params.get('input_path', '')
             input_filepaths = action_config.params.get('input_filepaths', [])
-            stack_job = StackJob(name, working_path, enabled=enabled, input_path=input_path,
-                                 input_filepaths=input_filepaths, plot_manager=self.plot_manager,
-                                 logger_name=logger_name, callbacks=callbacks)
+            stack_job = StackJob(
+                name,
+                working_path,
+                enabled=enabled,
+                input_path=input_path,
+                input_filepaths=input_filepaths,
+                plot_manager=self.plot_manager,
+                logger_name=logger_name,
+                callbacks=callbacks,
+            )
             for sub in action_config.sub_actions:
                 action = self.action(sub)
                 if action is not None:

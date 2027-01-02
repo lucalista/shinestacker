@@ -3,7 +3,7 @@ import os
 import sys
 import platform
 import matplotlib
-from .. config.config import config
+from ..config.config import config
 
 if not config.DISABLE_TQDM:
     from tqdm import tqdm
@@ -62,12 +62,12 @@ def external_process_env():
 
 
 def make_chunks(ll, max_size):
-    return [ll[i:i + max_size] for i in range(0, len(ll), max_size)]
+    return [ll[i : i + max_size] for i in range(0, len(ll), max_size)]
 
 
 def setup_matplotlib_mode():
     try:
-        __IPYTHON__ # noqa
+        __IPYTHON__  # noqa
     except Exception:
         matplotlib.use('agg')
     matplotlib.pyplot.set_loglevel("warning")

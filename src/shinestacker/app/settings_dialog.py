@@ -3,15 +3,24 @@ import os
 from abc import ABC, abstractmethod
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
-    QLabel, QCheckBox, QComboBox, QDoubleSpinBox, QSpinBox, QLineEdit, QPushButton,
-    QHBoxLayout, QWidget, QFileDialog)
-from .. config.settings import Settings
-from .. config.constants import constants
-from .. config.gui_constants import gui_constants
-from .. config.defaults import DEFAULTS
-from .. gui.config_dialog import ConfigDialog
-from .. gui.action_config import add_tab, create_tab_widget
-from .. gui.action_config_dialog import AlignFramesConfigBase
+    QLabel,
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QSpinBox,
+    QLineEdit,
+    QPushButton,
+    QHBoxLayout,
+    QWidget,
+    QFileDialog,
+)
+from ..config.settings import Settings
+from ..config.constants import constants
+from ..config.gui_constants import gui_constants
+from ..config.defaults import DEFAULTS
+from ..gui.config_dialog import ConfigDialog
+from ..gui.action_config import add_tab, create_tab_widget
+from ..gui.action_config_dialog import AlignFramesConfigBase
 
 
 class BaseParameter(ABC):
@@ -172,33 +181,29 @@ class CallbackComboBoxParameter(ComboBoxParameter):
 
 class NestedSpinBoxParameter(SpinBoxParameter, NestedParameter):
     def __init__(self, parent_key, key, label, default_value, min_val, max_val, step=1, tooltip=""):
-        SpinBoxParameter.__init__(
-            self, key, label, default_value, min_val, max_val, step, tooltip)
-        NestedParameter.__init__(
-            self, parent_key, key, label, tooltip)
+        SpinBoxParameter.__init__(self, key, label, default_value, min_val, max_val, step, tooltip)
+        NestedParameter.__init__(self, parent_key, key, label, tooltip)
 
 
 class NestedDoubleSpinBoxParameter(DoubleSpinBoxParameter, NestedParameter):
     def __init__(self, parent_key, key, label, default_value, min_val, max_val, step=1, tooltip=""):
         DoubleSpinBoxParameter.__init__(
-            self, key, label, default_value, min_val, max_val, step, tooltip)
-        NestedParameter.__init__(
-            self, parent_key, key, label, tooltip)
+            self, key, label, default_value, min_val, max_val, step, tooltip
+        )
+        NestedParameter.__init__(self, parent_key, key, label, tooltip)
 
 
 class NestedCallbackComboBoxParameter(CallbackComboBoxParameter, NestedParameter):
-    def __init__(self, parent_key, key, label, default_value,
-                 options, tooltip="", on_change=None):
+    def __init__(self, parent_key, key, label, default_value, options, tooltip="", on_change=None):
         CallbackComboBoxParameter.__init__(
-            self, key, label, default_value, options, tooltip, on_change)
+            self, key, label, default_value, options, tooltip, on_change
+        )
         NestedParameter.__init__(self, parent_key, key, label, tooltip)
 
 
 class NestedCheckBoxParameter(CheckBoxParameter, NestedParameter):
-    def __init__(self, parent_key, key, label, default_value,
-                 tooltip=""):
-        CheckBoxParameter.__init__(
-            self, key, label, default_value, tooltip)
+    def __init__(self, parent_key, key, label, default_value, tooltip=""):
+        CheckBoxParameter.__init__(self, key, label, default_value, tooltip)
         NestedParameter.__init__(self, parent_key, key, label, tooltip)
 
 
@@ -237,9 +242,7 @@ class FolderParameter(BaseParameter):
 
     def _browse_folder(self):
         folder = QFileDialog.getExistingDirectory(
-            self.widget,
-            f"Select {self.label}",
-            self.line_edit.text() or os.path.expanduser("~")
+            self.widget, f"Select {self.label}", self.line_edit.text() or os.path.expanduser("~")
         )
         if folder:
             self.line_edit.setText(os.path.normpath(folder))
@@ -274,214 +277,355 @@ class SettingsDialog(ConfigDialog, AlignFramesConfigBase):
 
     def _init_parameters(self):
         self.project_parameters = [
-            ("General", [
-                CheckBoxParameter(
-                    'check_for_updates', 'Check for updates:',
-                    DEFAULTS['check_for_updates']),
-                ComboBoxParameter(
-                    'project_view_strategy', 'View strategy:',
-                    DEFAULTS['project_view_strategy'],
-                    [
-                        ("Modern Horizontal", "modern_horizontal"),
-                        ("Modern Vertical", "modern_vertical"),
-                        ("Classic", "classic"),
-                    ]),
-                CheckBoxParameter(
-                    'expert_options', 'Expert options:',
-                    DEFAULTS['expert_options']),
-                ComboBoxParameter(
-                    'plots_format', 'Plots format:',
-                    DEFAULTS['plots_format'],
-                    [
-                        ("PNG", "png"),
-                        ("JPEG", "jpg"),
-                        ("PDF", "pdf")
-                    ]
-                ),
-                FolderParameter(
-                    'input_folder_path', 'Input folder path:',
-                    DEFAULTS['input_folder_path'],
-                    'Path of the folder that is opened by default '
-                    'when a new project is created.'),
-                FolderParameter(
-                    'temp_folder_path', 'Scratch disk folder:',
-                    DEFAULTS['temp_folder_path'],
-                    'Temporary folder for processing files.\n'
-                    'Using a fast drive (SSD recommended) \n'
-                    'with ample free space will improve\nperformance.'),
-                CheckBoxParameter(
-                    'retouch_after_run', 'Run retouch after run',
-                    DEFAULTS['retouch_after_run'])
-            ]),
-            ("Raw Formats", [
-                NestedCheckBoxParameter(
-                    'raw_formats', 'auto_bright', 'Automatic brightness:',
-                    DEFAULTS['raw_formats']['auto_bright']),
-                NestedDoubleSpinBoxParameter(
-                    'raw_formats', 'auto_bright_thr', 'Auto-brightness threshold (%)',
-                    DEFAULTS['raw_formats']['auto_bright_thr'], 0.0, 100.0, 0.1),
-                NestedComboBoxParameter(
-                    'raw_formats', 'output_colorspace', 'Output color space:',
-                    DEFAULTS['raw_formats']['output_colorspace'],
-                    [
-                        ("sRGB", "sRGB"),
-                        ("Rec.2020", "Rec2020"),
-                        ("ACES", "ACES"),
-                        ("ProPhoto", "ProPhoto"),
-                    ],
-                    tooltip="Color space used when demosaicing RAW files.\n"
-                            "Use Rec.2020 for wide-gamut workflows (e.g. darktable)."),
-                NestedComboBoxParameter(
-                    'raw_formats', 'output_gamma', 'Output gamma:',
-                    DEFAULTS['raw_formats']['output_gamma'],
-                    [
-                        ("sRGB (display)", "sRGB"),
-                        ("Linear", "linear"),
-                    ],
-                    tooltip="Linear gamma keeps RAW data in linear light;\n"
-                            "recommended together with Rec.2020 for darktable round-trip."),
-                NestedComboBoxParameter(
-                    'raw_formats', 'demosaic_algorithm', 'Demosaic algorithm:',
-                    DEFAULTS['raw_formats']['demosaic_algorithm'],
-                    [
-                        ("AHD", "AHD"),
-                        ("DCB", "DCB"),
-                        ("VNG", "VNG"),
-                        ("PPG", "PPG"),
-                        ("AAHC", "AAHC"),
-                        ("AFD", "AFD"),
-                        ("VCD", "VCD"),
-                        ("VCD + AHD", "VCD_AHD"),
-                        ("LMMSE", "LMMSE"),
-                        ("AMAZE", "AMAZE"),
-                    ],
-                    tooltip="Demosaicing algorithm used for RAW files.\n"
-                            "AHD is a good default; AMAZE is slower but often sharper."),
-            ]),
-            ("Combined Actions", [
-                NestedSpinBoxParameter(
-                    'combined_actions_params', 'max_threads',
-                    'Max num. of cores:',
-                    DEFAULTS['combined_actions_params']['max_threads'], 0, 256)
-            ]),
-            ("Align Frames", [
-                NestedDoubleSpinBoxParameter(
-                    'align_frames_params', 'memory_limit',
-                    'Mem. limit (approx., GBytes):',
-                    DEFAULTS['align_frames_params']['memory_limit'], 1.0, 1024.0, 1.0),
-                NestedSpinBoxParameter(
-                    'align_frames_params', 'max_threads',
-                    'Max num. of cores:',
-                    DEFAULTS['align_frames_params']['max_threads'], 0, 256),
-                NestedCallbackComboBoxParameter(
-                    'align_frames_params', 'transform', 'Transform:',
-                    DEFAULTS['align_frames_params']['transform'],
-                    list(zip(self.TRANSFORM_OPTIONS, constants.VALID_TRANSFORMS))),
-                NestedCallbackComboBoxParameter(
-                    'align_frames_params', 'detector', 'Detector:',
-                    DEFAULTS['align_frames_params']['detector'],
-                    [(d, d) for d in constants.VALID_DETECTORS],
-                    tooltip=self.DETECTOR_DESCRIPTOR_TOOLTIPS['detector'],
-                    on_change=self.change_match_config_settings),
-                NestedCallbackComboBoxParameter(
-                    'align_frames_params', 'descriptor', 'Descriptor:',
-                    DEFAULTS['align_frames_params']['descriptor'],
-                    [(d, d) for d in constants.VALID_DESCRIPTORS],
-                    tooltip=self.DETECTOR_DESCRIPTOR_TOOLTIPS['descriptor'],
-                    on_change=self.change_match_config_settings),
-                NestedCallbackComboBoxParameter(
-                    'align_frames_params', 'match_method', 'Match method:',
-                    DEFAULTS['align_frames_params']['match_method'],
-                    list(zip(self.MATCHING_METHOD_OPTIONS, constants.VALID_MATCHING_METHODS)),
-                    tooltip=self.DETECTOR_DESCRIPTOR_TOOLTIPS['match_method']),
-                NestedCallbackComboBoxParameter(
-                    'align_frames_params', 'subsample', 'Subsample:',
-                    DEFAULTS['align_frames_params']['subsample'],
-                    list(zip(constants.FIELD_SUBSAMPLE_OPTIONS,
-                             constants.FIELD_SUBSAMPLE_VALUES)))
-            ]),
-            ("Focus Stacking - Common", [
-                NestedDoubleSpinBoxParameter(
-                    'focus_stack_params', 'memory_limit',
-                    'Mem. limit (approx., GBytes):',
-                    DEFAULTS['focus_stack_params']['memory_limit'], 1.0, 1024.0, 1.0),
-                NestedSpinBoxParameter(
-                    'focus_stack_params', 'max_threads', 'Max. num. of cores:',
-                    DEFAULTS['focus_stack_params']['max_threads'], 0, 256),
-            ]),
-            ("Focus Stacking - Pyramid", [
-                NestedCheckBoxParameter(
-                    'pyramid_params', 'halo_reduction', 'Halo reduction:',
-                    DEFAULTS['pyramid_params']['halo_reduction']),
-                NestedSpinBoxParameter(
-                    'pyramid_params', 'halo_min_level', 'Halo reduction from level:',
-                    DEFAULTS['pyramid_params']['halo_min_level'], 0, 10),
-                NestedDoubleSpinBoxParameter(
-                    'pyramid_params', 'halo_smoothing', 'Halo reduction smoothing:',
-                    DEFAULTS['pyramid_params']['halo_smoothing'], 0.0, 64.0, 0.1)
-            ]),
-            ("Focus Stacking - Naming", [
-                NestedComboBoxParameter(
-                    'focus_stack_params', 'naming_mode', 'Default filename mode:',
-                    DEFAULTS['focus_stack_params']['naming_mode'],
-                    [
-                        ("Prefix", "PREFIX"),
-                        ("Template", "TEMPLATE")
-                    ]),
-                NestedTextParameter(
-                    'focus_stack_params', 'prefix', 'Default prefix:',
-                    DEFAULTS['focus_stack_params']['prefix']),
-                NestedTextParameter(
-                    'focus_stack_params', 'output_file_template', 'Default template:',
-                    DEFAULTS['focus_stack_params']['output_file_template'])
-            ]),
-            ("Focus Stacking Bunches - Naming", [
-                NestedComboBoxParameter(
-                    'focus_stack_bunch_params', 'naming_mode', 'Default filename mode:',
-                    DEFAULTS['focus_stack_bunch_params']['naming_mode'],
-                    [
-                        ("Prefix", "PREFIX"),
-                        ("Template", "TEMPLATE")
-                    ]),
-                NestedTextParameter(
-                    'focus_stack_bunch_params', 'prefix', 'Default prefix:',
-                    DEFAULTS['focus_stack_bunch_params']['prefix']),
-                NestedTextParameter(
-                    'focus_stack_bunch_params', 'output_file_template', 'Default template:',
-                    DEFAULTS['focus_stack_bunch_params']['output_file_template'])
-            ]),
+            (
+                "General",
+                [
+                    CheckBoxParameter(
+                        'check_for_updates', 'Check for updates:', DEFAULTS['check_for_updates']
+                    ),
+                    ComboBoxParameter(
+                        'project_view_strategy',
+                        'View strategy:',
+                        DEFAULTS['project_view_strategy'],
+                        [
+                            ("Modern Horizontal", "modern_horizontal"),
+                            ("Modern Vertical", "modern_vertical"),
+                            ("Classic", "classic"),
+                        ],
+                    ),
+                    CheckBoxParameter(
+                        'expert_options', 'Expert options:', DEFAULTS['expert_options']
+                    ),
+                    ComboBoxParameter(
+                        'plots_format',
+                        'Plots format:',
+                        DEFAULTS['plots_format'],
+                        [("PNG", "png"), ("JPEG", "jpg"), ("PDF", "pdf")],
+                    ),
+                    FolderParameter(
+                        'input_folder_path',
+                        'Input folder path:',
+                        DEFAULTS['input_folder_path'],
+                        'Path of the folder that is opened by default '
+                        'when a new project is created.',
+                    ),
+                    FolderParameter(
+                        'temp_folder_path',
+                        'Scratch disk folder:',
+                        DEFAULTS['temp_folder_path'],
+                        'Temporary folder for processing files.\n'
+                        'Using a fast drive (SSD recommended) \n'
+                        'with ample free space will improve\nperformance.',
+                    ),
+                    CheckBoxParameter(
+                        'retouch_after_run', 'Run retouch after run', DEFAULTS['retouch_after_run']
+                    ),
+                ],
+            ),
+            (
+                "Raw Formats",
+                [
+                    NestedCheckBoxParameter(
+                        'raw_formats',
+                        'auto_bright',
+                        'Automatic brightness:',
+                        DEFAULTS['raw_formats']['auto_bright'],
+                    ),
+                    NestedDoubleSpinBoxParameter(
+                        'raw_formats',
+                        'auto_bright_thr',
+                        'Auto-brightness threshold (%)',
+                        DEFAULTS['raw_formats']['auto_bright_thr'],
+                        0.0,
+                        100.0,
+                        0.1,
+                    ),
+                    NestedComboBoxParameter(
+                        'raw_formats',
+                        'output_colorspace',
+                        'Output color space:',
+                        DEFAULTS['raw_formats']['output_colorspace'],
+                        [
+                            ("sRGB", "sRGB"),
+                            ("Rec.2020", "Rec2020"),
+                            ("ACES", "ACES"),
+                            ("ProPhoto", "ProPhoto"),
+                        ],
+                        tooltip="Color space used when demosaicing RAW files.\n"
+                        "Use Rec.2020 for wide-gamut workflows (e.g. darktable).",
+                    ),
+                    NestedComboBoxParameter(
+                        'raw_formats',
+                        'output_gamma',
+                        'Output gamma:',
+                        DEFAULTS['raw_formats']['output_gamma'],
+                        [
+                            ("sRGB (display)", "sRGB"),
+                            ("Linear", "linear"),
+                        ],
+                        tooltip="Linear gamma keeps RAW data in linear light;\n"
+                        "recommended together with Rec.2020 for darktable round-trip.",
+                    ),
+                    NestedComboBoxParameter(
+                        'raw_formats',
+                        'demosaic_algorithm',
+                        'Demosaic algorithm:',
+                        DEFAULTS['raw_formats']['demosaic_algorithm'],
+                        [
+                            ("AHD", "AHD"),
+                            ("DCB", "DCB"),
+                            ("VNG", "VNG"),
+                            ("PPG", "PPG"),
+                            ("AAHC", "AAHC"),
+                            ("AFD", "AFD"),
+                            ("VCD", "VCD"),
+                            ("VCD + AHD", "VCD_AHD"),
+                            ("LMMSE", "LMMSE"),
+                            ("AMAZE", "AMAZE"),
+                        ],
+                        tooltip="Demosaicing algorithm used for RAW files.\n"
+                        "AHD is a good default; AMAZE is slower but often sharper.",
+                    ),
+                ],
+            ),
+            (
+                "Combined Actions",
+                [
+                    NestedSpinBoxParameter(
+                        'combined_actions_params',
+                        'max_threads',
+                        'Max num. of cores:',
+                        DEFAULTS['combined_actions_params']['max_threads'],
+                        0,
+                        256,
+                    )
+                ],
+            ),
+            (
+                "Align Frames",
+                [
+                    NestedDoubleSpinBoxParameter(
+                        'align_frames_params',
+                        'memory_limit',
+                        'Mem. limit (approx., GBytes):',
+                        DEFAULTS['align_frames_params']['memory_limit'],
+                        1.0,
+                        1024.0,
+                        1.0,
+                    ),
+                    NestedSpinBoxParameter(
+                        'align_frames_params',
+                        'max_threads',
+                        'Max num. of cores:',
+                        DEFAULTS['align_frames_params']['max_threads'],
+                        0,
+                        256,
+                    ),
+                    NestedCallbackComboBoxParameter(
+                        'align_frames_params',
+                        'transform',
+                        'Transform:',
+                        DEFAULTS['align_frames_params']['transform'],
+                        list(zip(self.TRANSFORM_OPTIONS, constants.VALID_TRANSFORMS)),
+                    ),
+                    NestedCallbackComboBoxParameter(
+                        'align_frames_params',
+                        'detector',
+                        'Detector:',
+                        DEFAULTS['align_frames_params']['detector'],
+                        [(d, d) for d in constants.VALID_DETECTORS],
+                        tooltip=self.DETECTOR_DESCRIPTOR_TOOLTIPS['detector'],
+                        on_change=self.change_match_config_settings,
+                    ),
+                    NestedCallbackComboBoxParameter(
+                        'align_frames_params',
+                        'descriptor',
+                        'Descriptor:',
+                        DEFAULTS['align_frames_params']['descriptor'],
+                        [(d, d) for d in constants.VALID_DESCRIPTORS],
+                        tooltip=self.DETECTOR_DESCRIPTOR_TOOLTIPS['descriptor'],
+                        on_change=self.change_match_config_settings,
+                    ),
+                    NestedCallbackComboBoxParameter(
+                        'align_frames_params',
+                        'match_method',
+                        'Match method:',
+                        DEFAULTS['align_frames_params']['match_method'],
+                        list(zip(self.MATCHING_METHOD_OPTIONS, constants.VALID_MATCHING_METHODS)),
+                        tooltip=self.DETECTOR_DESCRIPTOR_TOOLTIPS['match_method'],
+                    ),
+                    NestedCallbackComboBoxParameter(
+                        'align_frames_params',
+                        'subsample',
+                        'Subsample:',
+                        DEFAULTS['align_frames_params']['subsample'],
+                        list(
+                            zip(constants.FIELD_SUBSAMPLE_OPTIONS, constants.FIELD_SUBSAMPLE_VALUES)
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "Focus Stacking - Common",
+                [
+                    NestedDoubleSpinBoxParameter(
+                        'focus_stack_params',
+                        'memory_limit',
+                        'Mem. limit (approx., GBytes):',
+                        DEFAULTS['focus_stack_params']['memory_limit'],
+                        1.0,
+                        1024.0,
+                        1.0,
+                    ),
+                    NestedSpinBoxParameter(
+                        'focus_stack_params',
+                        'max_threads',
+                        'Max. num. of cores:',
+                        DEFAULTS['focus_stack_params']['max_threads'],
+                        0,
+                        256,
+                    ),
+                ],
+            ),
+            (
+                "Focus Stacking - Pyramid",
+                [
+                    NestedCheckBoxParameter(
+                        'pyramid_params',
+                        'halo_reduction',
+                        'Halo reduction:',
+                        DEFAULTS['pyramid_params']['halo_reduction'],
+                    ),
+                    NestedSpinBoxParameter(
+                        'pyramid_params',
+                        'halo_min_level',
+                        'Halo reduction from level:',
+                        DEFAULTS['pyramid_params']['halo_min_level'],
+                        0,
+                        10,
+                    ),
+                    NestedDoubleSpinBoxParameter(
+                        'pyramid_params',
+                        'halo_smoothing',
+                        'Halo reduction smoothing:',
+                        DEFAULTS['pyramid_params']['halo_smoothing'],
+                        0.0,
+                        64.0,
+                        0.1,
+                    ),
+                ],
+            ),
+            (
+                "Focus Stacking - Naming",
+                [
+                    NestedComboBoxParameter(
+                        'focus_stack_params',
+                        'naming_mode',
+                        'Default filename mode:',
+                        DEFAULTS['focus_stack_params']['naming_mode'],
+                        [("Prefix", "PREFIX"), ("Template", "TEMPLATE")],
+                    ),
+                    NestedTextParameter(
+                        'focus_stack_params',
+                        'prefix',
+                        'Default prefix:',
+                        DEFAULTS['focus_stack_params']['prefix'],
+                    ),
+                    NestedTextParameter(
+                        'focus_stack_params',
+                        'output_file_template',
+                        'Default template:',
+                        DEFAULTS['focus_stack_params']['output_file_template'],
+                    ),
+                ],
+            ),
+            (
+                "Focus Stacking Bunches - Naming",
+                [
+                    NestedComboBoxParameter(
+                        'focus_stack_bunch_params',
+                        'naming_mode',
+                        'Default filename mode:',
+                        DEFAULTS['focus_stack_bunch_params']['naming_mode'],
+                        [("Prefix", "PREFIX"), ("Template", "TEMPLATE")],
+                    ),
+                    NestedTextParameter(
+                        'focus_stack_bunch_params',
+                        'prefix',
+                        'Default prefix:',
+                        DEFAULTS['focus_stack_bunch_params']['prefix'],
+                    ),
+                    NestedTextParameter(
+                        'focus_stack_bunch_params',
+                        'output_file_template',
+                        'Default template:',
+                        DEFAULTS['focus_stack_bunch_params']['output_file_template'],
+                    ),
+                ],
+            ),
         ]
         self.retouch_parameters = [
-            ("View", [
-                ComboBoxParameter(
-                    'retouch_view_strategy', 'Stacked / frame view:',
-                    DEFAULTS['retouch_view_strategy'],
-                    [
-                        ("Overlaid", "overlaid"),
-                        ("Side by side", "sidebyside"),
-                        ("Top-Bottom", "topbottom")
-                    ])
-            ]),
-            ("Brush Options", [
-                SpinBoxParameter(
-                    'brush_size', 'Brush initial size:',
-                    DEFAULTS['brush_size'],
-                    gui_constants.BRUSH_SIZES['min'], gui_constants.BRUSH_SIZES['max']),
-                DoubleSpinBoxParameter(
-                    'min_mouse_step_brush_fraction', 'Min. mouse step in brush units:',
-                    DEFAULTS['min_mouse_step_brush_fraction'], 0, 1, 0.02)
-            ]),
-            ("Refresh Times", [
-                SpinBoxParameter(
-                    'paint_refresh_time', 'Paint refresh time:',
-                    DEFAULTS['paint_refresh_time'], 0, 1000),
-                SpinBoxParameter(
-                    'display_refresh_time', 'Display refresh time:',
-                    DEFAULTS['display_refresh_time'], 0, 200),
-                SpinBoxParameter(
-                    'cursor_update_time', 'Cursor refresh time:',
-                    DEFAULTS['cursor_update_time'], 0, 50)
-            ])
+            (
+                "View",
+                [
+                    ComboBoxParameter(
+                        'retouch_view_strategy',
+                        'Stacked / frame view:',
+                        DEFAULTS['retouch_view_strategy'],
+                        [
+                            ("Overlaid", "overlaid"),
+                            ("Side by side", "sidebyside"),
+                            ("Top-Bottom", "topbottom"),
+                        ],
+                    )
+                ],
+            ),
+            (
+                "Brush Options",
+                [
+                    SpinBoxParameter(
+                        'brush_size',
+                        'Brush initial size:',
+                        DEFAULTS['brush_size'],
+                        gui_constants.BRUSH_SIZES['min'],
+                        gui_constants.BRUSH_SIZES['max'],
+                    ),
+                    DoubleSpinBoxParameter(
+                        'min_mouse_step_brush_fraction',
+                        'Min. mouse step in brush units:',
+                        DEFAULTS['min_mouse_step_brush_fraction'],
+                        0,
+                        1,
+                        0.02,
+                    ),
+                ],
+            ),
+            (
+                "Refresh Times",
+                [
+                    SpinBoxParameter(
+                        'paint_refresh_time',
+                        'Paint refresh time:',
+                        DEFAULTS['paint_refresh_time'],
+                        0,
+                        1000,
+                    ),
+                    SpinBoxParameter(
+                        'display_refresh_time',
+                        'Display refresh time:',
+                        DEFAULTS['display_refresh_time'],
+                        0,
+                        200,
+                    ),
+                    SpinBoxParameter(
+                        'cursor_update_time',
+                        'Cursor refresh time:',
+                        DEFAULTS['cursor_update_time'],
+                        0,
+                        50,
+                    ),
+                ],
+            ),
         ]
 
     def create_form_content(self):
@@ -491,14 +635,17 @@ class SettingsDialog(ConfigDialog, AlignFramesConfigBase):
         raw_tab_layout = add_tab(self.tab_widget, "Raw Formats")
         self.create_project_settings(raw_tab_layout, groups=['Raw Formats'])
         project_tab_layout = add_tab(self.tab_widget, "Project Settings")
-        self.create_project_settings(project_tab_layout, groups=[
-            "Combined Actions",
-            "Align Frames",
-            "Focus Stacking - Common",
-            "Focus Stacking - Pyramid",
-            "Focus Stacking - Naming",
-            "Focus Stacking Bunches - Naming",
-        ])
+        self.create_project_settings(
+            project_tab_layout,
+            groups=[
+                "Combined Actions",
+                "Align Frames",
+                "Focus Stacking - Common",
+                "Focus Stacking - Pyramid",
+                "Focus Stacking - Naming",
+                "Focus Stacking Bunches - Naming",
+            ],
+        )
         retouch_tab_layout = add_tab(self.tab_widget, "Retouch Settings")
         self.create_retouch_settings(retouch_tab_layout)
 
@@ -549,8 +696,7 @@ class SettingsDialog(ConfigDialog, AlignFramesConfigBase):
         matching_method_widget = None
         for _group_name, parameters in self.project_parameters:
             for param in parameters:
-                if (isinstance(param, NestedParameter) and
-                        param.parent_key == 'align_frames_params'):
+                if isinstance(param, NestedParameter) and param.parent_key == 'align_frames_params':
                     if param.key == 'detector':
                         detector_widget = param.widget
                     elif param.key == 'descriptor':
@@ -559,7 +705,8 @@ class SettingsDialog(ConfigDialog, AlignFramesConfigBase):
                         matching_method_widget = param.widget
         if detector_widget and descriptor_widget and matching_method_widget:
             self.change_match_config(
-                detector_widget, descriptor_widget, matching_method_widget, self.show_info)
+                detector_widget, descriptor_widget, matching_method_widget, self.show_info
+            )
 
     def accept(self):
         for _group_name, parameters in self.project_parameters:
@@ -582,8 +729,7 @@ class SettingsDialog(ConfigDialog, AlignFramesConfigBase):
                 param.set_default()
 
 
-def show_settings_dialog(
-        parent, handle_project_config, handle_retouch_config):
+def show_settings_dialog(parent, handle_project_config, handle_retouch_config):
     dialog = SettingsDialog(parent)
     dialog.update_project_config_requested.connect(handle_project_config)
     dialog.update_retouch_config_requested.connect(handle_retouch_config)

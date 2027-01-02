@@ -4,9 +4,9 @@ import traceback
 import logging
 import numpy as np
 import cv2
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. core.colors import color_str
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..core.colors import color_str
 from .utils import read_and_validate_img
 from .base_stack_algo import BaseStackAlgo
 
@@ -22,14 +22,15 @@ class PyramidBase(BaseStackAlgo):
         kernel_size = kwargs.get('kernel_size', default_params['kernel_size'])
         self.pad_amount = (kernel_size - 1) // 2
         gen_kernel = kwargs.get('gen_kernel', default_params['gen_kernel'])
-        kernel = np.array([0.25 - gen_kernel / 2.0, 0.25,
-                           gen_kernel, 0.25, 0.25 - gen_kernel / 2.0])
+        kernel = np.array(
+            [0.25 - gen_kernel / 2.0, 0.25, gen_kernel, 0.25, 0.25 - gen_kernel / 2.0]
+        )
         self.gen_kernel_1d = kernel
         self.halo_reduction = kwargs.get('halo_reduction', default_params['halo_reduction'])
-        self.halo_min_level = max(0, int(kwargs.get(
-            'halo_min_level', default_params['halo_min_level'])))
-        self.halo_smoothing = float(kwargs.get(
-            'halo_smoothing', default_params['halo_smoothing']))
+        self.halo_min_level = max(
+            0, int(kwargs.get('halo_min_level', default_params['halo_min_level']))
+        )
+        self.halo_smoothing = float(kwargs.get('halo_smoothing', default_params['halo_smoothing']))
         self.dtype = None
         self.num_pixel_values = None
         self.max_pixel_value = None
@@ -44,9 +45,26 @@ class PyramidBase(BaseStackAlgo):
         self.n_frames = n_frames
         return super().total_steps(n_frames) + self.n_levels
 
+    def _set_fusion_action_total(self, total):
+        self.process.callback(
+            constants.CALLBACKS_SET_TOTAL_ACTIONS,
+            self.process.output_path,
+            self.output_filename,
+            total,
+        )
+
+    def _update_fusion_action(self, action_count):
+        self.process.callback(
+            constants.CALLBACK_UPDATE_FRAME_STATUS,
+            self.process.output_path,
+            self.output_filename,
+            action_count,
+        )
+
     def convolve(self, image):
-        return cv2.sepFilter2D(image, -1, self.gen_kernel_1d, self.gen_kernel_1d,
-                               borderType=cv2.BORDER_REFLECT101)
+        return cv2.sepFilter2D(
+            image, -1, self.gen_kernel_1d, self.gen_kernel_1d, borderType=cv2.BORDER_REFLECT101
+        )
 
     def reduce_layer(self, layer):
         if len(layer.shape) == 2:
@@ -59,11 +77,11 @@ class PyramidBase(BaseStackAlgo):
             h, w = layer.shape
             expand = np.zeros((2 * h, 2 * w), dtype=layer.dtype)
             expand[::2, ::2] = layer
-            return 4. * self.convolve(expand)
+            return 4.0 * self.convolve(expand)
         h, w, c = layer.shape
         expand = np.zeros((2 * h, 2 * w, c), dtype=layer.dtype)
         expand[::2, ::2, :] = layer
-        return 4. * self.convolve(expand)
+        return 4.0 * self.convolve(expand)
 
     def collapse(self, pyramid):
         self.print_message(': collapsing pyramid')
@@ -71,14 +89,15 @@ class PyramidBase(BaseStackAlgo):
         for layer in pyramid[-2::-1]:
             expanded = self.expand_layer(img)
             if expanded.shape != layer.shape:
-                expanded = expanded[:layer.shape[0], :layer.shape[1]]
+                expanded = expanded[: layer.shape[0], : layer.shape[1]]
             img = expanded + layer
         return np.clip(np.abs(img), 0, self.max_pixel_value)
 
     def window_sum(self, image):
         size = 2 * self.pad_amount + 1
-        return cv2.boxFilter(image, -1, (size, size), normalize=False,
-                             borderType=cv2.BORDER_REFLECT101)
+        return cv2.boxFilter(
+            image, -1, (size, size), normalize=False, borderType=cv2.BORDER_REFLECT101
+        )
 
     def entropy(self, image):
         image = image.astype(self.dtype)
@@ -89,8 +108,8 @@ class PyramidBase(BaseStackAlgo):
     def deviation(self, image):
         image = image.astype(np.float64)
         size = 2 * self.pad_amount + 1
-        mean = self.window_sum(image) / size ** 2
-        mean_sq = self.window_sum(image * image) / size ** 2
+        mean = self.window_sum(image) / size**2
+        mean_sq = self.window_sum(image * image) / size**2
         return np.maximum(mean_sq - mean * mean, 0).astype(self.float_type)
 
     def get_fused_base(self, laplacians):
@@ -98,10 +117,17 @@ class PyramidBase(BaseStackAlgo):
         layers = images.shape[0]
         entropies = np.zeros(images.shape[:3], dtype=self.float_type)
         deviations = np.copy(entropies)
-        gray_images = np.array([cv2.cvtColor(
-            images[layer][..., :3] if self.float_type == np.float32 else
-            images[layer][..., :3].astype(np.float32),
-            cv2.COLOR_BGR2GRAY).astype(self.dtype) for layer in range(layers)])
+        gray_images = np.array(
+            [
+                cv2.cvtColor(
+                    images[layer][..., :3]
+                    if self.float_type == np.float32
+                    else images[layer][..., :3].astype(np.float32),
+                    cv2.COLOR_BGR2GRAY,
+                ).astype(self.dtype)
+                for layer in range(layers)
+            ]
+        )
         entropies = np.array([self.entropy(img) for img in gray_images])
         deviations = np.array([self.deviation(img) for img in gray_images])
         best_e = np.argmax(entropies, axis=0)
@@ -152,11 +178,9 @@ class PyramidBase(BaseStackAlgo):
         shape = laplacians_list[0].shape
         y_start = max(0, y - len(self.gen_kernel_1d) // 2)
         y_stop = min(shape[0], y_end + len(self.gen_kernel_1d) // 2)
-        laplacians = np.stack(
-            [image[y_start:y_stop] for image in laplacians_list], axis=0)
+        laplacians = np.stack([image[y_start:y_stop] for image in laplacians_list], axis=0)
         laplacians_32 = laplacians.astype(np.float32, copy=False)
-        energies = np.empty(
-            (len(laplacians_list), y_stop - y_start, shape[1]), dtype=np.float32)
+        energies = np.empty((len(laplacians_list), y_stop - y_start, shape[1]), dtype=np.float32)
         for i in range(len(laplacians_list)):
             gray = cv2.cvtColor(laplacians_32[i][..., :3], cv2.COLOR_BGR2GRAY)
             energies[i] = self.convolve(gray * gray)
@@ -180,8 +204,9 @@ class PyramidBase(BaseStackAlgo):
 
     def focus_support_pyramid(self, laplacian):
         n_levels = len(laplacian)
-        gray = cv2.cvtColor(laplacian[0][..., :3].astype(np.float32, copy=False),
-                            cv2.COLOR_BGR2GRAY)
+        gray = cv2.cvtColor(
+            laplacian[0][..., :3].astype(np.float32, copy=False), cv2.COLOR_BGR2GRAY
+        )
         support = np.sqrt(np.maximum(self.convolve(gray * gray), 0))
         out = {}
         for level in range(n_levels):
@@ -192,8 +217,9 @@ class PyramidBase(BaseStackAlgo):
             if self.halo_guided(level, n_levels):
                 smoothed = support
                 if level > 0 and self.halo_smoothing > 0:
-                    smoothed = cv2.GaussianBlur(support, (0, 0), self.halo_smoothing,
-                                                borderType=cv2.BORDER_REFLECT101)
+                    smoothed = cv2.GaussianBlur(
+                        support, (0, 0), self.halo_smoothing, borderType=cv2.BORDER_REFLECT101
+                    )
                 out[level] = smoothed.astype(np.float32, copy=False)
         return out
 
@@ -222,26 +248,30 @@ class PyramidStack(PyramidBase):
         n_levels = len(all_laplacians[0])
         base_level = n_levels - 1
         if all_supports is not None and self.halo_guided(base_level, n_levels):
-            fused = [self.fuse_by_support([p[-1] for p in all_laplacians],
-                                          [s[base_level] for s in all_supports])]
+            fused = [
+                self.fuse_by_support(
+                    [p[-1] for p in all_laplacians], [s[base_level] for s in all_supports]
+                )
+            ]
         else:
             fused = [self.get_fused_base([p[-1] for p in all_laplacians])]
         count = 0
         n_layers = len(all_laplacians[0]) - 2
-        self.process.callback(constants.CALLBACKS_SET_TOTAL_ACTIONS,
-                              self.process.output_path, self.output_filename, n_layers + 1)
+        self._set_fusion_action_total(n_layers + 1)
         action_count = 0
         for layer in range(n_layers, -1, -1):
             self.print_message(f': fusing pyramids, layer: {layer + 1}')
             if all_supports is not None and self.halo_guided(layer, n_levels):
-                fused.append(self.fuse_by_support([p[layer] for p in all_laplacians],
-                                                  [s[layer] for s in all_supports]))
+                fused.append(
+                    self.fuse_by_support(
+                        [p[layer] for p in all_laplacians], [s[layer] for s in all_supports]
+                    )
+                )
             else:
                 fused.append(self.fuse_laplacian([p[layer] for p in all_laplacians]))
             count += 1
             self.after_step(self._steps_per_frame * self.n_frames + count)
-            self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                  self.process.output_path, self.output_filename, action_count)
+            self._update_fusion_action(action_count)
             action_count += 1
             self.check_running()
         self.print_message(': pyramids fusion completed')
@@ -251,16 +281,15 @@ class PyramidStack(PyramidBase):
         all_laplacians = []
         all_supports = [] if self.halo_reduction else None
         for i, img_path in enumerate(self.filenames):
-            self.print_message(
-                f": reading and validating {self.image_str(i)}")
+            self.print_message(f": reading and validating {self.image_str(i)}")
             filename = os.path.basename(img_path)
-            self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                  self.process.input_path, filename, 200)
+            self.process.callback(
+                constants.CALLBACK_UPDATE_FRAME_STATUS, self.process.input_path, filename, 200
+            )
             img = read_and_validate_img(img_path, self.shape, self.dtype)
             img = self.premultiply_alpha(img)
             self.check_running()
-            self.print_message(
-                f": processing {self.image_str(i)}")
+            self.print_message(f": processing {self.image_str(i)}")
             try:
                 laplacian = self.process_single_image(img, self.n_levels)
                 all_laplacians.append(laplacian)
@@ -268,13 +297,15 @@ class PyramidStack(PyramidBase):
                     all_supports.append(self.focus_support_pyramid(laplacian))
             except Exception as e:
                 err_msg = f"failed to process {self.image_str(i)}: {str(e)}"
-                self.process.sub_message_r(color_str(f": {err_msg}", constants.LOG_COLOR_ALERT),
-                                           level=logging.ERROR)
+                self.process.sub_message_r(
+                    color_str(f": {err_msg}", constants.LOG_COLOR_ALERT), level=logging.ERROR
+                )
                 traceback.print_exc()
                 raise RuntimeError(err_msg) from e
             self.after_step(i + 1)
-            self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                  self.process.input_path, filename, 201)
+            self.process.callback(
+                constants.CALLBACK_UPDATE_FRAME_STATUS, self.process.input_path, filename, 201
+            )
             self.check_running()
         stacked_image = self.collapse(self.fuse_pyramids(all_laplacians, all_supports))
         stacked_image = self.unpremultiply_alpha(stacked_image)

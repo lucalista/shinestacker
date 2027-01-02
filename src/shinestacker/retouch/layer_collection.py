@@ -90,12 +90,15 @@ class LayerCollection:
                 self.layer_stack = np.delete(self.layer_stack, i, axis=0)
                 break
         if order == 'asc':
-            self.sorted_indices = sorted(range(len(self.layer_labels)),
-                                         key=lambda i: self.layer_labels[i].lower())
+            self.sorted_indices = sorted(
+                range(len(self.layer_labels)), key=lambda i: self.layer_labels[i].lower()
+            )
         elif order == 'desc':
-            self.sorted_indices = sorted(range(len(self.layer_labels)),
-                                         key=lambda i: self.layer_labels[i].lower(),
-                                         reverse=True)
+            self.sorted_indices = sorted(
+                range(len(self.layer_labels)),
+                key=lambda i: self.layer_labels[i].lower(),
+                reverse=True,
+            )
         else:
             raise ValueError(f"Invalid sorting order: {order}")
         self.layer_labels = [self.layer_labels[i] for i in self.sorted_indices]

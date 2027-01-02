@@ -5,14 +5,21 @@ import os
 import numpy as np
 import cv2
 from PySide6.QtWidgets import (
-    QSizePolicy, QVBoxLayout, QWidget, QLabel, QStackedWidget, QMessageBox, QApplication)
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+    QLabel,
+    QStackedWidget,
+    QMessageBox,
+    QApplication,
+)
 from PySide6.QtPdf import QPdfDocument
 from PySide6.QtPdfWidgets import QPdfView
 from PySide6.QtCore import Qt, QMargins
 from PySide6.QtGui import QPixmap, QImage
-from .. config.gui_constants import gui_constants
-from .. core.core_utils import running_under_windows, running_under_macos, external_process_env
-from .. algorithms.utils import read_img
+from ..config.gui_constants import gui_constants
+from ..core.core_utils import running_under_windows, running_under_macos, external_process_env
+from ..algorithms.utils import read_img
 
 
 def open_file(file_path, parent_widget=None):
@@ -25,7 +32,7 @@ def open_file(file_path, parent_widget=None):
             parent_widget,
             "File Not Found",
             f"The file could not be found:\n{file_path}",
-            QMessageBox.StandardButton.Ok
+            QMessageBox.StandardButton.Ok,
         )
         return
     if running_under_windows():
@@ -43,8 +50,8 @@ def open_file(file_path, parent_widget=None):
         )
     except OSError as e:
         QMessageBox.warning(
-            parent_widget, "Cannot Open File",
-            f"Failed to open '{file_path}' with '{cmd}'.\n\n{e}")
+            parent_widget, "Cannot Open File", f"Failed to open '{file_path}' with '{cmd}'.\n\n{e}"
+        )
 
 
 class GuiPdfView(QPdfView):
@@ -127,8 +134,9 @@ class GuiImageView(QWidget):
                 target_height = new_height
 
             def resize_high_quality(image, target_width, target_height):
-                return cv2.resize(image, (target_width, target_height),
-                                  interpolation=cv2.INTER_LANCZOS4)
+                return cv2.resize(
+                    image, (target_width, target_height), interpolation=cv2.INTER_LANCZOS4
+                )
 
             img = resize_high_quality(img, target_width, target_height)
             if len(img.shape) == 3:
@@ -193,11 +201,13 @@ class GuiOpenApp(QWidget):
         if pixmap:
             if fixed_height:
                 scaled_pixmap = pixmap.scaledToHeight(
-                    gui_constants.GUI_IMG_HEIGHT, Qt.SmoothTransformation)
+                    gui_constants.GUI_IMG_HEIGHT, Qt.SmoothTransformation
+                )
                 self.setFixedSize(scaled_pixmap.size())
             else:
                 scaled_pixmap = pixmap.scaledToWidth(
-                    gui_constants.GUI_IMG_WIDTH, Qt.SmoothTransformation)
+                    gui_constants.GUI_IMG_WIDTH, Qt.SmoothTransformation
+                )
                 self.setFixedSize(scaled_pixmap.size())
             self.image_label.setPixmap(scaled_pixmap)
         else:

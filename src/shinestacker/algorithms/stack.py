@@ -10,8 +10,13 @@ from ..core.framework import TaskBase
 from ..core.colors import color_str
 from ..core.exceptions import InvalidOptionError
 from .utils import (
-    read_img, write_img, extension_supported_input, get_output_filename, extension_raw,
-    read_icc_profile)
+    read_img,
+    write_img,
+    extension_supported_input,
+    get_output_filename,
+    extension_raw,
+    read_icc_profile,
+)
 from .stack_framework import ImageSequenceManager, SequentialTask
 from .exif import copy_exif_from_file_to_file
 from .exif_common import image_description
@@ -33,8 +38,9 @@ class FocusStackBase(TaskBase, ImageSequenceManager):
         self.naming_mode = kwargs.pop("naming_mode", specific_params.get("naming_mode", "PREFIX"))
 
         self.prefix = kwargs.pop("prefix", specific_params.get("prefix", ""))
-        self.output_file_template = kwargs.pop("output_file_template",
-                                               specific_params.get("output_file_template", ""))
+        self.output_file_template = kwargs.pop(
+            "output_file_template", specific_params.get("output_file_template", "")
+        )
 
         if self.naming_mode == 'PREFIX':
             self.output_file_template = ""
@@ -43,8 +49,7 @@ class FocusStackBase(TaskBase, ImageSequenceManager):
 
         self.denoise_amount = kwargs.pop("denoise_amount", common_params["denoise_amount"])
         self.sharpen_amount = (
-            kwargs.pop("sharpen_amount_percent", common_params["sharpen_amount_percent"])
-            / 100.0
+            kwargs.pop("sharpen_amount_percent", common_params["sharpen_amount_percent"]) / 100.0
         )
         self.sharpen_radius = kwargs.pop("sharpen_radius", common_params["sharpen_radius"])
         self.sharpen_threshold = kwargs.pop("sharpen_threshold", common_params["sharpen_threshold"])
@@ -88,9 +93,7 @@ class FocusStackBase(TaskBase, ImageSequenceManager):
         return filename
 
     def focus_stack(self, filenames):
-        self.sub_message_r(
-            color_str(": reading input files", constants.LOG_COLOR_LEVEL_3)
-        )
+        self.sub_message_r(color_str(": reading input files", constants.LOG_COLOR_LEVEL_3))
         input_filename = os.path.basename(filenames[0])
         base_output = get_output_filename(input_filename)
         resolved_filename = self.resolve_output_filename(base_output)
@@ -117,14 +120,10 @@ class FocusStackBase(TaskBase, ImageSequenceManager):
             )
             stacked_img = read_img(filenames[0])
         if self.denoise_amount > 0.0:
-            self.sub_message_r(
-                color_str(": denoise image", constants.LOG_COLOR_LEVEL_3)
-            )
+            self.sub_message_r(color_str(": denoise image", constants.LOG_COLOR_LEVEL_3))
             stacked_img = denoise(stacked_img, self.denoise_amount)
         if self.sharpen_amount > 0.0:
-            self.sub_message_r(
-                color_str(": sharpen image", constants.LOG_COLOR_LEVEL_3)
-            )
+            self.sub_message_r(color_str(": sharpen image", constants.LOG_COLOR_LEVEL_3))
             stacked_img = unsharp_mask(
                 stacked_img,
                 radius=self.sharpen_radius,
@@ -152,20 +151,14 @@ class FocusStackBase(TaskBase, ImageSequenceManager):
                     level=logging.WARNING,
                 )
             else:
-                self.sub_message_r(
-                    color_str(": copy exif data", constants.LOG_COLOR_LEVEL_3)
-                )
+                self.sub_message_r(color_str(": copy exif data", constants.LOG_COLOR_LEVEL_3))
                 if not os.path.exists(self.exif_path):
                     raise RuntimeError(f"path {self.exif_path} does not exist.")
                 try:
                     _dirpath, _, fnames = next(os.walk(self.exif_path))
-                    fnames = sorted(
-                        [name for name in fnames if extension_supported_input(name)]
-                    )
+                    fnames = sorted([name for name in fnames if extension_supported_input(name)])
                     if len(fnames) == 0:
-                        raise RuntimeError(
-                            f"path {self.exif_path} does not contain image files."
-                        )
+                        raise RuntimeError(f"path {self.exif_path} does not contain image files.")
 
                     # Try to match the extension of the first input file
                     input_ext = os.path.splitext(filenames[0])[1].lower()
@@ -183,8 +176,10 @@ class FocusStackBase(TaskBase, ImageSequenceManager):
 
                     exif_filename = os.path.join(self.exif_path, exif_filename_only)
                     copy_exif_from_file_to_file(
-                        exif_filename, output_filename,
-                        description=image_description(n_source_frames))
+                        exif_filename,
+                        output_filename,
+                        description=image_description(n_source_frames),
+                    )
                     self.sub_message_r(" " * 60)
                 except Exception as e:
                     traceback.print_exc()
@@ -264,7 +259,7 @@ def get_bunches(collection, n_frames, n_overlap):
     if len(collection) < n_frames:
         return [collection]
     bunches = [
-        collection[x: x + n_frames]
+        collection[x : x + n_frames]
         for x in range(0, len(collection) - n_overlap, n_frames - n_overlap)
     ]
     return bunches
@@ -281,14 +276,14 @@ def extract_frame_identifiers(filenames):
     identifiers = []
     for name in basenames:
         if common_prefix and common_suffix:
-            middle = name[len(common_prefix):]
+            middle = name[len(common_prefix) :]
             if middle.endswith(common_suffix):
-                middle = middle[:-len(common_suffix)]
+                middle = middle[: -len(common_suffix)]
             identifiers.append(middle)
         elif common_prefix:
-            identifiers.append(name[len(common_prefix):])
+            identifiers.append(name[len(common_prefix) :])
         elif common_suffix:
-            identifiers.append(name[:-len(common_suffix)])
+            identifiers.append(name[: -len(common_suffix)])
         else:
             identifiers.append(name)
     return common_prefix, common_suffix, identifiers
@@ -298,8 +293,9 @@ class FocusStackBunch(SequentialTask, FocusStackBase):
     def __init__(self, name, stack_algo, enabled=True, **kwargs):
         bunch_defaults = DEFAULTS["focus_stack_bunch_params"]
         SequentialTask.__init__(self, name, enabled)
-        FocusStackBase.__init__(self, name, stack_algo, "focus_stack_bunch_params",
-                                enabled, False, **kwargs)
+        FocusStackBase.__init__(
+            self, name, stack_algo, "focus_stack_bunch_params", enabled, False, **kwargs
+        )
         self._chunks = None
         self.frame_count = 0
         self.frames = kwargs.get("frames", bunch_defaults["frames"])
@@ -319,9 +315,7 @@ class FocusStackBunch(SequentialTask, FocusStackBase):
 
     def begin(self):
         SequentialTask.begin(self)
-        self._chunks = get_bunches(
-            sorted(self.input_filepaths()), self.frames, self.overlap
-        )
+        self._chunks = get_bunches(sorted(self.input_filepaths()), self.frames, self.overlap)
         self.callback(constants.CALLBACK_ADD_STATUS_BOX, self.output_path)
         for idx, chunk in enumerate(self._chunks):
             self.bunch_index = idx + 1
@@ -350,8 +344,9 @@ class FocusStackBunch(SequentialTask, FocusStackBase):
         resolved_filename = self.resolve_output_filename(base_filename)
         self.stack_algo.init(img_files)
         self.focus_stack(self._chunks[action_count])
-        self.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                      self.output_path, resolved_filename, 1000)
+        self.callback(
+            constants.CALLBACK_UPDATE_FRAME_STATUS, self.output_path, resolved_filename, 1000
+        )
         return True
 
     def resolve_output_filename(self, base_filename):
@@ -362,8 +357,7 @@ class FocusStackBunch(SequentialTask, FocusStackBase):
                 if match:
                     format_spec = match.group(1)
                     filename = filename.replace(
-                        f'{{bunch_index:{format_spec}}}',
-                        f'{self.bunch_index:{format_spec}}'
+                        f'{{bunch_index:{format_spec}}}', f'{self.bunch_index:{format_spec}}'
                     )
                 else:
                     filename = filename.replace("{bunch_index}", str(self.bunch_index))

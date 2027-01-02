@@ -11,17 +11,53 @@ from . import exif_constants as ec
 
 COMPATIBLE_TAGS = [
     ec.IMAGEDESCRIPTION,
-    ec.MAKE, ec.MODEL, ec.SOFTWARE, ec.DATETIME, ec.ARTIST, ec.COPYRIGHT,
-    ec.EXPOSURETIME, ec.FNUMBER, ec.ISOSPEEDRATINGS, ec.EXPOSUREPROGRAM,
-    ec.SHUTTERSPEEDVALUE, ec.APERTUREVALUE, ec.BRIGHTNESSVALUE, ec.EXPOSUREBIASVALUE,
-    ec.MAXAPERTUREVALUE, ec.SUBJECTDISTANCE, ec.METERINGMODE, ec.LIGHTSOURCE, ec.FLASH,
-    ec.FOCALLENGTH, ec.EXPOSUREMODE, ec.WHITEBALANCE, ec.EXPOSUREINDEX,
-    ec.SCENECAPTURETYPE, ec.DATETIMEORIGINAL, ec.LENSMODEL, ec.LENSMAKE,
-    ec.FOCALLENGTHIN35MMFILM, ec.GAINCONTROL, ec.CONTRAST, ec.SATURATION, ec.SHARPNESS,
-    ec.CUSTOMRENDERED, ec.DIGITALZOOMRATIO, ec.SUBJECTDISTANCERANGE,
-    ec.EXIFVERSION, ec.FLASHPIXVERSION,
-    ec.COLORSPACE, ec.PIXELXDIMENSION, ec.PIXELYDIMENSION, ec.IMAGEWIDTH, ec.IMAGELENGTH,
-    ec.BITSPERSAMPLE, ec.ORIENTATION, ec.XRESOLUTION, ec.YRESOLUTION, ec.RESOLUTIONUNIT
+    ec.MAKE,
+    ec.MODEL,
+    ec.SOFTWARE,
+    ec.DATETIME,
+    ec.ARTIST,
+    ec.COPYRIGHT,
+    ec.EXPOSURETIME,
+    ec.FNUMBER,
+    ec.ISOSPEEDRATINGS,
+    ec.EXPOSUREPROGRAM,
+    ec.SHUTTERSPEEDVALUE,
+    ec.APERTUREVALUE,
+    ec.BRIGHTNESSVALUE,
+    ec.EXPOSUREBIASVALUE,
+    ec.MAXAPERTUREVALUE,
+    ec.SUBJECTDISTANCE,
+    ec.METERINGMODE,
+    ec.LIGHTSOURCE,
+    ec.FLASH,
+    ec.FOCALLENGTH,
+    ec.EXPOSUREMODE,
+    ec.WHITEBALANCE,
+    ec.EXPOSUREINDEX,
+    ec.SCENECAPTURETYPE,
+    ec.DATETIMEORIGINAL,
+    ec.LENSMODEL,
+    ec.LENSMAKE,
+    ec.FOCALLENGTHIN35MMFILM,
+    ec.GAINCONTROL,
+    ec.CONTRAST,
+    ec.SATURATION,
+    ec.SHARPNESS,
+    ec.CUSTOMRENDERED,
+    ec.DIGITALZOOMRATIO,
+    ec.SUBJECTDISTANCERANGE,
+    ec.EXIFVERSION,
+    ec.FLASHPIXVERSION,
+    ec.COLORSPACE,
+    ec.PIXELXDIMENSION,
+    ec.PIXELYDIMENSION,
+    ec.IMAGEWIDTH,
+    ec.IMAGELENGTH,
+    ec.BITSPERSAMPLE,
+    ec.ORIENTATION,
+    ec.XRESOLUTION,
+    ec.YRESOLUTION,
+    ec.RESOLUTIONUNIT,
 ]
 
 
@@ -75,10 +111,10 @@ def get_exif_from_jpg(image, exif_filename):
 def extract_icc_from_jpeg(jpeg_data):
     pos = 0
     while pos < len(jpeg_data) - 4:
-        if jpeg_data[pos:pos + 2] == b'\xff\xe2':  # APP2 marker
-            length = int.from_bytes(jpeg_data[pos + 2:pos + 4], 'big')
+        if jpeg_data[pos : pos + 2] == b'\xff\xe2':  # APP2 marker
+            length = int.from_bytes(jpeg_data[pos + 2 : pos + 4], 'big')
             if pos + 2 + length <= len(jpeg_data):
-                segment = jpeg_data[pos:pos + 2 + length]
+                segment = jpeg_data[pos : pos + 2 + length]
                 if segment.startswith(b'\xff\xe2') and b'ICC_PROFILE' in segment[:20]:
                     # Extract ICC profile data (skip 2-byte marker, 2-byte length, and ICC header)
                     # ICC profile in APP2 marker has format: "ICC_PROFILE\0<chunk>\0<total>"
@@ -95,7 +131,7 @@ def extract_icc_from_jpeg(jpeg_data):
             if marker == 0xD9:  # End of image
                 break
             if pos + 4 <= len(jpeg_data):
-                length = int.from_bytes(jpeg_data[pos + 2:pos + 4], 'big')
+                length = int.from_bytes(jpeg_data[pos + 2 : pos + 4], 'big')
                 pos += 2 + length
             else:
                 break
@@ -168,9 +204,15 @@ def add_exif_data_to_jpg_file(exif, in_filename, out_filename, verbose=False):
                     if exif_ifd is None:
                         exif_ifd = {}
                     tags_to_move = [
-                        ec.LENSMODEL, ec.EXPOSURETIME, ec.FNUMBER, ec.ISOSPEEDRATINGS,
-                        ec.FOCALLENGTH, ec.SHUTTERSPEEDVALUE, ec.APERTUREVALUE,
-                        ec.EXPOSUREBIASVALUE]
+                        ec.LENSMODEL,
+                        ec.EXPOSURETIME,
+                        ec.FNUMBER,
+                        ec.ISOSPEEDRATINGS,
+                        ec.FOCALLENGTH,
+                        ec.SHUTTERSPEEDVALUE,
+                        ec.APERTUREVALUE,
+                        ec.EXPOSUREBIASVALUE,
+                    ]
                     for tag_id in tags_to_move:
                         if tag_id in exif:
                             exif_ifd[tag_id] = exif[tag_id]
@@ -221,7 +263,7 @@ def _insert_xmp_into_jpeg(jpeg_path, xmp_data, verbose=False):
     logger = logging.getLogger(__name__)
     with open(jpeg_path, 'rb') as f:
         jpeg_data = f.read()
-    soi_pos = jpeg_data.find(b'\xFF\xD8')
+    soi_pos = jpeg_data.find(b'\xff\xd8')
     if soi_pos == -1:
         if verbose:
             logger.warning("No SOI marker found, cannot insert XMP")
@@ -234,7 +276,7 @@ def _insert_xmp_into_jpeg(jpeg_path, xmp_data, verbose=False):
         marker = jpeg_data[current_pos + 1]
         if marker == 0xDA:
             break
-        segment_length = int.from_bytes(jpeg_data[current_pos + 2:current_pos + 4], 'big')
+        segment_length = int.from_bytes(jpeg_data[current_pos + 2 : current_pos + 4], 'big')
         if marker == 0xE1:
             insert_pos = current_pos + 2 + segment_length
             current_pos = insert_pos
@@ -243,12 +285,8 @@ def _insert_xmp_into_jpeg(jpeg_path, xmp_data, verbose=False):
     xmp_identifier = b'http://ns.adobe.com/xap/1.0/\x00'
     xmp_payload = xmp_identifier + xmp_data
     segment_length = len(xmp_payload) + 2
-    xmp_segment = b'\xFF\xE1' + segment_length.to_bytes(2, 'big') + xmp_payload
-    updated_data = (
-        jpeg_data[:insert_pos] +
-        xmp_segment +
-        jpeg_data[insert_pos:]
-    )
+    xmp_segment = b'\xff\xe1' + segment_length.to_bytes(2, 'big') + xmp_payload
+    updated_data = jpeg_data[:insert_pos] + xmp_segment + jpeg_data[insert_pos:]
     with open(jpeg_path, 'wb') as f:
         f.write(updated_data)
     if verbose:

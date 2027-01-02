@@ -5,9 +5,9 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import cv2
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. core.exceptions import InvalidOptionError
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..core.exceptions import InvalidOptionError
 from .utils import read_img, write_img, read_and_validate_img, img_bw
 from .base_stack_algo import BaseStackAlgo, TempDirBase
 
@@ -38,9 +38,11 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
         default_params = DEFAULTS['depth_map_params']
         focus_stack_params = DEFAULTS['focus_stack_params']
         self.energy_smooth_size = kwargs.get(
-            'energy_smooth_size', default_params['energy_smooth_size'])
+            'energy_smooth_size', default_params['energy_smooth_size']
+        )
         self.pyramid_smooth_size = kwargs.get(
-            'pyramid_smooth_size', default_params['pyramid_smooth_size'])
+            'pyramid_smooth_size', default_params['pyramid_smooth_size']
+        )
         self.weight_power = kwargs.get('weight_power', default_params['weight_power'])
         self.compute_steps_per_frame()
         float_type = kwargs.get('float_type', default_params['float_type'])
@@ -52,20 +54,26 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
         self.kernel_size = kwargs.get('kernel_size', default_params['kernel_size'])
         if self.kernel_size <= 0 or self.kernel_size % 2 == 0:
             raise InvalidOptionError(
-                'blur_size', self.kernel_size, "kernel_size must be a positive odd integer.")
+                'blur_size', self.kernel_size, "kernel_size must be a positive odd integer."
+            )
         self.blur_size = kwargs.get('blur_size', default_params['blur_size'])
         if self.blur_size <= 0 or self.blur_size % 2 == 0:
             raise InvalidOptionError(
-                'blur_size', self.blur_size, "blur_size must be a positive odd integer.")
+                'blur_size', self.blur_size, "blur_size must be a positive odd integer."
+            )
         self.energy_sigma_color = kwargs.get(
-            'energy_sigma_color', default_params['energy_sigma_color'])
+            'energy_sigma_color', default_params['energy_sigma_color']
+        )
         self.energy_sigma_space = kwargs.get(
-            'energy_sigma_space', default_params['energy_sigma_space'])
+            'energy_sigma_space', default_params['energy_sigma_space']
+        )
         self.energy_gauss_sigma = kwargs.get(
-            'energy_gauss_sigma', default_params['energy_gauss_sigma'])
+            'energy_gauss_sigma', default_params['energy_gauss_sigma']
+        )
         if self.energy_gauss_sigma < 0:
             raise InvalidOptionError(
-                'energy_gauss_sigma', self.energy_gauss_sigma, "it must not be negative.")
+                'energy_gauss_sigma', self.energy_gauss_sigma, "it must not be negative."
+            )
         self.temperature = kwargs.get('temperature', default_params['temperature'])
         self.mode = kwargs.get('mode', default_params['mode'])
         self.memory_limit = kwargs.get('memory_limit', focus_stack_params['memory_limit'])
@@ -86,8 +94,9 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
         return max(1, min(self.max_threads, int(budget // max(1, bytes_per_frame))))
 
     def get_sobel_map(self, gray_img):
-        sobel_energy = np.abs(cv2.Sobel(gray_img, self.cv_float, 1, 0, ksize=3)) + \
-            np.abs(cv2.Sobel(gray_img, self.cv_float, 0, 1, ksize=3))
+        sobel_energy = np.abs(cv2.Sobel(gray_img, self.cv_float, 1, 0, ksize=3)) + np.abs(
+            cv2.Sobel(gray_img, self.cv_float, 0, 1, ksize=3)
+        )
         return sobel_energy.astype(self.float_type)
 
     def get_laplacian_map(self, gray_img):
@@ -119,8 +128,8 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
     def smooth_energy(self, energy_map):
         energy_32f = energy_map.astype(np.float32)
         smoothed_32f = cv2.bilateralFilter(
-            energy_32f, self.energy_smooth_size,
-            self.energy_sigma_color, self.energy_sigma_space)
+            energy_32f, self.energy_smooth_size, self.energy_sigma_color, self.energy_sigma_space
+        )
         return smoothed_32f.astype(energy_map.dtype)
 
     def get_focus_map(self, energies, quiet=False):
@@ -148,8 +157,11 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
                 sum_relative = np.sum(relative, axis=0)
                 weights = relative / np.where(sum_relative == 0, 1, sum_relative)
         else:
-            raise InvalidOptionError("map_type", self.map_type, details=f" valid values are "
-                                     f"{constants.DM_MAP_AVERAGE} and {constants.DM_MAP_MAX}.")
+            raise InvalidOptionError(
+                "map_type",
+                self.map_type,
+                details=f" valid values are {constants.DM_MAP_AVERAGE} and {constants.DM_MAP_MAX}.",
+            )
         return weights
 
     def compute_energy_map(self, gray_img):
@@ -164,9 +176,11 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
         if self.energy == constants.DM_ENERGY_TENENGRAD:
             return self.get_tenengrad(gray_img)
         raise InvalidOptionError(
-            'energy', self.energy,
+            'energy',
+            self.energy,
             details=f"Valid values are {constants.DM_ENERGY_SOBEL} and "
-                    f"{constants.DM_ENERGY_LAPLACIAN}.")
+            f"{constants.DM_ENERGY_LAPLACIAN}.",
+        )
 
     def compute_steps_per_frame(self):
         self.steps_per_frame = 2
@@ -180,18 +194,23 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
 
     def focus_stack(self):
         n_images = len(self.filenames)
-        self.process.callback(constants.CALLBACKS_SET_TOTAL_ACTIONS,
-                              self.process.output_path, self.output_filename,
-                              self.total_steps(n_images))
-        energy_memory_gb = (n_images * self.shape[0] * self.shape[1] *
-                            np.dtype(self.float_type).itemsize) / (1024**3)
+        self.process.callback(
+            constants.CALLBACKS_SET_TOTAL_ACTIONS,
+            self.process.output_path,
+            self.output_filename,
+            self.total_steps(n_images),
+        )
+        energy_memory_gb = (
+            n_images * self.shape[0] * self.shape[1] * np.dtype(self.float_type).itemsize
+        ) / (1024**3)
         if self.mode == 'auto':
             use_disk = energy_memory_gb > self.memory_limit
         else:
             use_disk = self.mode == 'i/o'
         if use_disk:
             self.print_message(
-                f": using disk-based processing (estimated {energy_memory_gb:.1f} GB)")
+                f": using disk-based processing (estimated {energy_memory_gb:.1f} GB)"
+            )
             temp_dir = self.temp_dir_path
             energy_files = []
             if self.map_type == constants.DM_MAP_AVERAGE:
@@ -200,7 +219,8 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
                 max_energy = np.zeros(self.shape, dtype=self.float_type)
         else:
             self.print_message(
-                f": using in-memory processing (estimated {energy_memory_gb:.1f} GB)")
+                f": using in-memory processing (estimated {energy_memory_gb:.1f} GB)"
+            )
         energies = None if use_disk else np.empty((n_images, *self.shape), dtype=self.float_type)
         step_count = [0]
 
@@ -209,8 +229,9 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
             gray = img_bw(img).astype(self.float_type)
             energy_map = self.compute_energy_map(gray)
             if self.energy_gauss_sigma > 0:
-                energy_map = cv2.GaussianBlur(
-                    energy_map, (0, 0), self.energy_gauss_sigma).astype(self.float_type)
+                energy_map = cv2.GaussianBlur(energy_map, (0, 0), self.energy_gauss_sigma).astype(
+                    self.float_type
+                )
             if self.energy_smooth_size > 0:
                 energy_map = self.smooth_energy(energy_map)
             return energy_map
@@ -218,16 +239,19 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
         pixels = self.shape[0] * self.shape[1]
         float_size = np.dtype(self.float_type).itemsize
         energy_workers = self.frames_in_flight(
-            pixels * (np.dtype(self.dtype).itemsize * (4 if self.alpha_mode else 3) +
-                      3 * float_size),
-            pixels * float_size * (1 if use_disk else n_images))
+            pixels
+            * (np.dtype(self.dtype).itemsize * (4 if self.alpha_mode else 3) + 3 * float_size),
+            pixels * float_size * (1 if use_disk else n_images),
+        )
         with ThreadPoolExecutor(energy_workers) as executor:
-            frame_energies = ordered_parallel_map(executor, frame_energy, self.filenames,
-                                                  energy_workers)
+            frame_energies = ordered_parallel_map(
+                executor, frame_energy, self.filenames, energy_workers
+            )
             for i, (img_path, energy_map) in enumerate(zip(self.filenames, frame_energies)):
                 self.print_message(f": computed energy for {self.image_str(i)}")
-                self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                      self.process.input_path, img_path, 200)
+                self.process.callback(
+                    constants.CALLBACK_UPDATE_FRAME_STATUS, self.process.input_path, img_path, 200
+                )
                 step_count[0] += 1
                 self.after_step(step_count[0])
                 self.check_running()
@@ -246,9 +270,12 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
                 else:
                     energies[i] = energy_map
         self.steps_count += 1
-        self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                              self.process.output_path, self.output_filename,
-                              self.steps_count)
+        self.process.callback(
+            constants.CALLBACK_UPDATE_FRAME_STATUS,
+            self.process.output_path,
+            self.output_filename,
+            self.steps_count,
+        )
         self.print_message(": create focus map")
         step_count[0] += 1
         self.after_step(step_count[0])
@@ -283,9 +310,12 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
         if self.plot_depth_map:
             self.save_depth_map_plot(weights)
         result = self.weighted_pyramid_blend(weights, step_count)
-        self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                              self.process.output_path, self.output_filename,
-                              self.steps_count)
+        self.process.callback(
+            constants.CALLBACK_UPDATE_FRAME_STATUS,
+            self.process.output_path,
+            self.output_filename,
+            self.steps_count,
+        )
         return result
 
     def get_focus_map_from_disk_average(self, energy_files, sum_energies, n_images):
@@ -345,10 +375,12 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
             pyramid_shapes_f2c.append((h, w))
         pyramid_shapes_c2f = list(reversed(pyramid_shapes_f2c))
         n_ch = 4 if self.alpha_mode else 3
-        blended_pyramid = [np.zeros((*shape, n_ch), dtype=self.float_type)
-                           for shape in pyramid_shapes_c2f]
-        weight_pyramid_accum = [np.zeros(shape, dtype=self.float_type)
-                                for shape in pyramid_shapes_c2f]
+        blended_pyramid = [
+            np.zeros((*shape, n_ch), dtype=self.float_type) for shape in pyramid_shapes_c2f
+        ]
+        weight_pyramid_accum = [
+            np.zeros(shape, dtype=self.float_type) for shape in pyramid_shapes_c2f
+        ]
 
         def frame_contribution(i):
             weight = weights[i]
@@ -371,9 +403,11 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
                 img_float[..., :3] *= img_float[..., 3:4]
             gp_weight, lp_img = self._build_pyramids_for_image(img_float, weight)
             for level in range(self.pyramid_levels):
-                np.multiply(lp_img[level],
-                            gp_weight[self.pyramid_levels - 1 - level][..., np.newaxis],
-                            out=lp_img[level])
+                np.multiply(
+                    lp_img[level],
+                    gp_weight[self.pyramid_levels - 1 - level][..., np.newaxis],
+                    out=lp_img[level],
+                )
             return lp_img, gp_weight
 
         def add_rows(dst, src, rows):
@@ -384,13 +418,17 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
         # input frame, float frame, its Laplacian pyramid (4/3) and the weight pyramid (4/3),
         # next to the weights of all frames and the blended pyramids
         blend_workers = self.frames_in_flight(
-            pixels * (np.dtype(self.dtype).itemsize * n_ch +
-                      float_size * (n_ch + (4 * n_ch + 4) // 3)),
-            weights.nbytes + pixels * float_size * (4 * (n_ch + 1)) // 3)
-        with ThreadPoolExecutor(blend_workers) as executor, \
-                ThreadPoolExecutor(self.max_threads) as adder:
-            contributions = ordered_parallel_map(executor, frame_contribution,
-                                                 range(len(self.filenames)), blend_workers)
+            pixels
+            * (np.dtype(self.dtype).itemsize * n_ch + float_size * (n_ch + (4 * n_ch + 4) // 3)),
+            weights.nbytes + pixels * float_size * (4 * (n_ch + 1)) // 3,
+        )
+        with (
+            ThreadPoolExecutor(blend_workers) as executor,
+            ThreadPoolExecutor(self.max_threads) as adder,
+        ):
+            contributions = ordered_parallel_map(
+                executor, frame_contribution, range(len(self.filenames)), blend_workers
+            )
             for i, (lp_img, gp_weight) in enumerate(contributions):
                 self.print_message(f": pyramid blending {self.image_str(i)}")
                 filename = os.path.basename(self.filenames[i])
@@ -399,18 +437,21 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
                 for level in range(self.pyramid_levels):
                     gpw = gp_weight[self.pyramid_levels - 1 - level]
                     for rows in row_chunks(gpw.shape[0], self.max_threads):
-                        additions.append(adder.submit(add_rows, blended_pyramid[level],
-                                                      lp_img[level], rows))
-                        additions.append(adder.submit(add_rows, weight_pyramid_accum[level],
-                                                      gpw, rows))
+                        additions.append(
+                            adder.submit(add_rows, blended_pyramid[level], lp_img[level], rows)
+                        )
+                        additions.append(
+                            adder.submit(add_rows, weight_pyramid_accum[level], gpw, rows)
+                        )
                 for addition in additions:
                     addition.result()
                 del lp_img, gp_weight, additions
                 step_count[0] += 1
                 self.after_step(step_count[0])
                 self.check_running()
-                self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                      self.process.input_path, filename, 201)
+                self.process.callback(
+                    constants.CALLBACK_UPDATE_FRAME_STATUS, self.process.input_path, filename, 201
+                )
                 self.check_running()
         for level in range(self.pyramid_levels):
             mask = weight_pyramid_accum[level] > 1e-8
@@ -421,8 +462,9 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
                 else:
                     weight_expanded = weight_pyramid_accum[level]
                     where = mask
-                np.divide(blended_pyramid[level], weight_expanded,
-                          out=blended_pyramid[level], where=where)
+                np.divide(
+                    blended_pyramid[level], weight_expanded, out=blended_pyramid[level], where=where
+                )
         self.print_message(': reconstructing pyramid')
         result = blended_pyramid[0]
         for level in range(1, self.pyramid_levels):
@@ -467,8 +509,9 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
             self.temp_dir_manager.cleanup()
 
     def save_depth_map_plot(self, weights):
-        filepath = os.path.join(self.process.working_path, self.process.plot_path,
-                                f"{self.process.name}-depth-map.png")
+        filepath = os.path.join(
+            self.process.working_path, self.process.plot_path, f"{self.process.name}-depth-map.png"
+        )
         dirname = os.path.dirname(filepath)
         if not os.path.exists(dirname):
             os.makedirs(dirname)
@@ -487,5 +530,10 @@ class DepthMapStack(BaseStackAlgo, TempDirBase):
         self.print_message(": writing depth map")
         write_img(filepath, img)
         self.process.callback(
-            constants.CALLBACK_SAVE_PLOT, self.process.id, self.process.output_path,
-            "Depth map", filepath, "depthmap")
+            constants.CALLBACK_SAVE_PLOT,
+            self.process.id,
+            self.process.output_path,
+            "Depth map",
+            filepath,
+            "depthmap",
+        )

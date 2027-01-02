@@ -129,7 +129,7 @@ XMP_TO_EXIF_MAP = {
     'exif:MaxApertureValue': MAXAPERTUREVALUE,
     'exif:MeteringMode': METERINGMODE,
     'exif:ExposureMode': EXPOSUREMODE,
-    'exif:SceneCaptureType': SCENECAPTURETYPE
+    'exif:SceneCaptureType': SCENECAPTURETYPE,
 }
 
 
@@ -146,15 +146,21 @@ def safe_decode_bytes(data, encoding='utf-8'):
 
 
 XMP_TAG_MAP = {
-    IMAGEDESCRIPTION: {'format': 'dc:description', 'type': 'rdf_alt',
-                       'processor': safe_decode_bytes},
+    IMAGEDESCRIPTION: {
+        'format': 'dc:description',
+        'type': 'rdf_alt',
+        'processor': safe_decode_bytes,
+    },
     ARTIST: {'format': 'dc:creator', 'type': 'rdf_seq', 'processor': safe_decode_bytes},
     COPYRIGHT: {'format': 'dc:rights', 'type': 'rdf_alt', 'processor': safe_decode_bytes},
     MAKE: {'format': 'tiff:Make', 'type': 'simple', 'processor': safe_decode_bytes},
     MODEL: {'format': 'tiff:Model', 'type': 'simple', 'processor': safe_decode_bytes},
     DATETIME: {'format': 'xmp:CreateDate', 'type': 'datetime', 'processor': safe_decode_bytes},
-    DATETIMEORIGINAL: {'format': 'exif:DateTimeOriginal', 'type': 'datetime',
-                       'processor': safe_decode_bytes},
+    DATETIMEORIGINAL: {
+        'format': 'exif:DateTimeOriginal',
+        'type': 'datetime',
+        'processor': safe_decode_bytes,
+    },
     SOFTWARE: {'format': 'xmp:CreatorTool', 'type': 'simple', 'processor': safe_decode_bytes},
     EXPOSURETIME: {'format': 'exif:ExposureTime', 'type': 'rational', 'processor': None},
     FNUMBER: {'format': 'exif:FNumber', 'type': 'rational', 'processor': None},
@@ -167,12 +173,24 @@ XMP_TAG_MAP = {
     MAXAPERTUREVALUE: {'format': 'exif:MaxApertureValue', 'type': 'rational', 'processor': None},
     METERINGMODE: {'format': 'exif:MeteringMode', 'type': 'simple', 'processor': None},
     FLASH: {'format': 'exif:Flash', 'type': 'simple', 'processor': None},
-    WHITEBALANCE: {'format': 'exif:WhiteBalance', 'type': 'mapped', 'processor': None,
-                   'map': {0: 'Auto', 1: 'Manual'}},
-    EXPOSUREMODE: {'format': 'exif:ExposureMode', 'type': 'mapped', 'processor': None,
-                   'map': {0: 'Auto', 1: 'Manual', 2: 'Auto bracket'}},
-    SCENECAPTURETYPE: {'format': 'exif:SceneCaptureType', 'type': 'mapped', 'processor': None,
-                       'map': {0: 'Standard', 1: 'Landscape', 2: 'Portrait', 3: 'Night scene'}}
+    WHITEBALANCE: {
+        'format': 'exif:WhiteBalance',
+        'type': 'mapped',
+        'processor': None,
+        'map': {0: 'Auto', 1: 'Manual'},
+    },
+    EXPOSUREMODE: {
+        'format': 'exif:ExposureMode',
+        'type': 'mapped',
+        'processor': None,
+        'map': {0: 'Auto', 1: 'Manual', 2: 'Auto bracket'},
+    },
+    SCENECAPTURETYPE: {
+        'format': 'exif:SceneCaptureType',
+        'type': 'mapped',
+        'processor': None,
+        'map': {0: 'Standard', 1: 'Landscape', 2: 'Portrait', 3: 'Night scene'},
+    },
 }
 
 CAMERA_TAGS_MAP = {
@@ -181,7 +199,7 @@ CAMERA_TAGS_MAP = {
     SOFTWARE: 'Software',
     DATETIME: 'DateTime',
     ARTIST: 'Artist',
-    COPYRIGHT: 'Copyright'
+    COPYRIGHT: 'Copyright',
 }
 
 EXPOSURE_TAGS_MAP = {
@@ -199,10 +217,7 @@ EXPOSURE_TAGS_MAP = {
     WHITEBALANCE: 'WhiteBalance',
     EXPOSUREMODE: 'ExposureMode',
     SCENECAPTURETYPE: 'SceneCaptureType',
-    DATETIMEORIGINAL: 'DateTimeOriginal'
+    DATETIMEORIGINAL: 'DateTimeOriginal',
 }
 
-EXPOSURE_DATA_TIFF = {v: k for k, v in EXPOSURE_TAGS_MAP.items()} | {
-    'Make': MAKE,
-    'Model': MODEL
-}
+EXPOSURE_DATA_TIFF = {v: k for k, v in EXPOSURE_TAGS_MAP.items()} | {'Make': MAKE, 'Model': MODEL}

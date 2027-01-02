@@ -2,12 +2,12 @@
 # pylint: disable=R0912, R0915, E1101, R0911, W0613
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QSplitter, QApplication
-from .. config.constants import constants
-from .. gui.colors import ColorPalette
-from .. gui.project_model import get_retouch_path
-from .. common_project.run_worker import JobLogWorker, ProjectLogWorker
-from .. common_project.project_view import ProjectView
-from .. common_project.selection_state import SelectionState
+from ..config.constants import constants
+from ..gui.colors import ColorPalette
+from ..gui.project_model import get_retouch_path
+from ..common_project.run_worker import JobLogWorker, ProjectLogWorker
+from ..common_project.project_view import ProjectView
+from ..common_project.selection_state import SelectionState
 from .tab_widget import TabWidgetWithPlaceholder
 from .gui_run import RunWindow
 from .list_container import ListContainer, get_action_row
@@ -29,8 +29,7 @@ class ClassicProjectView(ProjectView, ListContainer):
             QLabel[color-type="enabled"] {{ color: #{ColorPalette.LIGHT_BLUE.hex()}; }}
             QLabel[color-type="disabled"] {{ color: #{ColorPalette.LIGHT_RED.hex()}; }}
         """
-        QApplication.instance().setStyleSheet(
-            self.style_dark if dark_theme else self.style_light)
+        QApplication.instance().setStyleSheet(self.style_dark if dark_theme else self.style_light)
         self.set_style_sheet(dark_theme)
         self._setup_ui()
 
@@ -68,8 +67,8 @@ class ClassicProjectView(ProjectView, ListContainer):
         self.action_list().itemClicked.connect(self.check_enable_subactions)
 
     def connect_signals(
-            self, update_gui_actions_enable, set_enabled_sub_actions_gui,
-            edit_selected_element):
+        self, update_gui_actions_enable, set_enabled_sub_actions_gui, edit_selected_element
+    ):
         self.job_list().itemSelectionChanged.connect(update_gui_actions_enable)
         self.action_list().itemSelectionChanged.connect(update_gui_actions_enable)
         self.enable_sub_actions_requested.connect(set_enabled_sub_actions_gui)
@@ -141,9 +140,12 @@ class ClassicProjectView(ProjectView, ListContainer):
         self.update_focus_styles()
 
     def create_new_window(self, title, labels, retouch_paths):
-        new_window = RunWindow(labels,
-                               lambda id_str: self.close_window(self.get_tab_position(id_str)),
-                               retouch_paths, self)
+        new_window = RunWindow(
+            labels,
+            lambda id_str: self.close_window(self.get_tab_position(id_str)),
+            retouch_paths,
+            self,
+        )
         self.tab_widget.addTab(new_window, title)
         self.tab_widget.setCurrentIndex(self.tab_widget.count() - 1)
         if title is not None:
@@ -182,8 +184,7 @@ class ClassicProjectView(ProjectView, ListContainer):
         job_name = job.params["name"]
         r = get_retouch_path(job)
         retouch_paths = [] if len(r) == 0 else [(job_name, r)]
-        new_window, id_str = self.create_new_window(f"{job_name} [Job]",
-                                                    labels, retouch_paths)
+        new_window, id_str = self.create_new_window(f"{job_name} [Job]", labels, retouch_paths)
         worker = JobLogWorker(job, id_str)
         self.connect_worker_signals(worker, new_window)
         self.start_thread(worker)
@@ -192,17 +193,23 @@ class ClassicProjectView(ProjectView, ListContainer):
 
     def _start_project_worker(self):
         self._prepare_project_run_ui()
-        labels = [[(self.action_text(a), a.enabled() and
-                    job.enabled()) for a in job.sub_actions] for job in self.project_jobs()]
-        project_name = ".".join(
-            self.current_file_name().split(".")[:-1]) if self.current_file_name() else '[new]'
+        labels = [
+            [(self.action_text(a), a.enabled() and job.enabled()) for a in job.sub_actions]
+            for job in self.project_jobs()
+        ]
+        project_name = (
+            ".".join(self.current_file_name().split(".")[:-1])
+            if self.current_file_name()
+            else '[new]'
+        )
         retouch_paths = []
         for job in self.project_jobs():
             r = get_retouch_path(job)
             if len(r) > 0:
                 retouch_paths.append((job.params["name"], r))
-        new_window, id_str = self.create_new_window(f"{project_name} [Project]",
-                                                    labels, retouch_paths)
+        new_window, id_str = self.create_new_window(
+            f"{project_name} [Project]", labels, retouch_paths
+        )
         worker = ProjectLogWorker(self.project(), id_str)
         self.connect_worker_signals(worker, new_window)
         self.start_thread(worker)
@@ -274,6 +281,7 @@ class ClassicProjectView(ProjectView, ListContainer):
         if current_action:
             menu = self.create_common_context_menu(current_action)
             menu.exec(event.globalPos())
+
     # pylint: enable=C0103
 
     def get_job_at(self, index):
@@ -282,8 +290,9 @@ class ClassicProjectView(ProjectView, ListContainer):
     def check_enable_subactions(self):
         element = self.project_element(*self.selection_state.to_tuple())
         self.enable_sub_actions_requested.emit(
-            self.selection_state.is_subaction_selected() or
-            element.type_name == constants.ACTION_COMBO)
+            self.selection_state.is_subaction_selected()
+            or element.type_name == constants.ACTION_COMBO
+        )
 
     def on_job_edit(self, item):
         self.edit_element_signal.emit()
@@ -307,7 +316,8 @@ class ClassicProjectView(ProjectView, ListContainer):
             _job_row, _action_row, pos = self.get_current_action()
             if pos is not None:
                 self.selection_state.set_indices(
-                    pos.job_index, pos.action_index, pos.subaction_index)
+                    pos.job_index, pos.action_index, pos.subaction_index
+                )
         elif self.job_list_has_focus() and self.num_selected_jobs() > 0:
             job_idx = self.current_job_index()
             if 0 <= job_idx < self.num_project_jobs():
@@ -330,8 +340,7 @@ class ClassicProjectView(ProjectView, ListContainer):
     def set_dark_theme(self, dark_theme):
         self.dark_theme = dark_theme
         self.tab_widget.set_dark_theme(dark_theme)
-        QApplication.instance().setStyleSheet(
-            self.style_dark if dark_theme else self.style_light)
+        QApplication.instance().setStyleSheet(self.style_dark if dark_theme else self.style_light)
         self.set_style_sheet(dark_theme)
 
     def perform_undo(self, entry, old_selection):

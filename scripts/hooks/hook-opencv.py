@@ -1,7 +1,7 @@
 excludedimports = [
     'cv2.videoio',
     'cv2.videostab',
-    'cv2.face', 
+    'cv2.face',
     'cv2.bgsegm',
     'cv2.optflow',
     'cv2.saliency',

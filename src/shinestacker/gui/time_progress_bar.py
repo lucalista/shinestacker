@@ -2,12 +2,18 @@ import time
 from PySide6.QtWidgets import QProgressBar
 from .colors import (
     ColorPalette,
-    ACTION_RUNNING_COLOR, ACTION_COMPLETED_COLOR,
-    ACTION_STOPPED_COLOR, ACTION_FAILED_COLOR,
-    ACTION_RUNNING_BKG_COLOR, ACTION_COMPLETED_BKG_COLOR,
-    ACTION_STOPPED_BKG_COLOR, ACTION_FAILED_BKG_COLOR,
-    ACTION_RUNNING_TXT_COLOR, ACTION_COMPLETED_TXT_COLOR,
-    ACTION_STOPPED_TXT_COLOR, ACTION_FAILED_TXT_COLOR
+    ACTION_RUNNING_COLOR,
+    ACTION_COMPLETED_COLOR,
+    ACTION_STOPPED_COLOR,
+    ACTION_FAILED_COLOR,
+    ACTION_RUNNING_BKG_COLOR,
+    ACTION_COMPLETED_BKG_COLOR,
+    ACTION_STOPPED_BKG_COLOR,
+    ACTION_FAILED_BKG_COLOR,
+    ACTION_RUNNING_TXT_COLOR,
+    ACTION_COMPLETED_TXT_COLOR,
+    ACTION_STOPPED_TXT_COLOR,
+    ACTION_FAILED_TXT_COLOR,
 )
 
 
@@ -54,7 +60,7 @@ class TimerProgressBar(QProgressBar):
             'minimum': self.minimum(),
             'maximum': self.maximum(),
             'format': self.format(),
-            'status': self._status
+            'status': self._status,
         }
 
     def restore_widget_state(self, state):
@@ -152,24 +158,23 @@ class TimerProgressBar(QProgressBar):
         super().setValue(val)
         if val >= self.maximum() and self.maximum() > 0:
             self.set_done_style()
+
     # pylint: enable=C0103
 
     def set_running_style(self):
         self._status = 'running'
-        self.set_style(
-            ACTION_RUNNING_COLOR, ACTION_RUNNING_BKG_COLOR, ACTION_RUNNING_TXT_COLOR)
+        self.set_style(ACTION_RUNNING_COLOR, ACTION_RUNNING_BKG_COLOR, ACTION_RUNNING_TXT_COLOR)
 
     def set_done_style(self):
         self._status = 'done'
         self.set_style(
-            ACTION_COMPLETED_COLOR, ACTION_COMPLETED_BKG_COLOR, ACTION_COMPLETED_TXT_COLOR)
+            ACTION_COMPLETED_COLOR, ACTION_COMPLETED_BKG_COLOR, ACTION_COMPLETED_TXT_COLOR
+        )
 
     def set_stopped_style(self):
         self._status = 'stopped'
-        self.set_style(
-            ACTION_STOPPED_COLOR, ACTION_STOPPED_BKG_COLOR, ACTION_STOPPED_TXT_COLOR)
+        self.set_style(ACTION_STOPPED_COLOR, ACTION_STOPPED_BKG_COLOR, ACTION_STOPPED_TXT_COLOR)
 
     def set_failed_style(self):
         self._status = 'failed'
-        self.set_style(
-            ACTION_FAILED_COLOR, ACTION_FAILED_BKG_COLOR, ACTION_FAILED_TXT_COLOR)
+        self.set_style(ACTION_FAILED_COLOR, ACTION_FAILED_BKG_COLOR, ACTION_FAILED_TXT_COLOR)

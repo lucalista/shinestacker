@@ -4,7 +4,14 @@ import shutil
 import traceback
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QLabel, QCheckBox, QDialog, QMessageBox, QGroupBox, QFormLayout, QSizePolicy)
+    QLabel,
+    QCheckBox,
+    QDialog,
+    QMessageBox,
+    QGroupBox,
+    QFormLayout,
+    QSizePolicy,
+)
 from ..config.constants import constants
 from ..gui.project_model import get_action_working_path, get_action_output_path
 from ..gui.base_form_dialog import BaseFormDialog
@@ -25,10 +32,7 @@ class ClearImagesDialog(BaseFormDialog):
             self.make_group(job)
 
     def make_group(self, job):
-        labels = {
-            'output_path': 'Output path',
-            'plot_path': 'Plots path'
-        }
+        labels = {'output_path': 'Output path', 'plot_path': 'Plots path'}
         job_name = job.params['name']
         options = self.options[job_name] = {}
         for action in job.sub_actions:
@@ -46,10 +50,14 @@ class ClearImagesDialog(BaseFormDialog):
                     if os.path.isdir(path):
                         checkbox = QCheckBox()
                         checked = type_name not in [
-                            constants.ACTION_FOCUSSTACK, constants.ACTION_MULTILAYER]
+                            constants.ACTION_FOCUSSTACK,
+                            constants.ACTION_MULTILAYER,
+                        ]
                         checkbox.setChecked(checked)
                         self.options[job_name][action_name][par] = {
-                            'checkbox': checkbox, 'path': path}
+                            'checkbox': checkbox,
+                            'path': path,
+                        }
         job_options = self.options[job_name]
         if len(job_options) > 0:
             clear_group = QGroupBox(f"Job: {job_name}")
@@ -62,8 +70,9 @@ class ClearImagesDialog(BaseFormDialog):
                 if len(action_options) > 0:
                     clear_layout.addRow(QLabel(f"Action: {action_name}"))
                     for par, checkbox_path in action_options.items():
-                        clear_layout.addRow(QLabel(f"• {labels.get(par, par)} :"),
-                                            checkbox_path['checkbox'])
+                        clear_layout.addRow(
+                            QLabel(f"• {labels.get(par, par)} :"), checkbox_path['checkbox']
+                        )
                         self.count_options += 1
             if self.count_options > 0:
                 clear_group.setLayout(clear_layout)

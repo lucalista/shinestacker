@@ -43,12 +43,9 @@ class OverlaidView(ViewStrategy, ImageGraphicsViewBase, ViewSignals):
         return [self.scene]
 
     def get_pixmaps(self):
-        return {
-            self.pixmap_item_master: self,
-            self.pixmap_item_current: self
-        }
+        return {self.pixmap_item_master: self, self.pixmap_item_current: self}
 
-# pylint: disable=C0103
+    # pylint: disable=C0103
     def mousePressEvent(self, event):
         self.mouse_press_event(event)
         super().mousePressEvent(event)
@@ -80,7 +77,8 @@ class OverlaidView(ViewStrategy, ImageGraphicsViewBase, ViewSignals):
 
     def set_mouse_callbacks(self, callbacks):
         self.mousePressEvent = callbacks
-# pylint: enable=C0103
+
+    # pylint: enable=C0103
 
     def get_view_with_mouse(self, event=None):
         return self

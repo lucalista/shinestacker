@@ -11,12 +11,17 @@ from shinestacker.config.constants import constants
 from shinestacker.core.exceptions import InvalidOptionError
 from shinestacker.algorithms import silx_sift
 from shinestacker.algorithms.feature_match import (
-    FeatureCache, FeatureMatcher, SubsamplingFeatureMatcher, DEFAULT_ALIGNMENT_CONFIG)
+    FeatureCache,
+    FeatureMatcher,
+    SubsamplingFeatureMatcher,
+    DEFAULT_ALIGNMENT_CONFIG,
+)
 
 SIFT = {'detector': constants.DETECTOR_SIFT, 'descriptor': constants.DESCRIPTOR_SIFT}
 KNN = {'match_method': constants.MATCHING_KNN}
 needs_opencl = pytest.mark.skipif(
-    not silx_sift.silx_sift_usable(), reason="silx, pyopencl or an OpenCL device not available")
+    not silx_sift.silx_sift_usable(), reason="silx, pyopencl or an OpenCL device not available"
+)
 
 
 def _test_image(size=(480, 640)):
@@ -37,18 +42,25 @@ def test_invalid_backend():
 
 
 def test_backend_ignored_for_other_detectors():
-    matcher = FeatureMatcher({'detector': constants.DETECTOR_ORB,
-                              'descriptor': constants.DESCRIPTOR_ORB,
-                              'sift_backend': constants.SIFT_BACKEND_SILX},
-                             {'match_method': constants.MATCHING_NORM_HAMMING})
+    matcher = FeatureMatcher(
+        {
+            'detector': constants.DETECTOR_ORB,
+            'descriptor': constants.DESCRIPTOR_ORB,
+            'sift_backend': constants.SIFT_BACKEND_SILX,
+        },
+        {'match_method': constants.MATCHING_NORM_HAMMING},
+    )
     assert not matcher._silx_sift
 
 
 def test_silx_unavailable_falls_back(monkeypatch):
     monkeypatch.setattr(silx_sift, 'silx_sift_usable', lambda: False)
     warnings = []
-    matcher = FeatureMatcher({**SIFT, 'sift_backend': constants.SIFT_BACKEND_SILX}, KNN,
-                             callbacks={'warning': warnings.append})
+    matcher = FeatureMatcher(
+        {**SIFT, 'sift_backend': constants.SIFT_BACKEND_SILX},
+        KNN,
+        callbacks={'warning': warnings.append},
+    )
     assert not matcher._silx_sift
     assert not warnings
     kp, des = matcher.detect_and_compute(_test_image())
@@ -61,8 +73,9 @@ def test_silx_unavailable_warns_through_alignment_callback(monkeypatch):
     # the align actions build their matcher without callbacks and pass a warning callback
     monkeypatch.setattr(silx_sift, 'silx_sift_usable', lambda: False)
     warnings = []
-    matcher = SubsamplingFeatureMatcher({**SIFT, 'sift_backend': constants.SIFT_BACKEND_SILX},
-                                        KNN, DEFAULT_ALIGNMENT_CONFIG)
+    matcher = SubsamplingFeatureMatcher(
+        {**SIFT, 'sift_backend': constants.SIFT_BACKEND_SILX}, KNN, DEFAULT_ALIGNMENT_CONFIG
+    )
     img = _test_image()
     matcher.match_images_with_fallback(img, img, warning_callback=warnings.append)
     assert len(warnings) == 1 and 'silx' in warnings[0]
@@ -85,6 +98,7 @@ def _silx_matcher(monkeypatch, fake_silx, **kwargs):
 def test_silx_failure_falls_back(monkeypatch):
     def fail(_self, _img):
         raise RuntimeError("out of device memory")
+
     warnings = []
     matcher = _silx_matcher(monkeypatch, fail, callbacks={'warning': warnings.append})
     assert matcher._silx_sift
@@ -102,6 +116,7 @@ def test_silx_failure_within_pair_recomputes_first_image(monkeypatch):
         if len(calls) > 1:
             raise RuntimeError("out of device memory")
         return [], None
+
     matcher = _silx_matcher(monkeypatch, fail_second)
     img = _test_image()
     result = matcher.match_images(img, img)
@@ -120,11 +135,13 @@ def test_silx_failure_in_other_thread_does_not_mix_backends(monkeypatch):
             a_extracted.set()
             b_failed.wait(10)
         return [], None
+
     matcher = _silx_matcher(monkeypatch, fake_silx)
     img = _test_image()
     results = []
     thread_a = threading.Thread(
-        target=lambda: results.append(matcher.match_images(img, img)), name='A')
+        target=lambda: results.append(matcher.match_images(img, img)), name='A'
+    )
     thread_a.start()
     assert a_extracted.wait(10)
     thread_b = threading.Thread(target=matcher.detect_and_compute, args=(img,), name='B')
@@ -146,6 +163,7 @@ def test_silx_failure_replaces_cached_silx_features(monkeypatch):
         if len(calls) > 2:
             raise RuntimeError("out of device memory")
         return [], None
+
     matcher = _silx_matcher(monkeypatch, fail_third)
     matcher.cache = FeatureCache()
     img = _test_image()
@@ -201,18 +219,23 @@ def test_probe_import_failure_is_cached(monkeypatch):
     [({'silx', 'pyopencl'}, True), ({'silx'}, False), (set(), False)],
 )
 def test_silx_installed_checks_both_extras(monkeypatch, installed, expected):
-    monkeypatch.setattr(silx_sift.importlib.util, 'find_spec',
-                        lambda name: object() if name in installed else None)
+    monkeypatch.setattr(
+        silx_sift.importlib.util, 'find_spec', lambda name: object() if name in installed else None
+    )
     assert silx_sift.silx_installed() is expected
 
 
 def test_device_name_selects_gpu_and_strips_whitespace(monkeypatch):
     calls = []
-    ocl = SimpleNamespace(create_context=lambda **kwargs: (
-        calls.append(kwargs) or SimpleNamespace(devices=[SimpleNamespace(name=' Test GPU ')])))
+    ocl = SimpleNamespace(
+        create_context=lambda **kwargs: (
+            calls.append(kwargs) or SimpleNamespace(devices=[SimpleNamespace(name=' Test GPU ')])
+        )
+    )
     monkeypatch.setattr(silx_sift, '_probe', {'usable': True, 'has_gpu': True})
     monkeypatch.setattr(
-        silx_sift.importlib, 'import_module', lambda _name: SimpleNamespace(ocl=ocl))
+        silx_sift.importlib, 'import_module', lambda _name: SimpleNamespace(ocl=ocl)
+    )
     assert silx_sift.device_name() == 'Test GPU'
     assert calls == [{'devicetype': 'GPU'}]
 
@@ -220,8 +243,7 @@ def test_device_name_selects_gpu_and_strips_whitespace(monkeypatch):
 def test_plans_cache_convert_keypoints_and_free_buffers(monkeypatch):
     created = []
     registered = []
-    dtype = [('x', 'f4'), ('y', 'f4'), ('scale', 'f4'), ('angle', 'f4'),
-             ('desc', 'u1', (128,))]
+    dtype = [('x', 'f4'), ('y', 'f4'), ('scale', 'f4'), ('angle', 'f4'), ('desc', 'u1', (128,))]
     points = np.recarray(1, dtype=dtype)
     points[0] = (2, 3, 1.5, -np.pi / 2, np.arange(128))
 
@@ -276,7 +298,8 @@ def test_exit_handler_frees_registered_plans(monkeypatch):
 def test_release_drops_the_last_plan_reference(monkeypatch):
     monkeypatch.setattr(silx_sift, 'silx_sift_usable', lambda: True)
     matcher = SubsamplingFeatureMatcher(
-        {**SIFT, 'sift_backend': constants.SIFT_BACKEND_SILX}, KNN, DEFAULT_ALIGNMENT_CONFIG)
+        {**SIFT, 'sift_backend': constants.SIFT_BACKEND_SILX}, KNN, DEFAULT_ALIGNMENT_CONFIG
+    )
     plan = _FakePlan()
     ref = weakref.ref(plan)
     matcher.feature_matcher._silx_plans._plans[(4, 4)] = plan
@@ -332,20 +355,23 @@ def test_silx_matches_translation():
 
 def test_sift_implementation_for_the_log(monkeypatch):
     assert FeatureMatcher(SIFT, KNN).sift_implementation() == "SIFT (OpenCV)"
-    assert FeatureMatcher({'detector': constants.DETECTOR_ORB,
-                           'descriptor': constants.DESCRIPTOR_ORB},
-                          {'match_method': constants.MATCHING_NORM_HAMMING}
-                          ).sift_implementation() is None
+    assert (
+        FeatureMatcher(
+            {'detector': constants.DETECTOR_ORB, 'descriptor': constants.DESCRIPTOR_ORB},
+            {'match_method': constants.MATCHING_NORM_HAMMING},
+        ).sift_implementation()
+        is None
+    )
     silx_config = {**SIFT, 'sift_backend': constants.SIFT_BACKEND_SILX}
     monkeypatch.setattr(silx_sift, 'silx_sift_usable', lambda: False)
     assert FeatureMatcher(silx_config, KNN).sift_implementation() == "SIFT (OpenCV)"
     monkeypatch.setattr(silx_sift, 'silx_sift_usable', lambda: True)
     monkeypatch.setattr(silx_sift, 'device_name', lambda: "Test GPU")
-    assert FeatureMatcher(silx_config, KNN).sift_implementation() == \
-        "SIFT (silx, OpenCL: Test GPU)"
+    assert FeatureMatcher(silx_config, KNN).sift_implementation() == "SIFT (silx, OpenCL: Test GPU)"
 
     def no_device():
         raise RuntimeError("no context")
+
     monkeypatch.setattr(silx_sift, 'device_name', no_device)
     assert FeatureMatcher(silx_config, KNN).sift_implementation() == "SIFT (silx, OpenCL)"
 

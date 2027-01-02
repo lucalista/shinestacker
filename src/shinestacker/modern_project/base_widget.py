@@ -2,7 +2,15 @@
 import os
 from PySide6.QtCore import Qt, Signal, QTimer, QSize
 from PySide6.QtWidgets import (
-    QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout, QSizePolicy, QLayout, QScrollArea)
+    QWidget,
+    QFrame,
+    QLabel,
+    QVBoxLayout,
+    QHBoxLayout,
+    QSizePolicy,
+    QLayout,
+    QScrollArea,
+)
 from ..config.constants import constants
 from ..gui.gui_images import GuiPdfView, GuiOpenApp, GuiImageView
 from ..gui.colors import ColorPalette
@@ -13,21 +21,18 @@ CONDITIONAL_ICONS = {
     'pyramid_stack': {
         'key': 'stacker',
         'value': constants.STACK_ALGO_PYRAMID,
-        'types_names': [
-            constants.ACTION_FOCUSSTACK, constants.ACTION_FOCUSSTACKBUNCH],
-        'default_for_types_names': [
-            constants.ACTION_FOCUSSTACK, constants.ACTION_FOCUSSTACKBUNCH],
+        'types_names': [constants.ACTION_FOCUSSTACK, constants.ACTION_FOCUSSTACKBUNCH],
+        'default_for_types_names': [constants.ACTION_FOCUSSTACK, constants.ACTION_FOCUSSTACKBUNCH],
         'icon': 'pyramid-small-icon',
-        'tooltip': 'Pyramid stack algorithm'
+        'tooltip': 'Pyramid stack algorithm',
     },
     'depth_map': {
         'key': 'stacker',
         'value': constants.STACK_ALGO_DEPTH_MAP,
-        'types_names': [
-            constants.ACTION_FOCUSSTACK, constants.ACTION_FOCUSSTACKBUNCH],
+        'types_names': [constants.ACTION_FOCUSSTACK, constants.ACTION_FOCUSSTACKBUNCH],
         'default_for_types_names': [],
         'icon': 'depth-map-small-icon',
-        'tooltip': 'Depth Map stack algorithm'
+        'tooltip': 'Depth Map stack algorithm',
     },
 }
 
@@ -47,8 +52,15 @@ class BaseWidget(QFrame, IconManager):
     double_clicked = Signal()
     enabled_toggled = Signal(bool)
 
-    def __init__(self, data_object, min_height=40, dark_theme=False,
-                 horizontal_layout=False, color_level=0, parent=None):
+    def __init__(
+        self,
+        data_object,
+        min_height=40,
+        dark_theme=False,
+        horizontal_layout=False,
+        color_level=0,
+        parent=None,
+    ):
         QFrame.__init__(self, parent)
         IconManager.__init__(self, dark_theme)
         self.icon_size = 16
@@ -293,18 +305,26 @@ class BaseWidget(QFrame, IconManager):
     def _get_hover_color(self):
         if not self._enabled:
             if self.dark_theme:
-                colors = [ColorPalette.DARK_RED_0, ColorPalette.DARK_RED_1,
-                          ColorPalette.DARK_RED_2]
+                colors = [ColorPalette.DARK_RED_0, ColorPalette.DARK_RED_1, ColorPalette.DARK_RED_2]
             else:
-                colors = [ColorPalette.LIGHT_RED_0, ColorPalette.LIGHT_RED_1,
-                          ColorPalette.LIGHT_RED_2]
+                colors = [
+                    ColorPalette.LIGHT_RED_0,
+                    ColorPalette.LIGHT_RED_1,
+                    ColorPalette.LIGHT_RED_2,
+                ]
         else:
             if self.dark_theme:
-                colors = [ColorPalette.DARK_BLUE_0, ColorPalette.DARK_BLUE_1,
-                          ColorPalette.DARK_BLUE_2]
+                colors = [
+                    ColorPalette.DARK_BLUE_0,
+                    ColorPalette.DARK_BLUE_1,
+                    ColorPalette.DARK_BLUE_2,
+                ]
             else:
-                colors = [ColorPalette.LIGHT_BLUE_0, ColorPalette.LIGHT_BLUE_1,
-                          ColorPalette.LIGHT_BLUE_2]
+                colors = [
+                    ColorPalette.LIGHT_BLUE_0,
+                    ColorPalette.LIGHT_BLUE_1,
+                    ColorPalette.LIGHT_BLUE_2,
+                ]
         return colors[self._color_level].hex()
 
     def set_label_icon(self, label, icon_name):
@@ -367,6 +387,7 @@ class BaseWidget(QFrame, IconManager):
         self.style().polish(self)
         self.setCursor(Qt.ArrowCursor)
         event.accept()
+
     # pylint: enable=C0103
 
     def set_selected(self, selected):
@@ -445,9 +466,7 @@ class BaseWidget(QFrame, IconManager):
         """
 
     def capture_widget_state(self):
-        state = {
-            'children': [child.capture_widget_state() for child in self.child_widgets]
-        }
+        state = {'children': [child.capture_widget_state() for child in self.child_widgets]}
         return state
 
     def restore_widget_state(self, state):
@@ -466,15 +485,24 @@ class BaseWidget(QFrame, IconManager):
 
 
 class ImgBaseWidget(BaseWidget):
-    def __init__(self, data_object, min_height=40, dark_theme=False,
-                 horizontal_layout=False, color_level=0, parent=None, horizontal_images=False):
+    def __init__(
+        self,
+        data_object,
+        min_height=40,
+        dark_theme=False,
+        horizontal_layout=False,
+        color_level=0,
+        parent=None,
+        horizontal_images=False,
+    ):
         self._pending_image_views_state = None
         self.image_views_by_tag = {}
         self.scroll_areas_by_tag = {}
         self.image_layouts_by_tag = {}
         self.image_area_widgets_by_tag = {}
         super().__init__(
-            data_object, min_height, dark_theme, horizontal_layout, color_level, parent)
+            data_object, min_height, dark_theme, horizontal_layout, color_level, parent
+        )
         self.horizontal_images = horizontal_images
         self.scroll_areas_container = QWidget()
         self.scroll_areas_container_layout = QVBoxLayout(self.scroll_areas_container)

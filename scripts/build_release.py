@@ -21,7 +21,8 @@ def setup_environment():
 def build_pyinstaller_command(sys_name, dist_dir, project_name, app_name, hooks_dir):
     if sys_name == 'darwin':
         return [
-            "pyinstaller", "--windowed",
+            "pyinstaller",
+            "--windowed",
             f"--name={app_name}",
             f"--distpath={dist_dir}",
             "--paths=src",
@@ -34,45 +35,47 @@ def build_pyinstaller_command(sys_name, dist_dir, project_name, app_name, hooks_
             "--collect-submodules=imagecodecs",
             "--copy-metadata=imagecodecs",
             "--copy-metadata=tifftools",
-            "src/shinestacker/app/main.py"
+            "src/shinestacker/app/main.py",
         ]
     elif sys_name == 'windows':
         return [
-            "pyinstaller", "--onedir", "--windowed",
+            "pyinstaller",
+            "--onedir",
+            "--windowed",
             f"--name={app_name}",
             f"--distpath={dist_dir}",
             "--paths=src",
             "--icon=src/shinestacker/gui/ico/shinestacker.ico",
             f"--collect-all={project_name}",
             "--collect-data=silx",  # OpenCL kernels of the silx SIFT
-            "--collect-data=imagecodecs", "--collect-submodules=imagecodecs",
+            "--collect-data=imagecodecs",
+            "--collect-submodules=imagecodecs",
             "--copy-metadata=imagecodecs",
             "--copy-metadata=tifftools",
             f"--additional-hooks-dir={hooks_dir}",
-            "src/shinestacker/app/main.py"
+            "src/shinestacker/app/main.py",
         ]
     else:
         return [
-            "pyinstaller", "--onedir",
+            "pyinstaller",
+            "--onedir",
             f"--name={app_name}",
             f"--distpath={dist_dir}",
             "--paths=src",
             f"--collect-all={project_name}",
             "--collect-data=silx",  # OpenCL kernels of the silx SIFT
-            "--collect-data=imagecodecs", "--collect-submodules=imagecodecs",
+            "--collect-data=imagecodecs",
+            "--collect-submodules=imagecodecs",
             "--copy-metadata=imagecodecs",
             "--copy-metadata=tifftools",
             f"--additional-hooks-dir={hooks_dir}",
-            "src/shinestacker/app/main.py"
+            "src/shinestacker/app/main.py",
         ]
 
 
 def package_windows(dist_dir, app_name, asset_name):
     shutil.make_archive(
-        base_name=str(dist_dir / asset_name),
-        format="zip",
-        root_dir=dist_dir,
-        base_dir=app_name
+        base_name=str(dist_dir / asset_name), format="zip", root_dir=dist_dir, base_dir=app_name
     )
 
 
@@ -105,12 +108,18 @@ def package_macos(dist_dir, app_name, project_root, asset_name):
     os.symlink("/Applications", dmg_temp_dir / "Applications")
     dmg_path = dist_dir / f"{asset_name}.dmg"
     dmg_cmd = [
-        "hdiutil", "create",
-        "-volname", app_name,
-        "-srcfolder", str(dmg_temp_dir),
-        "-ov", str(dmg_path),
-        "-format", "UDBZ",
-        "-fs", "HFS+"
+        "hdiutil",
+        "create",
+        "-volname",
+        app_name,
+        "-srcfolder",
+        str(dmg_temp_dir),
+        "-ov",
+        str(dmg_path),
+        "-format",
+        "UDBZ",
+        "-fs",
+        "HFS+",
     ]
     subprocess.run(dmg_cmd, check=True)
     print(f"Created DMG: {dmg_path.name}")
@@ -118,8 +127,11 @@ def package_macos(dist_dir, app_name, project_root, asset_name):
         print("Setting custom icon...")
         try:
             subprocess.run(["sips", "-i", str(icon_source)], check=True)
-            subprocess.run(["DeRez", "-only", "icns", str(icon_source)],
-                           stdout=open("/tmp/icon.r", "w"), check=True)
+            subprocess.run(
+                ["DeRez", "-only", "icns", str(icon_source)],
+                stdout=open("/tmp/icon.r", "w"),
+                check=True,
+            )
             subprocess.run(["Rez", "-append", "/tmp/icon.r", "-o", str(dmg_path)], check=True)
             subprocess.run(["SetFile", "-a", "C", str(dmg_path)], check=True)
             print("Custom icon set successfully!")
@@ -146,6 +158,7 @@ def get_version(project_root):
         with open(version_file, 'r') as f:
             content = f.read()
             import re
+
             match = re.search(r"__version__\s*=\s*['\"]([^'\"]+)['\"]", content)
             if match:
                 version = match.group(1)
@@ -155,11 +168,15 @@ def get_version(project_root):
 def release_asset_name(version, sys_name, machine):
     os_names = {"linux": "linux", "windows": "windows", "darwin": "macos"}
     architectures = {
-        "x86_64": "x86_64", "amd64": "x86_64",
-        "arm64": "arm64", "aarch64": "arm64",
+        "x86_64": "x86_64",
+        "amd64": "x86_64",
+        "arm64": "arm64",
+        "aarch64": "arm64",
     }
-    return (f"shinestacker-{version.lower().removeprefix('v')}-"
-            f"{os_names[sys_name]}-{architectures[machine.lower()]}")
+    return (
+        f"shinestacker-{version.lower().removeprefix('v')}-"
+        f"{os_names[sys_name]}-{architectures[machine.lower()]}"
+    )
 
 
 def create_windows_installer(project_root, dist_dir, asset_name):
@@ -167,7 +184,7 @@ def create_windows_installer(project_root, dist_dir, asset_name):
         r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
         r"C:\Program Files (x86)\Inno Setup 5\ISCC.exe",
         r"C:\Program Files\Inno Setup 6\ISCC.exe",
-        r"C:\Program Files\Inno Setup 5\ISCC.exe"
+        r"C:\Program Files\Inno Setup 5\ISCC.exe",
     ]
     iscc_exe = None
     for path in inno_paths:
@@ -177,8 +194,10 @@ def create_windows_installer(project_root, dist_dir, asset_name):
     if not iscc_exe:
         try:
             subprocess.run(["choco", "--version"], check=True, capture_output=True)
-            subprocess.run(["choco", "install", "innosetup", "-y",
-                            "--no-progress", "--accept-license"], check=True)
+            subprocess.run(
+                ["choco", "install", "innosetup", "-y", "--no-progress", "--accept-license"],
+                check=True,
+            )
             for path in inno_paths:
                 if os.path.exists(path):
                     iscc_exe = path
@@ -211,7 +230,8 @@ def main():
     asset_name = release_asset_name(get_version(project_root), sys_name, platform.machine())
     hooks_dir = "scripts/hooks"
     pyinstaller_cmd = build_pyinstaller_command(
-        sys_name, dist_dir, project_name, app_name, hooks_dir)
+        sys_name, dist_dir, project_name, app_name, hooks_dir
+    )
     print(" ".join(pyinstaller_cmd))
     subprocess.run(pyinstaller_cmd, check=True)
     if sys_name == 'windows':

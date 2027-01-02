@@ -6,8 +6,8 @@ from PIL.TiffImagePlugin import IFDRational
 from PySide6.QtWidgets import QLabel, QTextEdit
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontDatabase
-from .. algorithms.exif import exif_dict
-from .. gui.config_dialog import ConfigDialog
+from ..algorithms.exif import exif_dict
+from ..gui.config_dialog import ConfigDialog
 
 
 class ExifData(ConfigDialog):
@@ -108,12 +108,17 @@ class ExifData(ConfigDialog):
         if not isinstance(text, str):
             return False
         text = text.strip()
-        return (text.startswith('<?xml') or
-                text.startswith('<x:xmpmeta') or
-                text.startswith('<rdf:RDF') or
-                text.startswith('<?xpacket') or
-                (text.startswith('<') and text.endswith('>') and
-                 any(tag in text for tag in ['<rdf:', '<xmp:', '<dc:', '<tiff:'])))
+        return (
+            text.startswith('<?xml')
+            or text.startswith('<x:xmpmeta')
+            or text.startswith('<rdf:RDF')
+            or text.startswith('<?xpacket')
+            or (
+                text.startswith('<')
+                and text.endswith('>')
+                and any(tag in text for tag in ['<rdf:', '<xmp:', '<dc:', '<tiff:'])
+            )
+        )
 
     def prettify_xml(self, xml_string):
         try:

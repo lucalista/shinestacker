@@ -5,7 +5,14 @@ import numpy as np
 from PySide6.QtCore import Qt, QThread, QTimer, QObject, Signal
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
-    QHBoxLayout, QLabel, QSlider, QDialog, QVBoxLayout, QCheckBox, QDialogButtonBox)
+    QHBoxLayout,
+    QLabel,
+    QSlider,
+    QDialog,
+    QVBoxLayout,
+    QCheckBox,
+    QDialogButtonBox,
+)
 from .layer_collection import LayerCollectionHandler
 
 
@@ -14,9 +21,17 @@ class BaseFilter(QObject, LayerCollectionHandler):
     mark_as_modified_requested = Signal()
     filter_gui_set_enabled_requested = Signal(bool)
 
-    def __init__(self, name, parent, image_viewer, layer_collection, undo_manager,
-                 allow_partial_preview=True,
-                 partial_preview_threshold=0.75, preview_at_startup=False):
+    def __init__(
+        self,
+        name,
+        parent,
+        image_viewer,
+        layer_collection,
+        undo_manager,
+        allow_partial_preview=True,
+        partial_preview_threshold=0.75,
+        preview_at_startup=False,
+    ):
         QObject.__init__(self, parent)
         LayerCollectionHandler.__init__(self, layer_collection)
         self.image_viewer = image_viewer
@@ -85,8 +100,7 @@ class BaseFilter(QObject, LayerCollectionHandler):
             layout.addLayout(param_layout)
             set_slider(name, slider)
             value_labels[name] = value_label
-        self.create_base_widgets(
-            layout, QDialogButtonBox.Ok | QDialogButtonBox.Cancel, 200, dlg)
+        self.create_base_widgets(layout, QDialogButtonBox.Ok | QDialogButtonBox.Cancel, 200, dlg)
         return value_labels
 
     def connect_signals(self, update_master_thumbnail, mark_as_modified, filter_gui_set_enabled):
@@ -157,32 +171,27 @@ class BaseFilter(QObject, LayerCollectionHandler):
                             self.apply,
                             args=(master_img, *params),
                             request_id=current_id,
-                            region=visible_region
+                            region=visible_region,
                         )
                     else:
                         params = tuple(self.get_params() or ())
                         worker = self.PreviewWorker(
-                            self.apply,
-                            args=(master_img, *params),
-                            request_id=current_id
+                            self.apply, args=(master_img, *params), request_id=current_id
                         )
                 else:
                     params = tuple(self.get_params() or ())
                     worker = self.PreviewWorker(
-                        self.apply,
-                        args=(self.master_layer_copy(), *params),
-                        request_id=current_id
+                        self.apply, args=(self.master_layer_copy(), *params), request_id=current_id
                     )
             else:
                 params = tuple(self.get_params() or ())
                 worker = self.PreviewWorker(
-                    self.apply,
-                    args=(self.master_layer_copy(), *params),
-                    request_id=current_id
+                    self.apply, args=(self.master_layer_copy(), *params), request_id=current_id
                 )
             active_worker = worker
             active_worker.finished.connect(
-                lambda img, rid, region: set_preview(img, rid, current_id, region))
+                lambda img, rid, region: set_preview(img, rid, current_id, region)
+            )
             active_worker.start()
 
         def restore_original():
@@ -207,10 +216,7 @@ class BaseFilter(QObject, LayerCollectionHandler):
                 h, w = self.master_layer_copy().shape[:2]
             try:
                 self.undo_manager.set_paint_area(0, 0, w, h)
-                self.undo_manager.save_undo_state(
-                    self.master_layer_copy(),
-                    self.name
-                )
+                self.undo_manager.save_undo_state(self.master_layer_copy(), self.name)
             except Exception:
                 pass
             final_img = self.apply(self.master_layer_copy(), *params)
@@ -228,6 +234,7 @@ class BaseFilter(QObject, LayerCollectionHandler):
                 do_preview()
             else:
                 restore_original()
+
         preview_check.toggled.connect(on_toggled)
 
     def create_base_widgets(self, layout, buttons, preview_latency, parent):
@@ -263,11 +270,11 @@ class BaseFilter(QObject, LayerCollectionHandler):
                 if self.region:
                     x, y, w, h = self.region
                     image = self.args[0]
-                    region_img = image[y:y + h, x:x + w]
+                    region_img = image[y : y + h, x : x + w]
                     region_args = (region_img,) + self.args[1:]
                     region_result = self.func(*region_args, **self.kwargs)
                     result = image.copy()
-                    result[y:y + h, x:x + w] = region_result
+                    result[y : y + h, x : x + w] = region_result
                 else:
                     result = self.func(*self.args, **self.kwargs)
                 self.finished.emit(result, self.request_id, self.region)
@@ -277,13 +284,31 @@ class BaseFilter(QObject, LayerCollectionHandler):
 
 
 class OneSliderBaseFilter(BaseFilter):
-    def __init__(self, name, parent, image_viewer, layer_collection, undo_manager,
-                 min_value, max_value, initial_value, title,
-                 allow_partial_preview=True, partial_preview_threshold=0.5,
-                 preview_at_startup=True):
-        super().__init__(name, parent, image_viewer, layer_collection, undo_manager,
-                         allow_partial_preview,
-                         partial_preview_threshold, preview_at_startup)
+    def __init__(
+        self,
+        name,
+        parent,
+        image_viewer,
+        layer_collection,
+        undo_manager,
+        min_value,
+        max_value,
+        initial_value,
+        title,
+        allow_partial_preview=True,
+        partial_preview_threshold=0.5,
+        preview_at_startup=True,
+    ):
+        super().__init__(
+            name,
+            parent,
+            image_viewer,
+            layer_collection,
+            undo_manager,
+            allow_partial_preview,
+            partial_preview_threshold,
+            preview_at_startup,
+        )
         self.max_value = max_value
         self.min_value = min_value
         self.initial_value = initial_value
@@ -299,8 +324,10 @@ class OneSliderBaseFilter(BaseFilter):
         return int((value - self.min_value) / (self.max_value - self.min_value) * self.max_range)
 
     def value_from_slider_1(self, slider_value):
-        return self.min_value + \
-            (self.max_value - self.min_value) * float(slider_value) / self.max_range
+        return (
+            self.min_value
+            + (self.max_value - self.min_value) * float(slider_value) / self.max_range
+        )
 
     def setup_ui(self, dlg, layout, do_preview, restore_original, **kwargs):
         dlg.setWindowTitle(self.title)
@@ -315,12 +342,10 @@ class OneSliderBaseFilter(BaseFilter):
         slider_layout.addWidget(self.value_label)
         layout.addLayout(slider_layout)
         self.add_widgets(layout, dlg)
-        self.create_base_widgets(
-            layout, QDialogButtonBox.Ok | QDialogButtonBox.Cancel, 200, dlg)
+        self.create_base_widgets(layout, QDialogButtonBox.Ok | QDialogButtonBox.Cancel, 200, dlg)
         self.preview_timer.timeout.connect(do_preview)
         slider_local.valueChanged.connect(self.config_changed)
-        self.connect_preview_toggle(
-            self.preview_check, self.do_preview_delayed, restore_original)
+        self.connect_preview_toggle(self.preview_check, self.do_preview_delayed, restore_original)
         self.button_box.accepted.connect(dlg.accept)
         self.button_box.rejected.connect(dlg.reject)
         self.slider = slider_local

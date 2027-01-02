@@ -31,15 +31,17 @@ class ProjectHandler:
         job = self.project_job(job_index)
         if job is None:
             return None
-        return job.sub_actions[action_index] \
-            if self.is_valid_index_in(job, action_index) else None
+        return job.sub_actions[action_index] if self.is_valid_index_in(job, action_index) else None
 
     def project_subaction(self, job_index, action_index, subaction_index):
         action = self.project_action(job_index, action_index)
         if action is None:
             return None
-        return action.sub_actions[subaction_index] \
-            if self.is_valid_index_in(action, subaction_index) else None
+        return (
+            action.sub_actions[subaction_index]
+            if self.is_valid_index_in(action, subaction_index)
+            else None
+        )
 
     def project_element(self, job_index, action_index=-1, subaction_index=-1):
         if job_index < 0:

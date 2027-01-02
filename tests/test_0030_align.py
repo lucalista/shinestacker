@@ -1,4 +1,5 @@
 import matplotlib
+
 matplotlib.use('Agg')
 from shinestacker.config.constants import constants
 from shinestacker.algorithms.utils import read_img
@@ -22,7 +23,8 @@ def test_align_homo():
     try:
         img_1, img_2 = [read_img(f"examples/input/img-jpg/000{i}.jpg") for i in (2, 3)]
         n_good_matches, m, img_warp = align_images(
-            img_1, img_2, alignment_config={'transform': constants.ALIGN_HOMOGRAPHY})
+            img_1, img_2, alignment_config={'transform': constants.ALIGN_HOMOGRAPHY}
+        )
         assert img_warp is not None
         assert n_good_matches > 10
     except Exception:
@@ -32,8 +34,7 @@ def test_align_homo():
 def test_align_rescale():
     try:
         img_1, img_2 = [read_img(f"examples/input/img-jpg/000{i}.jpg") for i in (2, 3)]
-        n_good_matches, m, img_warp = align_images(
-            img_1, img_2, alignment_config={'subsample': 4})
+        n_good_matches, m, img_warp = align_images(img_1, img_2, alignment_config={'subsample': 4})
         assert img_warp is not None
         assert n_good_matches > 10
     except Exception:
@@ -43,10 +44,14 @@ def test_align_rescale():
 def test_jpg():
     try:
         job = StackJob("job", "examples", input_path="input/img-jpg", callbacks='tqdm')
-        job.add_action(CombinedActions("align-jpg", [AlignFrames(plot_summary=True,
-                                                                 plot_matches=True)],
-                                       output_path="output/img-jpg-align",
-                                       delete_output_at_end=True))
+        job.add_action(
+            CombinedActions(
+                "align-jpg",
+                [AlignFrames(plot_summary=True, plot_matches=True)],
+                output_path="output/img-jpg-align",
+                delete_output_at_end=True,
+            )
+        )
         job.run()
     except Exception:
         assert False
@@ -58,11 +63,16 @@ def test_jpg_homo():
         job.add_action(
             CombinedActions(
                 "align-jpg",
-                [AlignFrames(
-                    alignment_config={'transform': constants.ALIGN_HOMOGRAPHY},
-                    plot_summary=True)],
+                [
+                    AlignFrames(
+                        alignment_config={'transform': constants.ALIGN_HOMOGRAPHY},
+                        plot_summary=True,
+                    )
+                ],
                 output_path="output/img-jpg-align",
-                delete_output_at_end=True))
+                delete_output_at_end=True,
+            )
+        )
         job.run()
     except Exception:
         assert False
@@ -74,12 +84,17 @@ def test_jpg_quality_plots():
         job.add_action(
             CombinedActions(
                 "align-jpg",
-                [AlignFrames(
-                    alignment_config={'compute_rans_quality': True},
-                    plot_summary=True,
-                    plot_matches=True)],
+                [
+                    AlignFrames(
+                        alignment_config={'compute_rans_quality': True},
+                        plot_summary=True,
+                        plot_matches=True,
+                    )
+                ],
                 output_path="output/img-jpg-align",
-                delete_output_at_end=True))
+                delete_output_at_end=True,
+            )
+        )
         job.run()
     except Exception:
         assert False
@@ -88,9 +103,14 @@ def test_jpg_quality_plots():
 def test_tif():
     try:
         job = StackJob("job", "examples", input_path="input/img-tif", callbacks='tqdm')
-        job.add_action(CombinedActions("align-tif", [AlignFrames(plot_summary=True)],
-                                       output_path="output/img-tif-align",
-                                       delete_output_at_end=True))
+        job.add_action(
+            CombinedActions(
+                "align-tif",
+                [AlignFrames(plot_summary=True)],
+                output_path="output/img-tif-align",
+                delete_output_at_end=True,
+            )
+        )
         job.run()
     except Exception:
         assert False
@@ -99,9 +119,14 @@ def test_tif():
 def test_parallel():
     try:
         job = StackJob("job", "examples", input_path="input/img-jpg", callbacks='tqdm')
-        job.add_action(CombinedActions("align-jpg", [AlignFramesParallel(plot_summary=False)],
-                                       output_path="output/img-jpg-align",
-                                       delete_output_at_end=True))
+        job.add_action(
+            CombinedActions(
+                "align-jpg",
+                [AlignFramesParallel(plot_summary=False)],
+                output_path="output/img-jpg-align",
+                delete_output_at_end=True,
+            )
+        )
         job.run()
     except Exception:
         assert False
@@ -113,17 +138,22 @@ def test_parallel_sift():
         job.add_action(
             CombinedActions(
                 "align-jpg",
-                [AlignFramesParallel(
-                    feature_config={
-                        'detector': constants.DETECTOR_SIFT,
-                        'descriptor': constants.DESCRIPTOR_SIFT
-                    },
-                    matching_config={
-                        'match_method': constants.MATCHING_KNN,
-                    },
-                    plot_summary=False)],
+                [
+                    AlignFramesParallel(
+                        feature_config={
+                            'detector': constants.DETECTOR_SIFT,
+                            'descriptor': constants.DESCRIPTOR_SIFT,
+                        },
+                        matching_config={
+                            'match_method': constants.MATCHING_KNN,
+                        },
+                        plot_summary=False,
+                    )
+                ],
                 output_path="output/img-jpg-align",
-                delete_output_at_end=True))
+                delete_output_at_end=True,
+            )
+        )
         job.run()
     except Exception:
         assert False
@@ -132,9 +162,14 @@ def test_parallel_sift():
 def test_auto():
     try:
         job = StackJob("job", "examples", input_path="input/img-jpg", callbacks='tqdm')
-        job.add_action(CombinedActions("align-jpg", [AlignFramesAuto(plot_summary=False)],
-                                       output_path="output/img-jpg-align",
-                                       delete_output_at_end=True))
+        job.add_action(
+            CombinedActions(
+                "align-jpg",
+                [AlignFramesAuto(plot_summary=False)],
+                output_path="output/img-jpg-align",
+                delete_output_at_end=True,
+            )
+        )
         job.run()
     except Exception:
         assert False
@@ -157,6 +192,7 @@ def test_resolution_target_option_reaches_subsampling(monkeypatch):
     given to AlignFrames / align_images had no effect."""
     import numpy as np
     from shinestacker.algorithms import align as align_module
+
     seen = []
 
     class StopMatcher:

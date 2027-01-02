@@ -6,8 +6,15 @@ import json
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication, QAction, QPalette
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QToolBar, QMainWindow, QApplication, QStackedWidget, QMessageBox,
-    QFileDialog)
+    QWidget,
+    QVBoxLayout,
+    QToolBar,
+    QMainWindow,
+    QApplication,
+    QStackedWidget,
+    QMessageBox,
+    QFileDialog,
+)
 from ..config.constants import constants
 from ..config.app_config import AppConfig
 from ..core.exceptions import InvalidProjectError
@@ -41,15 +48,13 @@ class MainWindow(ProjectHandler, QMainWindow):
         dark_theme = self.is_dark_theme()
         self.selection_state = SelectionState()
         self.element_action = ElementActionManager(
-            self._project, self._undo_manager, self.selection_state, self)
+            self._project, self._undo_manager, self.selection_state, self
+        )
         self.classic_view = ClassicProjectView(
-            self._project, self.selection_state, dark_theme, self)
-        self.modern_view = ModernProjectView(
-            self._project, self.selection_state, dark_theme, self)
-        self.views = {
-            'classic': self.classic_view,
-            'modern': self.modern_view
-        }
+            self._project, self.selection_state, dark_theme, self
+        )
+        self.modern_view = ModernProjectView(self._project, self.selection_state, dark_theme, self)
+        self.views = {'classic': self.classic_view, 'modern': self.modern_view}
         self.current_view = self.classic_view
         self.view_idx = {'classic': 0, 'modern': 1}
         saved_mode = AppConfig.get('project_view_strategy')
@@ -93,32 +98,41 @@ class MainWindow(ProjectHandler, QMainWindow):
             "Clear Project Outputs": self.clear_project_images,
         }
         self.menu_manager = MenuManager(
-            self.menuBar(), actions, self.toggle_fullscreen, self.add_action, self.add_subaction,
-            dark_theme, self)
+            self.menuBar(),
+            actions,
+            self.toggle_fullscreen,
+            self.add_action,
+            self.add_subaction,
+            dark_theme,
+            self,
+        )
         self.classic_view.connect_signals(
             self.update_gui_actions_enable,
             self.menu_manager.set_enabled_subactions_gui,
-            self.edit_element)
+            self.edit_element,
+        )
         self.modern_view.connect_signals(
             self.update_gui_actions_enable,
             self.show_status_message,
             self.menu_manager.set_enabled_subactions_gui,
             self.run_job,
-            self.run_retouch_selected_job)
+            self.run_retouch_selected_job,
+        )
         signal_map = [
             ('widget_enable_signal', self.set_enabled),
             ('widget_updated_signal', self.handle_widget_updated),
             ('run_finished_signal', self.handle_run_finished),
             ('fill_context_menu_signal', self.menu_manager.handle_fill_context_menu),
             ('refresh_ui_signal', self.refresh_ui),
-            ('edit_element_signal', self.edit_element)
+            ('edit_element_signal', self.edit_element),
         ]
         for view in self.views.values():
             for signal_name, handler in signal_map:
                 if hasattr(view, signal_name):
                     getattr(view, signal_name).connect(handler)
         self.element_action.project_modified_signal.connect(
-            self.menu_manager.save_actions_set_enabled)
+            self.menu_manager.save_actions_set_enabled
+        )
         self.script_dir = os.path.dirname(__file__)
         self.retouch_callback = None
         for _k, v in self.views.items():
@@ -128,8 +142,7 @@ class MainWindow(ProjectHandler, QMainWindow):
         self.addToolBar(Qt.TopToolBarArea, toolbar)
         self.menu_manager.fill_toolbar(toolbar)
         self.resize(1200, 800)
-        self.move(QGuiApplication.primaryScreen().geometry().center() -
-                  self.rect().center())
+        self.move(QGuiApplication.primaryScreen().geometry().center() - self.rect().center())
         self.set_project(Project())
         self.central_widget = QWidget()
         self.setCentralWidget(self.central_widget)
@@ -146,9 +159,11 @@ class MainWindow(ProjectHandler, QMainWindow):
         self.statusBar().addPermanentWidget(StatusBarSystemMonitor(self))
         QApplication.instance().paletteChanged.connect(self.on_theme_changed)
         self._undo_manager.set_enabled_undo_action_requested.connect(
-            self.menu_manager.set_enabled_undo_action)
+            self.menu_manager.set_enabled_undo_action
+        )
         self._undo_manager.set_enabled_redo_action_requested.connect(
-            self.menu_manager.set_enabled_redo_action)
+            self.menu_manager.set_enabled_redo_action
+        )
         self.menu_manager.open_file_requested.connect(self.open_project)
         self.set_enabled_file_open_close_actions(False)
         self.show_status_message("Shine Stacker ready.", 4000)
@@ -185,7 +200,8 @@ class MainWindow(ProjectHandler, QMainWindow):
         retouch_after_run = self.menu_manager.retouch_after_run_action.isChecked()
         AppConfig.set('retouch_after_run', retouch_after_run)
         self.show_status_message(
-            f"Retouch after run {'enabled' if retouch_after_run else 'disabled'}")
+            f"Retouch after run {'enabled' if retouch_after_run else 'disabled'}"
+        )
 
     def update_title(self):
         title = constants.APP_TITLE
@@ -219,7 +235,7 @@ class MainWindow(ProjectHandler, QMainWindow):
                     "Stop Run Warning",
                     "Switching view will stop the current run. Are you sure?",
                     QMessageBox.Yes | QMessageBox.No,
-                    QMessageBox.No
+                    QMessageBox.No,
                 )
                 if reply == QMessageBox.No:
                     self.menu_manager.set_view(self.current_mode)
@@ -257,9 +273,10 @@ class MainWindow(ProjectHandler, QMainWindow):
     def check_unsaved_changes(self):
         if self.element_action.modified:
             reply = QMessageBox.question(
-                self, "Unsaved Changes",
+                self,
+                "Unsaved Changes",
                 "The project has unsaved changes. Do you want to continue?",
-                QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel
+                QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
             )
             if reply == QMessageBox.Save:
                 self.save_project()
@@ -275,7 +292,8 @@ class MainWindow(ProjectHandler, QMainWindow):
             raise InvalidProjectError(file_path)
         version = json_obj.get('version')
         project_data = migrate_data(
-            json_obj['project'], version, CURRENT_PROJECT_FILE_VERSION, file_path)
+            json_obj['project'], version, CURRENT_PROJECT_FILE_VERSION, file_path
+        )
         project = Project.from_dict(project_data, version)
         if project is None:
             raise InvalidProjectError(file_path)
@@ -290,7 +308,8 @@ class MainWindow(ProjectHandler, QMainWindow):
             return False, '', ''
         if file_path is False:
             file_path, _ = self.file_dialog.open_file(
-                "Open Project", "Project Files (*.fsp *.FSP);;All Files (*)")
+                "Open Project", "Project Files (*.fsp *.FSP);;All Files (*)"
+            )
         if file_path:
             try:
                 self.open_project_core(file_path)
@@ -324,13 +343,16 @@ class MainWindow(ProjectHandler, QMainWindow):
                     if not os.path.isdir(working_path):
                         msg = "Working path not found"
                         QMessageBox.warning(
-                            self, msg,
+                            self,
+                            msg,
                             f'''The working path specified in the project file for the job:
                                 "{job.params['name']}"
                                 was not found.\n
-                                Please, select a valid working path.''')
+                                Please, select a valid working path.''',
+                        )
                         self.action_dialog = ActionConfigDialog(
-                            job, self.element_action.current_file_directory(), self)
+                            job, self.element_action.current_file_directory(), self
+                        )
                         self.action_dialog.exec()
                 for action in job.sub_actions:
                     if 'working_path' in job.params.keys():
@@ -338,13 +360,16 @@ class MainWindow(ProjectHandler, QMainWindow):
                         if working_path != '' and not os.path.isdir(working_path):
                             msg = "Working path not found"
                             QMessageBox.warning(
-                                self, msg,
+                                self,
+                                msg,
                                 f'''The working path specified in the project file for the job:
                                 "{job.params['name']}"
                                 was not found.\n
-                                Please, select a valid working path.''')
+                                Please, select a valid working path.''',
+                            )
                             self.action_dialog = ActionConfigDialog(
-                                action, self.element_action.current_file_directory(), self)
+                                action, self.element_action.current_file_directory(), self
+                            )
                             self.action_dialog.exec()
         elif msg != '':
             self.show_status_message(msg)
@@ -366,8 +391,9 @@ class MainWindow(ProjectHandler, QMainWindow):
                 return
             new_input_path = self.element_action.open_job_browse_folder_dialog()
             if not new_input_path:
-                QMessageBox.warning(self, "Operation Aborted",
-                                    "No folder selected. Template operation cancelled.")
+                QMessageBox.warning(
+                    self, "Operation Aborted", "No folder selected. Template operation cancelled."
+                )
                 self.close_project()
                 return
             working_path = job.params['working_path']
@@ -375,7 +401,7 @@ class MainWindow(ProjectHandler, QMainWindow):
             for action in job.sub_actions:
                 name = action.params['name']
                 if old_input_path and name.startswith(old_input_path):
-                    name = new_input_path + name[len(old_input_path):]
+                    name = new_input_path + name[len(old_input_path) :]
                 else:
                     name = f"{new_input_path}-{name}"
                 action.params['name'] = name
@@ -384,20 +410,26 @@ class MainWindow(ProjectHandler, QMainWindow):
                         msg = QMessageBox(self)
                         msg.setIcon(QMessageBox.Information)
                         msg.setWindowTitle(f"Select {par_strings[param_name]}")
-                        msg.setText(f"Please now select your {par_strings[param_name]} "
-                                    f"for action {action.params['name']}")
+                        msg.setText(
+                            f"Please now select your {par_strings[param_name]} "
+                            f"for action {action.params['name']}"
+                        )
                         msg.setStandardButtons(QMessageBox.Ok)
                         if msg.exec_() != QMessageBox.Ok:
                             continue
                         selected_path = QFileDialog.getExistingDirectory(
-                            self, f"Select {par_strings[param_name]} folder", working_path)
+                            self, f"Select {par_strings[param_name]} folder", working_path
+                        )
                         if selected_path:
                             if os.path.commonpath([working_path, selected_path]) == working_path:
                                 rel_path = os.path.relpath(selected_path, working_path)
                                 action.params[param_name] = rel_path
                             else:
-                                QMessageBox.warning(self, "Invalid Selection",
-                                                    f"Selected path must be within {working_path}")
+                                QMessageBox.warning(
+                                    self,
+                                    "Invalid Selection",
+                                    f"Selected path must be within {working_path}",
+                                )
             for view in self.views.values():
                 view.update_widget_recursive(self.selection_state)
         self.selection_state.set_indices()
@@ -436,29 +468,28 @@ class MainWindow(ProjectHandler, QMainWindow):
         job_params = {
             'name': f'{base_name}-stack-job',
             'working_path': working_path,
-            'input_path': input_path
+            'input_path': input_path,
         }
         job = ActionConfig(constants.ACTION_JOB, job_params)
         preprocess_name = f'{base_name}-preprocess'
-        combo_action = ActionConfig(
-            constants.ACTION_COMBO, {'name': preprocess_name})
-        align = ActionConfig(
-            constants.ACTION_ALIGNFRAMES, {'name': 'align'})
+        combo_action = ActionConfig(constants.ACTION_COMBO, {'name': preprocess_name})
+        align = ActionConfig(constants.ACTION_ALIGNFRAMES, {'name': 'align'})
         combo_action.add_sub_action(align)
-        balance = ActionConfig(
-            constants.ACTION_BALANCEFRAMES, {'name': 'balance'})
+        balance = ActionConfig(constants.ACTION_BALANCEFRAMES, {'name': 'balance'})
         combo_action.add_sub_action(balance)
         job.add_sub_action(combo_action)
         if bunch_params is not None:
             bunch_stack = ActionConfig(
-                constants.ACTION_FOCUSSTACKBUNCH,
-                {'name': f'{base_name}-bunches', **bunch_params})
+                constants.ACTION_FOCUSSTACKBUNCH, {'name': f'{base_name}-bunches', **bunch_params}
+            )
             job.add_sub_action(bunch_stack)
         focus_stack = ActionConfig(
             constants.ACTION_FOCUSSTACK,
-            {'name': f'{base_name}-focus-stack-pyramid',
-             'stacker': constants.STACK_ALGO_PYRAMID,
-             'exif_path': input_path}
+            {
+                'name': f'{base_name}-focus-stack-pyramid',
+                'stacker': constants.STACK_ALGO_PYRAMID,
+                'exif_path': input_path,
+            },
         )
         job.add_sub_action(focus_stack)
         self.project().jobs.append(job)
@@ -480,10 +511,10 @@ class MainWindow(ProjectHandler, QMainWindow):
             self.show_status_message("Project closed.")
 
     def do_save_core(self, file_path):
-        write_json_atomic(file_path, {
-            'project': self.project().to_dict(),
-            'version': CURRENT_PROJECT_FILE_VERSION
-        })
+        write_json_atomic(
+            file_path,
+            {'project': self.project().to_dict(), 'version': CURRENT_PROJECT_FILE_VERSION},
+        )
         self.element_action.mark_as_not_modified()
 
     def do_save(self, file_path):
@@ -506,8 +537,10 @@ class MainWindow(ProjectHandler, QMainWindow):
 
     def save_project_as(self):
         file_path, _ = self.file_dialog.save_file(
-            "Save Project As", "Project Files (*.fsp *.FSP);;All Files (*)",
-            self.element_action.current_file_path)
+            "Save Project As",
+            "Project Files (*.fsp *.FSP);;All Files (*)",
+            self.element_action.current_file_path,
+        )
         if file_path:
             if not file_path.endswith('.fsp'):
                 file_path += '.fsp'
@@ -517,10 +550,8 @@ class MainWindow(ProjectHandler, QMainWindow):
             os.chdir(os.path.dirname(file_path))
 
     def handle_config(self):
-        self.menu_manager.expert_options_action.setChecked(
-            AppConfig.get('expert_options'))
-        self.menu_manager.retouch_after_run_action.setChecked(
-            AppConfig.get('retouch_after_run'))
+        self.menu_manager.expert_options_action.setChecked(AppConfig.get('expert_options'))
+        self.menu_manager.retouch_after_run_action.setChecked(AppConfig.get('retouch_after_run'))
 
     def toggle_expert_options(self):
         self.set_expert_options(self.menu_manager.expert_options_action.isChecked())
@@ -683,7 +714,9 @@ class MainWindow(ProjectHandler, QMainWindow):
         if self.current_view.has_run_metadata():
             position = (
                 self.selection_state.job_index if self.selection_state.is_job_selected() else -1,
-                -1, -1)
+                -1,
+                -1,
+            )
             self.element_action.save_undo_state("Run Job", "run", position, position)
         self.menu_manager.clear_run_info_action.setEnabled(True)
         if self.current_view.run_job():
@@ -741,17 +774,17 @@ class MainWindow(ProjectHandler, QMainWindow):
             self.menu_manager.run_all_jobs_action.setEnabled(True)
 
     def update_gui_actions_enable(self):
-        self.menu_manager.delete_element_action.setEnabled(
-            self.selection_state.is_valid())
-        self.menu_manager.set_enabled_subactions_gui(
-            self.selection_state.is_subaction_selected())
+        self.menu_manager.delete_element_action.setEnabled(self.selection_state.is_valid())
+        self.menu_manager.set_enabled_subactions_gui(self.selection_state.is_subaction_selected())
         if self.selection_state.is_valid():
             job = self.project_job(self.selection_state.job_index)
             if job:
                 retouch_path = get_retouch_path(job)
                 total_files = sum(
                     len([f for f in os.listdir(p) if os.path.isfile(os.path.join(p, f))])
-                    for p in retouch_path if os.path.exists(p))
+                    for p in retouch_path
+                    if os.path.exists(p)
+                )
                 self.menu_manager.run_retouch_selected_job_action.setEnabled(total_files > 0)
 
     def set_enabled_file_open_close_actions(self, enabled):
@@ -765,9 +798,9 @@ class MainWindow(ProjectHandler, QMainWindow):
     def is_dark_theme(self):
         palette = QApplication.palette()
         window_color = palette.color(QPalette.Window)
-        brightness = (window_color.red() * 0.299 +
-                      window_color.green() * 0.587 +
-                      window_color.blue() * 0.114)
+        brightness = (
+            window_color.red() * 0.299 + window_color.green() * 0.587 + window_color.blue() * 0.114
+        )
         return brightness < 128
 
     def on_theme_changed(self):

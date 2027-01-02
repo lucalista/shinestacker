@@ -33,10 +33,16 @@ job.add_action(Actions("mask", [MaskNoise(*options)]))
 
 Or as preliminary stage to more actions:
 ```python
-job.add_action(Actions("align", [MaskNoise(),
-                                 AlignFrames(),
-                                 BalanceFrames(mask_size=0.9,
-                                               intensity_interval={'min': 150, 'max':65385})]))
+job.add_action(
+    Actions(
+        "align",
+        [
+            MaskNoise(),
+            AlignFrames(),
+            BalanceFrames(mask_size=0.9, intensity_interval={'min': 150, 'max': 65385}),
+        ],
+    )
+)
 ```
 
 Note that if the number of pixels contained in the mask file (```noise_mask``` option) is greater than 1000, the job is aborted.

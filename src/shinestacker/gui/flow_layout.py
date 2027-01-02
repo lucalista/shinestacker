@@ -92,14 +92,14 @@ class FlowLayout(QLayout):
                     x_offset = rect.x()
                     for item in line:
                         item_width = int(item.sizeHint().width() * stretch_factor)
-                        item.setGeometry(QRect(QPoint(x_offset, y_offset),
-                                               QSize(item_width, line_height)))
+                        item.setGeometry(
+                            QRect(QPoint(x_offset, y_offset), QSize(item_width, line_height))
+                        )
                         x_offset += item_width + spacing
                 else:
                     x_offset = rect.x()
                     for item in line:
-                        item.setGeometry(QRect(QPoint(x_offset, y_offset),
-                                         item.sizeHint()))
+                        item.setGeometry(QRect(QPoint(x_offset, y_offset), item.sizeHint()))
                         x_offset += item.sizeHint().width() + spacing
             y_offset += line_height + spacing
         return y_offset - spacing - rect.y()

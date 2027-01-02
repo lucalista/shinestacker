@@ -16,10 +16,7 @@ Arguments for the constructor of ```BalanceFrames``` are:
 * ```mask_size``` (optional): if specified, luminosity and color balancing is applied only to pixels within a circle whose radius is the smaller of the image width and height multiplied by ```mask_size```. For example, 0.8 means 80% of the width for a portrait image or 80% of the height for a landscape image. This can be useful for images with vignetting, so the darker pixels near the edges are excluded from balancing.
 * ```intensity_interval``` (optional): if specified, only pixels within the given intensity range are used. This can exclude very dark or very bright areas. This option is not used when ```corr_map``` is set to ```MATCH_HIST```. The argument must be a dictionary with one or both of the keys ```min``` and ```max```. The default values are:
 ```python
-intensity_interval = {
-    'min': 0,
-    'max': -1
-}
+intensity_interval = {'min': 0, 'max': -1}
 ```
 Note that for 8-bit images the maximum intensity is 255, while for 16-bit images the maximum intensity is 65536.
 * ```subsample``` (optional, default: 0=automatic): extracts the intensity histogram using every n-th pixel in each dimension to reduce processing time. This option is not used if ```corr_map``` is equal to ```BALANCE_MATCH_HIST```.

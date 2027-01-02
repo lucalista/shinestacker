@@ -1,11 +1,17 @@
 # pylint: disable=R0903, R0913, R0917, E1121, R0902, R0914
 import numpy as np
-from PySide6.QtWidgets import (QWidget, QListWidgetItem, QVBoxLayout, QLabel, QInputDialog,
-                               QAbstractItemView)
+from PySide6.QtWidgets import (
+    QWidget,
+    QListWidgetItem,
+    QVBoxLayout,
+    QLabel,
+    QInputDialog,
+    QAbstractItemView,
+)
 from PySide6.QtGui import QPixmap, QImage
 from PySide6.QtCore import Qt, QObject, QTimer, QSize, Signal, QThread
-from .. config.gui_constants import gui_constants
-from .. config.app_config import AppConfig
+from ..config.gui_constants import gui_constants
+from ..config.app_config import AppConfig
 from .layer_collection import LayerCollectionHandler
 
 
@@ -21,6 +27,7 @@ class ClickableLabel(QLabel):
         if event.button() == Qt.LeftButton:
             self.double_clicked.emit()
         super().mouseDoubleClickEvent(event)
+
     # pylint: enable=C0103
 
 
@@ -35,8 +42,11 @@ class ThumbnailWorker(QThread):
         if self.layer_data is None:
             self.thumbnail_ready.emit(None)
             return
-        source_layer = (self.layer_data // 256).astype(np.uint8) \
-            if self.layer_data.dtype == np.uint16 else self.layer_data
+        source_layer = (
+            (self.layer_data // 256).astype(np.uint8)
+            if self.layer_data.dtype == np.uint16
+            else self.layer_data
+        )
         if not source_layer.flags.c_contiguous:
             source_layer = np.ascontiguousarray(source_layer)
         height, width = source_layer.shape[:2]
@@ -45,16 +55,17 @@ class ThumbnailWorker(QThread):
         else:
             qimg = QImage(source_layer.data, width, height, width, QImage.Format_Grayscale8)
         thumbnail = QPixmap.fromImage(
-            qimg.scaledToWidth(
-                gui_constants.UI_SIZES['thumbnail_width'], Qt.SmoothTransformation))
+            qimg.scaledToWidth(gui_constants.UI_SIZES['thumbnail_width'], Qt.SmoothTransformation)
+        )
         self.thumbnail_ready.emit(thumbnail)
 
 
 class DisplayManager(QObject, LayerCollectionHandler):
     status_message_requested = Signal(str)
 
-    def __init__(self, layer_collection, image_viewer, master_thumbnail_label,
-                 thumbnail_list, parent=None):
+    def __init__(
+        self, layer_collection, image_viewer, master_thumbnail_label, thumbnail_list, parent=None
+    ):
         QObject.__init__(self, parent)
         LayerCollectionHandler.__init__(self, layer_collection)
         self.image_viewer = image_viewer
@@ -83,8 +94,8 @@ class DisplayManager(QObject, LayerCollectionHandler):
         else:
             qimg = QImage(source_layer.data, width, height, width, QImage.Format_Grayscale8)
         return QPixmap.fromImage(
-            qimg.scaledToWidth(
-                gui_constants.UI_SIZES['thumbnail_width'], Qt.SmoothTransformation))
+            qimg.scaledToWidth(gui_constants.UI_SIZES['thumbnail_width'], Qt.SmoothTransformation)
+        )
 
     def update_thumbnails(self):
         self.update_master_thumbnail()
@@ -150,7 +161,8 @@ class DisplayManager(QObject, LayerCollectionHandler):
 
         def rename_label(label_widget, old_label, i):
             new_label, ok = QInputDialog.getText(
-                self.thumbnail_list, "Rename Label", "New label name:", text=old_label)
+                self.thumbnail_list, "Rename Label", "New label name:", text=old_label
+            )
             if ok and new_label and new_label != old_label:
                 label_widget.setText(new_label)
                 self.set_layer_label(i, new_label)
@@ -161,12 +173,17 @@ class DisplayManager(QObject, LayerCollectionHandler):
         container_layout.addWidget(content_widget)
         if is_current:
             container.setStyleSheet(
-                f"#thumbnailContainer{{ border: 2px solid {gui_constants.THUMB_HI_COLOR}; }}")
+                f"#thumbnailContainer{{ border: 2px solid {gui_constants.THUMB_HI_COLOR}; }}"
+            )
         else:
             container.setStyleSheet("#thumbnailContainer{ border: 2px solid transparent; }")
         item = QListWidgetItem()
-        item.setSizeHint(QSize(gui_constants.UI_SIZES['thumbnail_width'] + 4,
-                               thumbnail.height() + label_widget.height() + 4))
+        item.setSizeHint(
+            QSize(
+                gui_constants.UI_SIZES['thumbnail_width'] + 4,
+                thumbnail.height() + label_widget.height() + 4,
+            )
+        )
         self.thumbnail_list.addItem(item)
         self.thumbnail_list.setItemWidget(item, container)
         if is_current:
@@ -182,11 +199,11 @@ class DisplayManager(QObject, LayerCollectionHandler):
         if current_item:
             widget = self.thumbnail_list.itemWidget(current_item)
             if widget:
-                widget.setStyleSheet(
-                    f"#thumbnailContainer{{ border: 2px solid {color}; }}")
+                widget.setStyleSheet(f"#thumbnailContainer{{ border: 2px solid {color}; }}")
         self.thumbnail_list.setCurrentRow(index)
         self.thumbnail_list.scrollToItem(
-            self.thumbnail_list.item(index), QAbstractItemView.PositionAtCenter)
+            self.thumbnail_list.item(index), QAbstractItemView.PositionAtCenter
+        )
 
     def _master_refresh_and_thumb(self):
         self.image_viewer.show_master()

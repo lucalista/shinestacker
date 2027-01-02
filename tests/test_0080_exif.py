@@ -48,6 +48,7 @@ from shinestacker.algorithms.exif_png import (
     parse_typed_png_text,
 )
 from shinestacker.algorithms.exif_constants import safe_decode_bytes
+from shinestacker.algorithms import exif as exif_module
 
 NO_TEST_TIFF_TAGS = [
     "XMLPacket",
@@ -64,6 +65,62 @@ NO_TEST_TIFF_TAGS = [
 ]
 
 NO_TEST_JPG_TAGS = [34665]
+
+
+def test_get_tiff_exif_closes_file_and_preserves_lazy_tags(tmp_path, monkeypatch):
+    source = tmp_path / "source.tif"
+    description = "A description longer than an inline TIFF tag"
+    Image.new("RGB", (4, 4)).save(source, tiffinfo={ec.IMAGEDESCRIPTION: description})
+    image = Image.open(source)
+    handle = image.fp
+    monkeypatch.setattr(exif_module.Image, "open", lambda *args, **kwargs: image)
+
+    exif = get_exif(str(source))
+
+    assert handle.closed
+    assert exif[ec.IMAGEDESCRIPTION] == description
+    source.unlink()
+    assert exif[ec.IMAGEDESCRIPTION] == description
+
+
+@pytest.mark.parametrize(
+    ("extension", "enhanced"),
+    [("jpg", True), ("png", True), ("png", False)],
+)
+def test_get_exif_closes_other_formats_and_preserves_tags(
+    tmp_path, monkeypatch, extension, enhanced
+):
+    source = tmp_path / f"source.{extension}"
+    description = "Preserved image description"
+    original_exif = Image.Exif()
+    original_exif[ec.IMAGEDESCRIPTION] = description
+    Image.new("RGB", (4, 4)).save(source, exif=original_exif)
+    image = Image.open(source)
+    handle = image.fp
+    monkeypatch.setattr(exif_module.Image, "open", lambda *args, **kwargs: image)
+
+    exif = get_exif(str(source), enhanced_png_parsing=enhanced)
+
+    assert handle.closed
+    assert exif[ec.IMAGEDESCRIPTION] == description
+    source.unlink()
+    assert exif[ec.IMAGEDESCRIPTION] == description
+
+
+def test_get_exif_closes_image_when_reader_raises(tmp_path, monkeypatch):
+    source = tmp_path / "source.tif"
+    Image.new("RGB", (4, 4)).save(source)
+    image = Image.open(source)
+    handle = image.fp
+    monkeypatch.setattr(exif_module.Image, "open", lambda *args, **kwargs: image)
+
+    def fail_read(*args):
+        raise RuntimeError("metadata read failed")
+
+    monkeypatch.setattr(exif_module, "get_exif_from_tiff", fail_read)
+    with pytest.raises(RuntimeError, match="metadata read failed"):
+        get_exif(str(source))
+    assert handle.closed
 
 
 @pytest.mark.parametrize(

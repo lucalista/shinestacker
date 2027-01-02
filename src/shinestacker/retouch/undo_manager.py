@@ -1,5 +1,5 @@
 from PySide6.QtCore import QObject, Signal
-from .. config.gui_constants import gui_constants
+from ..config.gui_constants import gui_constants
 
 
 class UndoManager(QObject):
@@ -36,7 +36,7 @@ class UndoManager(QObject):
         undo_state = {
             'master': layer[y_start:y_end, x_start:x_end].copy(),
             'area': (x_start, y_start, x_end, y_end),
-            'description': description
+            'description': description,
         }
         if len(self.undo_stack) >= gui_constants.MAX_UNDO_SIZE:
             self.undo_stack.pop(0)
@@ -54,7 +54,7 @@ class UndoManager(QObject):
         redo_state = {
             'master': layer[y_start:y_end, x_start:x_end].copy(),
             'area': (x_start, y_start, x_end, y_end),
-            'description': undo_state['description']
+            'description': undo_state['description'],
         }
         self.redo_stack.append(redo_state)
         descr = undo_state['description']
@@ -81,7 +81,7 @@ class UndoManager(QObject):
         undo_state = {
             'master': layer[y_start:y_end, x_start:x_end].copy(),
             'area': (x_start, y_start, x_end, y_end),
-            'description': redo_state['description']
+            'description': redo_state['description'],
         }
         self.undo_stack.append(undo_state)
         descr = undo_state['description']

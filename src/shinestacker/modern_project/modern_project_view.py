@@ -44,14 +44,10 @@ class ModernProjectView(ProjectView):
         self.actions_layout_horizontal = False
         self.subactions_layout_vertical = False
         self.progress_handler = ProgressSignalHandler(
-            self.progress_mapper,
-            self._find_widget,
-            self._scroll_to_widget
+            self.progress_mapper, self._find_widget, self._scroll_to_widget
         )
         self.selection_nav = SelectionNavigationManager(
-            self.project(),
-            self.selection_state,
-            self._selection_callback
+            self.project(), self.selection_state, self._selection_callback
         )
         self._setup_ui()
         self.set_dark_theme(dark_theme)
@@ -85,10 +81,10 @@ class ModernProjectView(ProjectView):
         main_layout = QVBoxLayout(self)
         main_layout.addWidget(main_splitter)
         self.setLayout(main_layout)
-        ico_path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
-                                "gui", "ico", "shinestacker.png")
-        self.console_area.handle_html_message(
-            f"<img width=100 src='{ico_path}'><hr><br>")
+        ico_path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)), "gui", "ico", "shinestacker.png"
+        )
+        self.console_area.handle_html_message(f"<img width=100 src='{ico_path}'><hr><br>")
 
     def _on_user_scroll(self, value):
         self._user_scrolling = True
@@ -115,9 +111,14 @@ class ModernProjectView(ProjectView):
         state = SelectionState(job_index, action_index, subaction_index)
         self._select_widget(state)
 
-    def connect_signals(self, update_gui_actions_enable, show_status_message,
-                        enable_sub_actions, on_run_job_requested,
-                        on_run_retouch_job_requested):
+    def connect_signals(
+        self,
+        update_gui_actions_enable,
+        show_status_message,
+        enable_sub_actions,
+        on_run_job_requested,
+        on_run_retouch_job_requested,
+    ):
         self.update_gui_actions_enable_requested.connect(update_gui_actions_enable)
         self.show_status_message_requested.connect(show_status_message)
         self.enable_sub_actions_requested.connect(enable_sub_actions)
@@ -155,7 +156,7 @@ class ModernProjectView(ProjectView):
             Qt.Key_Left: "left",
             Qt.Key_Right: "right",
             Qt.Key_Home: "home",
-            Qt.Key_End: "end"
+            Qt.Key_End: "end",
         }
         if key in key_map:
             if self.selection_nav.handle_key_navigation(key_map[key]):
@@ -186,6 +187,7 @@ class ModernProjectView(ProjectView):
         if current_action:
             menu = self.create_common_context_menu(current_action)
             menu.exec(event.globalPos())
+
     # pylint: enable=C0103
 
     def _build_progress_mapping(self, job_indices=None):
@@ -258,12 +260,14 @@ class ModernProjectView(ProjectView):
             elif widget_type == "action":
                 job_index, action_index = position
                 widget._slots["clicked"] = partial(
-                    self._on_widget_clicked, widget, job_index, action_index)
+                    self._on_widget_clicked, widget, job_index, action_index
+                )
                 widget._slots["double_clicked"] = self.edit_element_signal.emit
             else:
                 job_index, action_index, subaction_index = position
                 widget._slots["clicked"] = partial(
-                    self._on_widget_clicked, widget, job_index, action_index, subaction_index)
+                    self._on_widget_clicked, widget, job_index, action_index, subaction_index
+                )
                 widget._slots["double_clicked"] = self.edit_element_signal.emit
             widget._slots["enabled_toggled"] = self._on_widget_enabled_toggled
             for signal in signal_types:
@@ -280,7 +284,9 @@ class ModernProjectView(ProjectView):
                 connect_widget_signals(action_widget, "action", (job_index, action_index))
                 for subaction_index, subaction_widget in enumerate(action_widget.child_widgets):
                     connect_widget_signals(
-                        subaction_widget, "subaction", (job_index, action_index, subaction_index))
+                        subaction_widget, "subaction", (job_index, action_index, subaction_index)
+                    )
+
     # pylint: enable=W0212
 
     def select_current(self):
@@ -305,7 +311,8 @@ class ModernProjectView(ProjectView):
             element = self.project_element(job_index, action_index, subaction_index)
             if element is not None:
                 self.enable_sub_actions_requested.emit(
-                    subaction_index >= 0 or element.type_name == constants.ACTION_COMBO)
+                    subaction_index >= 0 or element.type_name == constants.ACTION_COMBO
+                )
             else:
                 self.enable_sub_actions_requested.emit(subaction_index >= 0)
         except Exception:
@@ -337,8 +344,7 @@ class ModernProjectView(ProjectView):
                 return
             if self.selection_state.is_job_selected():
                 return
-            new_widget = self._insert_widget(
-                self.selection_state, element)
+            new_widget = self._insert_widget(self.selection_state, element)
             if new_widget:
                 if self.selected_widget:
                     self._clear_hover_on_widget(self.selected_widget)
@@ -361,8 +367,10 @@ class ModernProjectView(ProjectView):
     def _move_widgets(self, from_state, to_state):
         try:
             if from_state.is_job_selected() and to_state.is_job_selected():
-                if not (0 <= from_state.job_index < len(self.job_widgets) and
-                        0 <= to_state.job_index < len(self.job_widgets)):
+                if not (
+                    0 <= from_state.job_index < len(self.job_widgets)
+                    and 0 <= to_state.job_index < len(self.job_widgets)
+                ):
                     self.refresh_ui()
                     return
                 job_widgets = self.job_widgets
@@ -375,32 +383,42 @@ class ModernProjectView(ProjectView):
                 insert_second = max(a, b)
                 project_layout.insertWidget(insert_first, job_widgets[insert_first])
                 project_layout.insertWidget(insert_second, job_widgets[insert_second])
-            elif from_state.is_action_selected() and to_state.is_action_selected() and \
-                    from_state.job_index == to_state.job_index:
+            elif (
+                from_state.is_action_selected()
+                and to_state.is_action_selected()
+                and from_state.job_index == to_state.job_index
+            ):
                 if not 0 <= from_state.job_index < len(self.job_widgets):
                     self.refresh_ui()
                     return
                 job_widget = self.job_widgets[from_state.job_index]
                 child_widgets = job_widget.child_widgets
-                if not (0 <= from_state.action_index < len(child_widgets) and
-                        0 <= to_state.action_index < len(child_widgets)):
+                if not (
+                    0 <= from_state.action_index < len(child_widgets)
+                    and 0 <= to_state.action_index < len(child_widgets)
+                ):
                     self.refresh_ui()
                     return
                 job_widget.child_container_layout.removeWidget(
-                    child_widgets[from_state.action_index])
-                job_widget.child_container_layout.removeWidget(
-                    child_widgets[to_state.action_index])
+                    child_widgets[from_state.action_index]
+                )
+                job_widget.child_container_layout.removeWidget(child_widgets[to_state.action_index])
                 a, b = from_state.action_index, to_state.action_index
                 child_widgets[a], child_widgets[b] = child_widgets[b], child_widgets[a]
                 insert_first = min(a, b)
                 insert_second = max(a, b)
                 job_widget.child_container_layout.insertWidget(
-                    insert_first, child_widgets[insert_first])
+                    insert_first, child_widgets[insert_first]
+                )
                 job_widget.child_container_layout.insertWidget(
-                    insert_second, child_widgets[insert_second])
-            elif from_state.is_subaction_selected() and to_state.is_subaction_selected() and \
-                    from_state.job_index == to_state.job_index and \
-                    from_state.action_index == to_state.action_index:
+                    insert_second, child_widgets[insert_second]
+                )
+            elif (
+                from_state.is_subaction_selected()
+                and to_state.is_subaction_selected()
+                and from_state.job_index == to_state.job_index
+                and from_state.action_index == to_state.action_index
+            ):
                 if not 0 <= from_state.job_index < len(self.job_widgets):
                     self.refresh_ui()
                     return
@@ -410,22 +428,28 @@ class ModernProjectView(ProjectView):
                     return
                 action_widget = job_widget.child_widgets[from_state.action_index]
                 child_widgets = action_widget.child_widgets
-                if not (0 <= from_state.subaction_index < len(child_widgets) and
-                        0 <= to_state.subaction_index < len(child_widgets)):
+                if not (
+                    0 <= from_state.subaction_index < len(child_widgets)
+                    and 0 <= to_state.subaction_index < len(child_widgets)
+                ):
                     self.refresh_ui()
                     return
                 action_widget.child_container_layout.removeWidget(
-                    child_widgets[from_state.subaction_index])
+                    child_widgets[from_state.subaction_index]
+                )
                 action_widget.child_container_layout.removeWidget(
-                    child_widgets[to_state.subaction_index])
+                    child_widgets[to_state.subaction_index]
+                )
                 a, b = from_state.subaction_index, to_state.subaction_index
                 child_widgets[a], child_widgets[b] = child_widgets[b], child_widgets[a]
                 insert_first = min(a, b)
                 insert_second = max(a, b)
                 action_widget.child_container_layout.insertWidget(
-                    insert_first, child_widgets[insert_first])
+                    insert_first, child_widgets[insert_first]
+                )
                 action_widget.child_container_layout.insertWidget(
-                    insert_second, child_widgets[insert_second])
+                    insert_second, child_widgets[insert_second]
+                )
             else:
                 self.refresh_ui()
         except Exception:
@@ -540,36 +564,47 @@ class ModernProjectView(ProjectView):
 
     def _add_job_widget(self, job):
         job_widget = JobWidget(
-            job, self.dark_theme, self.actions_layout_horizontal,
-            self.subactions_layout_vertical, self._on_job_run_clicked,
-            self._on_job_retouch_clicked)
+            job,
+            self.dark_theme,
+            self.actions_layout_horizontal,
+            self.subactions_layout_vertical,
+            self._on_job_run_clicked,
+            self._on_job_retouch_clicked,
+        )
         job_widget.setFocusPolicy(Qt.NoFocus)
         job_index = len(self.job_widgets)
         job_widget.clicked.connect(
-            lambda checked=False, w=job_widget, idx=job_index:
-                self._on_widget_clicked(w, idx)
+            lambda checked=False, w=job_widget, idx=job_index: self._on_widget_clicked(w, idx)
         )
         job_widget.double_clicked.connect(self.edit_element_signal.emit)
         job_widget.enabled_toggled.connect(self._on_widget_enabled_toggled)
         self.job_widgets.append(job_widget)
         self.project_layout.addWidget(job_widget)
         for action_idx, action_widget in enumerate(job_widget.child_widgets):
+
             def make_action_click_handler(job_index, action_index, widget):
                 def handler():
                     self._on_widget_clicked(widget, job_index, action_index)
+
                 return handler
+
             action_widget.clicked.connect(
-                make_action_click_handler(job_index, action_idx, action_widget))
+                make_action_click_handler(job_index, action_idx, action_widget)
+            )
             action_widget.double_clicked.connect(self.edit_element_signal.emit)
             action_widget.enabled_toggled.connect(self._on_widget_enabled_toggled)
             for subaction_idx, subaction_widget in enumerate(action_widget.child_widgets):
+
                 def make_subaction_click_handler(job_index, action_index, subaction_index, widget):
                     def handler():
                         self._on_widget_clicked(widget, job_index, action_index, subaction_index)
+
                     return handler
+
                 subaction_widget.clicked.connect(
                     make_subaction_click_handler(
-                        job_index, action_idx, subaction_idx, subaction_widget)
+                        job_index, action_idx, subaction_idx, subaction_widget
+                    )
                 )
                 subaction_widget.double_clicked.connect(self.edit_element_signal.emit)
                 subaction_widget.enabled_toggled.connect(self._on_widget_enabled_toggled)
@@ -603,9 +638,9 @@ class ModernProjectView(ProjectView):
                     self._refresh_job_widget_signals()
                     return True
             elif state.is_action_selected():
-                if 0 <= state.job_index < len(self.job_widgets) and \
-                        0 <= state.action_index < \
-                        len(self.job_widgets[state.job_index].child_widgets):
+                if 0 <= state.job_index < len(self.job_widgets) and 0 <= state.action_index < len(
+                    self.job_widgets[state.job_index].child_widgets
+                ):
                     job_widget = self.job_widgets[state.job_index]
                     action_widget = job_widget.child_widgets.pop(state.action_index)
                     job_widget.child_container_layout.removeWidget(action_widget)
@@ -616,9 +651,9 @@ class ModernProjectView(ProjectView):
                     self._refresh_job_widget_signals()
                     return True
             elif state.is_subaction_selected():
-                if 0 <= state.job_index < len(self.job_widgets) and \
-                        0 <= state.action_index < len(
-                            self.job_widgets[state.job_index].child_widgets):
+                if 0 <= state.job_index < len(self.job_widgets) and 0 <= state.action_index < len(
+                    self.job_widgets[state.job_index].child_widgets
+                ):
                     job_widget = self.job_widgets[state.job_index]
                     action_widget = job_widget.child_widgets[state.action_index]
                     if 0 <= state.subaction_index < len(action_widget.child_widgets):
@@ -646,12 +681,17 @@ class ModernProjectView(ProjectView):
             if not 0 <= job_index <= len(self.job_widgets):
                 return None
             inserted_widget = JobWidget(
-                element, self.dark_theme, self.actions_layout_horizontal,
-                self.subactions_layout_vertical, self._on_job_run_clicked,
-                self._on_job_retouch_clicked)
+                element,
+                self.dark_theme,
+                self.actions_layout_horizontal,
+                self.subactions_layout_vertical,
+                self._on_job_run_clicked,
+                self._on_job_retouch_clicked,
+            )
             inserted_widget.setFocusPolicy(Qt.NoFocus)
             inserted_widget.clicked.connect(
-                lambda: self._on_widget_clicked(inserted_widget, job_index))
+                lambda: self._on_widget_clicked(inserted_widget, job_index)
+            )
             inserted_widget.double_clicked.connect(self.edit_element_signal.emit)
             self.job_widgets.insert(job_index, inserted_widget)
             insert_index, container = job_index, self.project_layout
@@ -662,9 +702,11 @@ class ModernProjectView(ProjectView):
             if not 0 <= action_index <= len(self.job_widgets[job_index].child_widgets):
                 return None
             inserted_widget = ActionWidget(
-                element, self.dark_theme, self.subactions_layout_vertical)
+                element, self.dark_theme, self.subactions_layout_vertical
+            )
             inserted_widget.clicked.connect(
-                lambda: self._on_widget_clicked(inserted_widget, job_index, action_index))
+                lambda: self._on_widget_clicked(inserted_widget, job_index, action_index)
+            )
             inserted_widget.double_clicked.connect(self.edit_element_signal.emit)
             job_widget.child_widgets.insert(action_index, inserted_widget)
             insert_index, container = action_index, job_widget.child_container_layout
@@ -678,11 +720,13 @@ class ModernProjectView(ProjectView):
             if not 0 <= subaction_index <= len(action_widget.child_widgets):
                 return None
             inserted_widget = SubActionWidget(
-                element, self.dark_theme,
-                horizontal_images=not self.subactions_layout_vertical)
-            inserted_widget.clicked.connect(lambda: self._on_widget_clicked(
-                inserted_widget, job_index, action_index,
-                subaction_index))
+                element, self.dark_theme, horizontal_images=not self.subactions_layout_vertical
+            )
+            inserted_widget.clicked.connect(
+                lambda: self._on_widget_clicked(
+                    inserted_widget, job_index, action_index, subaction_index
+                )
+            )
             inserted_widget.double_clicked.connect(self.edit_element_signal.emit)
             action_widget.child_widgets.insert(subaction_index, inserted_widget)
             insert_index, container = subaction_index, action_widget.child_container_layout
@@ -733,11 +777,14 @@ class ModernProjectView(ProjectView):
     def _connect_worker_signals(self, worker):
         self.connect_worker_signals(worker, self.progress_handler)
         worker.run_completed_signal.connect(
-            self.handle_run_completed, Qt.ConnectionType.UniqueConnection)
+            self.handle_run_completed, Qt.ConnectionType.UniqueConnection
+        )
         worker.run_stopped_signal.connect(
-            self.handle_run_completed, Qt.ConnectionType.UniqueConnection)
+            self.handle_run_completed, Qt.ConnectionType.UniqueConnection
+        )
         worker.run_failed_signal.connect(
-            self.handle_run_completed, Qt.ConnectionType.UniqueConnection)
+            self.handle_run_completed, Qt.ConnectionType.UniqueConnection
+        )
         worker.plot_manager.save_plot_signal.connect(self.progress_handler.plot_manager.save_plot)
 
     def _clear_widget_metadata(self, widget):
@@ -794,8 +841,9 @@ class ModernProjectView(ProjectView):
                     if action_idx < len(job.sub_actions):
                         action = job.sub_actions[action_idx]
                         action_widget.data_object = action
-                        for subaction_idx, subaction_widget in \
-                                enumerate(action_widget.child_widgets):
+                        for subaction_idx, subaction_widget in enumerate(
+                            action_widget.child_widgets
+                        ):
                             if subaction_idx < len(action.sub_actions):
                                 subaction = action.sub_actions[subaction_idx]
                                 subaction_widget.data_object = subaction
@@ -884,8 +932,9 @@ class ModernProjectView(ProjectView):
                         action = job.sub_actions[action_idx]
                         action_widget.data_object = action
                         action_widget.refresh_from_metadata()
-                        for subaction_idx, subaction_widget \
-                                in enumerate(action_widget.child_widgets):
+                        for subaction_idx, subaction_widget in enumerate(
+                            action_widget.child_widgets
+                        ):
                             if subaction_idx < len(action.sub_actions):
                                 subaction = action.sub_actions[subaction_idx]
                                 subaction_widget.data_object = subaction
@@ -958,8 +1007,9 @@ class ModernProjectView(ProjectView):
                         action = job.sub_actions[action_idx]
                         action_widget.data_object = action
                         action_widget.update()
-                        for subaction_idx, subaction_widget \
-                                in enumerate(action_widget.child_widgets):
+                        for subaction_idx, subaction_widget in enumerate(
+                            action_widget.child_widgets
+                        ):
                             if subaction_idx < len(action.sub_actions):
                                 subaction = action.sub_actions[subaction_idx]
                                 subaction_widget.data_object = subaction

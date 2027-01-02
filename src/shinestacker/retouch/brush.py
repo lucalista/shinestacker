@@ -1,5 +1,5 @@
 # pylint: disable=R0903
-from .. config.app_config import AppConfig
+from ..config.app_config import AppConfig
 
 
 class Brush:

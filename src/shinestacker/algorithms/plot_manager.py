@@ -6,7 +6,7 @@ import traceback
 import threading
 from abc import ABC, abstractmethod
 import matplotlib.pyplot as plt
-from .. config.config import config
+from ..config.config import config
 
 
 class PlotManager(ABC):

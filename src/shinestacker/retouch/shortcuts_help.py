@@ -1,5 +1,12 @@
-from PySide6.QtWidgets import (QFormLayout, QHBoxLayout, QPushButton, QDialog,
-                               QLabel, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QFormLayout,
+    QHBoxLayout,
+    QPushButton,
+    QDialog,
+    QLabel,
+    QVBoxLayout,
+    QWidget,
+)
 from PySide6.QtCore import Qt
 from .icon_container import icon_container
 
@@ -105,10 +112,7 @@ class ShortcutsHelp(QDialog):
         for k, v in mouse_controls.items():
             right_layout.addRow(f"<b>{k}</b>", QLabel(v))
 
-        touchpad_controls = {
-            "Two-finger drag": "Move",
-            "Pinch two fingers": "Zoom in/out"
-        }
+        touchpad_controls = {"Two-finger drag": "Move", "Pinch two fingers": "Zoom in/out"}
         spacer = QLabel("")
         spacer.setFixedHeight(10)
         right_layout.addWidget(spacer)

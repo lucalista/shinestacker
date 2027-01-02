@@ -5,7 +5,11 @@ import pytest
 import numpy as np
 from shinestacker.core.exceptions import InvalidProjectError
 from shinestacker.core.serialization import (
-    to_json_safe, write_json_atomic, normalize_legacy, migrate_data)
+    to_json_safe,
+    write_json_atomic,
+    normalize_legacy,
+    migrate_data,
+)
 from shinestacker.gui.project_model import Project
 
 CURRENT = 2
@@ -13,8 +17,14 @@ EXAMPLES = os.path.join(os.path.dirname(__file__), '..', 'examples', '*.fsp')
 
 
 def test_to_json_safe_numpy_and_containers():
-    data = {'a': np.int32(3), 'b': np.float64(1.5), 'c': np.bool_(True),
-            'd': np.array([1, 2]), 'e': (1, 2), 'f': {7}}
+    data = {
+        'a': np.int32(3),
+        'b': np.float64(1.5),
+        'c': np.bool_(True),
+        'd': np.array([1, 2]),
+        'e': (1, 2),
+        'f': {7},
+    }
     out = json.loads(json.dumps(data, default=to_json_safe))
     assert out == {'a': 3, 'b': 1.5, 'c': True, 'd': [1, 2], 'e': [1, 2], 'f': [7]}
 

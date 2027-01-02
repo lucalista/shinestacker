@@ -1,14 +1,14 @@
 # pylint: disable=R0911
 from copy import deepcopy
-from .. config.constants import constants
-from .. config.app_config import AppConfig
+from ..config.constants import constants
+from ..config.app_config import AppConfig
 
 
 TYPE_NAME_APP_CONFIG_MAP = {
     constants.ACTION_COMBO: 'combined_actions_params',
     constants.ACTION_ALIGNFRAMES: 'align_frames_params',
     constants.ACTION_FOCUSSTACK: 'focus_stack_params',
-    constants.ACTION_FOCUSSTACKBUNCH: 'focus_stack_bunch_params'
+    constants.ACTION_FOCUSSTACKBUNCH: 'focus_stack_bunch_params',
 }
 
 
@@ -20,13 +20,17 @@ class ActionConfig:
             self.params = AppConfig.get(app_config_params_key, {})
         else:
             self.params = {}
-        if (_apply_pyramid_defaults and
-                type_name in (constants.ACTION_FOCUSSTACK, constants.ACTION_FOCUSSTACKBUNCH)):
+        if _apply_pyramid_defaults and type_name in (
+            constants.ACTION_FOCUSSTACK,
+            constants.ACTION_FOCUSSTACKBUNCH,
+        ):
             pyramid_defaults = AppConfig.get('pyramid_params')
             self.params = {
                 **self.params,
-                **{f'pyramid_{key}': pyramid_defaults[key]
-                   for key in ('halo_reduction', 'halo_min_level', 'halo_smoothing')}
+                **{
+                    f'pyramid_{key}': pyramid_defaults[key]
+                    for key in ('halo_reduction', 'halo_min_level', 'halo_smoothing')
+                },
             }
         if params:
             self.params = {**self.params, **params}
@@ -50,8 +54,9 @@ class ActionConfig:
         action.parent = self
 
     def clone(self, name_postfix=''):
-        c = ActionConfig(self.type_name, deepcopy(self.params), self.parent,
-                         _apply_pyramid_defaults=False)
+        c = ActionConfig(
+            self.type_name, deepcopy(self.params), self.parent, _apply_pyramid_defaults=False
+        )
         if len(self.metadata) > 0:
             c.metadata = deepcopy(self.metadata)
         c.sub_actions = [s.clone() for s in self.sub_actions]
@@ -63,7 +68,10 @@ class ActionConfig:
 
     def to_dict(self):
         project_dict = {
-            'type_name': self.type_name, 'params': self.params, 'metadata': self.metadata}
+            'type_name': self.type_name,
+            'params': self.params,
+            'metadata': self.metadata,
+        }
         if len(self.sub_actions) > 0:
             project_dict['sub_actions'] = [a.to_dict() for a in self.sub_actions]
         return project_dict
@@ -117,15 +125,21 @@ def get_action_working_path(action, get_name=False):
 
 
 def get_retouch_path(job):
-    frames_path = [get_action_output_path(action)[0]
-                   for action in job.sub_actions
-                   if action.type_name == constants.ACTION_COMBO]
-    bunches_path = [get_action_output_path(action)[0]
-                    for action in job.sub_actions
-                    if action.type_name == constants.ACTION_FOCUSSTACKBUNCH]
-    stack_path = [get_action_output_path(action)[0]
-                  for action in job.sub_actions
-                  if action.type_name == constants.ACTION_FOCUSSTACK]
+    frames_path = [
+        get_action_output_path(action)[0]
+        for action in job.sub_actions
+        if action.type_name == constants.ACTION_COMBO
+    ]
+    bunches_path = [
+        get_action_output_path(action)[0]
+        for action in job.sub_actions
+        if action.type_name == constants.ACTION_FOCUSSTACKBUNCH
+    ]
+    stack_path = [
+        get_action_output_path(action)[0]
+        for action in job.sub_actions
+        if action.type_name == constants.ACTION_FOCUSSTACK
+    ]
     if len(bunches_path) > 0:
         stack_path += [bunches_path[0]]
     elif len(frames_path) > 0:

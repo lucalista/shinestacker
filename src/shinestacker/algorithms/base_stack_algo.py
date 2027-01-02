@@ -3,10 +3,10 @@ import os
 import logging
 import tempfile
 import numpy as np
-from .. core.exceptions import InvalidOptionError, RunStopException
-from .. config.constants import constants
-from .. config.app_config import AppConfig
-from .. core.colors import color_str
+from ..core.exceptions import InvalidOptionError, RunStopException
+from ..config.constants import constants
+from ..config.app_config import AppConfig
+from ..core.colors import color_str
 from .utils import read_img, get_img_metadata, get_first_image_file, has_alpha
 
 
@@ -31,8 +31,9 @@ class BaseStackAlgo:
             self.float_type = np.float64
         else:
             raise InvalidOptionError(
-                "float_type", float_type,
-                details=f" valid values are {constants.FLOAT_32} and {constants.FLOAT_64}"
+                "float_type",
+                float_type,
+                details=f" valid values are {constants.FLOAT_32} and {constants.FLOAT_64}",
             )
 
     def algo_name(self):
@@ -51,8 +52,7 @@ class BaseStackAlgo:
         return f"{idx + 1}/{len(self.filenames)}"
 
     def image_str(self, idx):
-        return f"frame {self.idx_tot_str(idx)}, " \
-               f"{os.path.basename(self.filenames[idx])}"
+        return f"frame {self.idx_tot_str(idx)}, {os.path.basename(self.filenames[idx])}"
 
     def num_images(self):
         return len(self.filenames)
@@ -63,15 +63,19 @@ class BaseStackAlgo:
         self.shape, self.dtype = get_img_metadata(first_img)
         if has_alpha(first_img) and not self.supports_alpha:
             raise InvalidOptionError(
-                "input", "RGBA image",
+                "input",
+                "RGBA image",
                 details=f" the {self._name} algorithm does not carry an alpha "
-                        "channel through fusion; use PyramidStack() for RGBA "
-                        "input, or drop the alpha channel first")
+                "channel through fusion; use PyramidStack() for RGBA "
+                "input, or drop the alpha channel first",
+            )
         self.alpha_mode = has_alpha(first_img)
-        self.num_pixel_values = constants.NUM_UINT8 \
-            if self.dtype == np.uint8 else constants.NUM_UINT16
-        self.max_pixel_value = constants.MAX_UINT8 \
-            if self.dtype == np.uint8 else constants.MAX_UINT16
+        self.num_pixel_values = (
+            constants.NUM_UINT8 if self.dtype == np.uint8 else constants.NUM_UINT16
+        )
+        self.max_pixel_value = (
+            constants.MAX_UINT8 if self.dtype == np.uint8 else constants.MAX_UINT16
+        )
 
     def total_steps(self, n_frames):
         return self._steps_per_frame * n_frames
@@ -80,16 +84,21 @@ class BaseStackAlgo:
         self.process.sub_message_r(color_str(msg, constants.LOG_COLOR_LEVEL_3), level=level)
 
     def check_running(self, cleanup_callback=None):
-        if self.process.callback(constants.CALLBACK_CHECK_RUNNING,
-                                 self.process.id, self.process.name) is False:
+        if (
+            self.process.callback(
+                constants.CALLBACK_CHECK_RUNNING, self.process.id, self.process.name
+            )
+            is False
+        ):
             if cleanup_callback is not None:
                 cleanup_callback()
             raise RunStopException(self.process.name)
 
     def after_step(self, step):
         if self.do_step_callback:
-            self.process.callback(constants.CALLBACK_AFTER_STEP,
-                                  self.process.id, self.process.name, step)
+            self.process.callback(
+                constants.CALLBACK_AFTER_STEP, self.process.id, self.process.name, step
+            )
 
 
 class TempDirBase:

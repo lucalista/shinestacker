@@ -35,6 +35,7 @@ class ImageGraphicsView(ImageGraphicsViewBase):
     def wheelEvent(self, event):
         self.wheel_event.emit(event)
         event.accept()
+
     # pylint: enable=C0103
 
 
@@ -60,12 +61,15 @@ class DoubleViewBase(ViewStrategy, QWidget, ViewSignals):
         self.current_brush_cursor = None
         self.last_color_update_time_current = 0
         self._updating_scrollbars = False
-# pylint: disable=C0103
+        # pylint: disable=C0103
         self.current_view.resizeEvent = lambda event: self._handle_view_resize(
-            self.current_view, event)
+            self.current_view, event
+        )
         self.master_view.resizeEvent = lambda event: self._handle_view_resize(
-            self.master_view, event)
-# pylint: enable=C0103
+            self.master_view, event
+        )
+
+    # pylint: enable=C0103
 
     def _handle_view_resize(self, view, event):
         if view.in_resize:
@@ -103,17 +107,25 @@ class DoubleViewBase(ViewStrategy, QWidget, ViewSignals):
                 self._updating_scrollbars = False
 
         self.current_view.horizontalScrollBar().valueChanged.connect(
-            lambda value: sync_scrollbars(self.current_view.horizontalScrollBar(),
-                                          self.master_view.horizontalScrollBar()))
+            lambda value: sync_scrollbars(
+                self.current_view.horizontalScrollBar(), self.master_view.horizontalScrollBar()
+            )
+        )
         self.current_view.verticalScrollBar().valueChanged.connect(
-            lambda value: sync_scrollbars(self.current_view.verticalScrollBar(),
-                                          self.master_view.verticalScrollBar()))
+            lambda value: sync_scrollbars(
+                self.current_view.verticalScrollBar(), self.master_view.verticalScrollBar()
+            )
+        )
         self.master_view.horizontalScrollBar().valueChanged.connect(
-            lambda value: sync_scrollbars(self.master_view.horizontalScrollBar(),
-                                          self.current_view.horizontalScrollBar()))
+            lambda value: sync_scrollbars(
+                self.master_view.horizontalScrollBar(), self.current_view.horizontalScrollBar()
+            )
+        )
         self.master_view.verticalScrollBar().valueChanged.connect(
-            lambda value: sync_scrollbars(self.master_view.verticalScrollBar(),
-                                          self.current_view.verticalScrollBar()))
+            lambda value: sync_scrollbars(
+                self.master_view.verticalScrollBar(), self.current_view.verticalScrollBar()
+            )
+        )
         self.current_view.wheel_event.connect(self.handle_wheel_event)
         self.master_view.wheel_event.connect(self.handle_wheel_event)
         # pylint: disable=C0103, W0201
@@ -174,7 +186,7 @@ class DoubleViewBase(ViewStrategy, QWidget, ViewSignals):
     def get_pixmaps(self):
         return {
             self.pixmap_item_master: self.master_view,
-            self.pixmap_item_current: self.current_view
+            self.pixmap_item_current: self.current_view,
         }
 
     def hide_brush_cursor(self):
@@ -185,7 +197,7 @@ class DoubleViewBase(ViewStrategy, QWidget, ViewSignals):
         super().show_brush_cursor()
         self.current_brush_cursor.show()
 
-# pylint: disable=C0103
+    # pylint: disable=C0103
     def focusInEvent(self, event):
         super().focusInEvent(event)
         self.activateWindow()
@@ -261,7 +273,8 @@ class DoubleViewBase(ViewStrategy, QWidget, ViewSignals):
         else:
             self.master_view.mousePressEvent = callbacks
             self.current_view.mousePressEvent = callbacks
-# pylint: enable=C0103
+
+    # pylint: enable=C0103
 
     def get_view_with_mouse(self, event=None):
         if event is None:
@@ -294,7 +307,8 @@ class DoubleViewBase(ViewStrategy, QWidget, ViewSignals):
         if not self.brush:
             return
         self.current_brush_cursor = self.create_alt_circle(
-            self.get_current_scene(), line_style=Qt.SolidLine)
+            self.get_current_scene(), line_style=Qt.SolidLine
+        )
 
     def update_cursor_pen_width(self):
         pen_width = super().update_cursor_pen_width()
@@ -343,11 +357,11 @@ class DoubleViewBase(ViewStrategy, QWidget, ViewSignals):
             size = self.brush.size
             radius = size / 2
             self.current_brush_cursor.setRect(
-                scene_pos.x() - radius, scene_pos.y() - radius, size, size)
+                scene_pos.x() - radius, scene_pos.y() - radius, size, size
+            )
             self.update_current_cursor_color()
             self.current_brush_cursor.show()
-            self.brush_cursor.setRect(
-                scene_pos.x() - radius, scene_pos.y() - radius, size, size)
+            self.brush_cursor.setRect(scene_pos.x() - radius, scene_pos.y() - radius, size, size)
             self.update_master_cursor_color()
             self.brush_cursor.show()
         else:
@@ -357,9 +371,12 @@ class DoubleViewBase(ViewStrategy, QWidget, ViewSignals):
 
     def update_current_cursor_color(self):
         self.update_cursor_color_based_on_background(
-            self.current_brush_cursor, self.current_layer(),
-            self.get_visible_current_image_region, self.get_current_pixmap,
-            self.update_color_time_current)
+            self.current_brush_cursor,
+            self.current_layer(),
+            self.get_visible_current_image_region,
+            self.get_current_pixmap,
+            self.update_color_time_current,
+        )
 
     def update_color_time_current(self):
         current_time = time.time()
@@ -464,7 +481,8 @@ class DoubleViewBase(ViewStrategy, QWidget, ViewSignals):
         size = self.brush.size
         radius = size / 2
         self.current_brush_cursor.setRect(
-            scene_pos.x() - radius, scene_pos.y() - radius, size, size)
+            scene_pos.x() - radius, scene_pos.y() - radius, size, size
+        )
         if self.brush_cursor.isVisible():
             self.update_current_cursor_color()
             self.current_brush_cursor.show()

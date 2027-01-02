@@ -3,8 +3,8 @@ import numpy as np
 from PySide6.QtGui import QPixmap, QPainter, QColor, QPen, QBrush
 from PySide6.QtCore import Qt, QPoint
 from .brush_gradient import create_default_brush_gradient
-from .. config.gui_constants import gui_constants
-from .. config.constants import constants
+from ..config.gui_constants import gui_constants
+from ..config.constants import constants
 from .brush_preview import create_brush_mask
 
 
@@ -20,8 +20,17 @@ class BrushTool:
         self.luminosity_slider = None
         self._brush_mask_cache = {}
 
-    def setup_ui(self, brush, brush_preview_widget, image_viewer, size_slider, hardness_slider,
-                 opacity_slider, flow_slider, luminosity_slider):
+    def setup_ui(
+        self,
+        brush,
+        brush_preview_widget,
+        image_viewer,
+        size_slider,
+        hardness_slider,
+        opacity_slider,
+        flow_slider,
+        luminosity_slider,
+    ):
         self.brush = brush
         self.brush_preview_widget = brush_preview_widget
         self.image_viewer = image_viewer
@@ -44,18 +53,27 @@ class BrushTool:
             gradient = create_default_brush_gradient(center_x, center_y, radius, self.brush)
             painter.setBrush(QBrush(gradient))
             painter.setPen(
-                QPen(QColor(*gui_constants.BRUSH_COLORS['outer']),
-                     gui_constants.BRUSH_PREVIEW_LINE_WIDTH))
+                QPen(
+                    QColor(*gui_constants.BRUSH_COLORS['outer']),
+                    gui_constants.BRUSH_PREVIEW_LINE_WIDTH,
+                )
+            )
         elif self.image_viewer.strategy.cursor_style == 'outline':
             painter.setBrush(Qt.NoBrush)
             painter.setPen(
-                QPen(QColor(*gui_constants.BRUSH_COLORS['outer']),
-                     gui_constants.BRUSH_PREVIEW_LINE_WIDTH))
+                QPen(
+                    QColor(*gui_constants.BRUSH_COLORS['outer']),
+                    gui_constants.BRUSH_PREVIEW_LINE_WIDTH,
+                )
+            )
         else:
             painter.setBrush(QBrush(QColor(*gui_constants.BRUSH_COLORS['cursor_inner'])))
             painter.setPen(
-                QPen(QColor(*gui_constants.BRUSH_COLORS['pen']),
-                     gui_constants.BRUSH_PREVIEW_LINE_WIDTH))
+                QPen(
+                    QColor(*gui_constants.BRUSH_COLORS['pen']),
+                    gui_constants.BRUSH_PREVIEW_LINE_WIDTH,
+                )
+            )
         painter.drawEllipse(QPoint(center_x, center_y), radius, radius)
         if self.image_viewer.strategy.cursor_style == 'preview':
             painter.setPen(QPen(QColor(0, 0, 160)))
@@ -63,8 +81,7 @@ class BrushTool:
         self.brush_preview_widget.setPixmap(pixmap)
         self.image_viewer.strategy.update_brush_cursor()
 
-    def apply_brush_operation(self, master_layer, source_layer, dest_layer, mask_layer,
-                              view_pos):
+    def apply_brush_operation(self, master_layer, source_layer, dest_layer, mask_layer, view_pos):
         if master_layer is None or source_layer is None:
             return False
         if dest_layer is None:
@@ -85,19 +102,24 @@ class BrushTool:
         source_area = source_layer[y_start:y_end, x_start:x_end]
         dest_area = dest_layer[y_start:y_end, x_start:x_end]
         mask_layer_area = mask_layer[y_start:y_end, x_start:x_end]
-        mask_area = mask[y_start - (y_center - radius):y_end - (y_center - radius),
-                         x_start - (x_center - radius):x_end - (x_center - radius)]
+        mask_area = mask[
+            y_start - (y_center - radius) : y_end - (y_center - radius),
+            x_start - (x_center - radius) : x_end - (x_center - radius),
+        ]
         mask_layer_area[:] = np.clip(
-            mask_layer_area + mask_area * self.brush.flow / 100.0, 0.0,
-            1.0)
+            mask_layer_area + mask_area * self.brush.flow / 100.0, 0.0, 1.0
+        )
         self.apply_mask(master_area, source_area, mask_layer_area, dest_area)
         return x_start, y_start, x_end, y_end
 
     def get_brush_mask(self, radius):
         mask_key = (radius, self.brush.hardness)
         if mask_key not in self._brush_mask_cache:
-            full_mask = create_brush_mask(size=radius * 2 + 1, hardness_percent=self.brush.hardness,
-                                          opacity_percent=self.brush.opacity)
+            full_mask = create_brush_mask(
+                size=radius * 2 + 1,
+                hardness_percent=self.brush.hardness,
+                opacity_percent=self.brush.opacity,
+            )
             self._brush_mask_cache[mask_key] = full_mask
         return self._brush_mask_cache[mask_key]
 
@@ -108,11 +130,19 @@ class BrushTool:
         max_px_value = constants.MAX_UINT16 if dtype == np.uint16 else constants.MAX_UINT8
         lumi_scale = 1.0 + float(self.brush.luminosity) / 100.0
         if master_area.ndim == 3:
-            dest_area[:] = np.clip(np.rint(
-                master_area * (1 - effective_mask[..., np.newaxis]) +
-                source_area * effective_mask[..., np.newaxis] * lumi_scale),
-                0, max_px_value).astype(dtype)
+            dest_area[:] = np.clip(
+                np.rint(
+                    master_area * (1 - effective_mask[..., np.newaxis])
+                    + source_area * effective_mask[..., np.newaxis] * lumi_scale
+                ),
+                0,
+                max_px_value,
+            ).astype(dtype)
         else:
-            dest_area[:] = np.clip(np.rint(
-                master_area * (1 - effective_mask) + source_area * effective_mask * lumi_scale),
-                0, max_px_value).astype(dtype)
+            dest_area[:] = np.clip(
+                np.rint(
+                    master_area * (1 - effective_mask) + source_area * effective_mask * lumi_scale
+                ),
+                0,
+                max_px_value,
+            ).astype(dtype)

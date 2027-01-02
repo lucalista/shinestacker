@@ -5,8 +5,8 @@ import numpy as np
 import cv2
 from psdtags import PsdChannelId
 from PySide6.QtCore import QThread, Signal
-from .. algorithms.utils import read_img, extension_tif, extension_jpg, extension_png, extension_raw
-from .. algorithms.multilayer import read_multilayer_tiff
+from ..algorithms.utils import read_img, extension_tif, extension_jpg, extension_png, extension_raw
+from ..algorithms.multilayer import read_multilayer_tiff
 
 
 class FileLoader(QThread):
@@ -24,8 +24,9 @@ class FileLoader(QThread):
                 self.error.emit(f"The file {self.path} does not contain a valid image.")
                 return
             if current_labels:
-                master_indices = [i for i, label in enumerate(current_labels)
-                                  if label.lower() == "master"]
+                master_indices = [
+                    i for i, label in enumerate(current_labels) if label.lower() == "master"
+                ]
             else:
                 master_indices = []
             master_index = -1 if len(master_indices) == 0 else master_indices[0]
@@ -67,18 +68,22 @@ class FileLoader(QThread):
                     for channel in layer.channels:
                         channels[channel.channelid] = channel.data
                     if PsdChannelId.CHANNEL0 in channels:
-                        img = np.stack([
-                            channels[PsdChannelId.CHANNEL0],
-                            channels[PsdChannelId.CHANNEL1],
-                            channels[PsdChannelId.CHANNEL2]
-                        ], axis=-1)
+                        img = np.stack(
+                            [
+                                channels[PsdChannelId.CHANNEL0],
+                                channels[PsdChannelId.CHANNEL1],
+                                channels[PsdChannelId.CHANNEL2],
+                            ],
+                            axis=-1,
+                        )
                         layers.append(img)
                         labels.append(layer.name)
                 if layers:
                     stack = np.array(layers)
                     if labels:
-                        master_indices = [i for i, label in enumerate(labels)
-                                          if label.lower() == "master"]
+                        master_indices = [
+                            i for i, label in enumerate(labels) if label.lower() == "master"
+                        ]
                         if master_indices:
                             master_index = master_indices[0]
                             master_label = labels.pop(master_index)

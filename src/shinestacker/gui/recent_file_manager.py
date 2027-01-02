@@ -1,5 +1,5 @@
 import os
-from .. config.settings import StdPathFile
+from ..config.settings import StdPathFile
 
 
 class RecentFileManager(StdPathFile):
@@ -34,9 +34,15 @@ class RecentFileManager(StdPathFile):
                     path_components = file_path.split(os.sep)
                     for i in range(2, min(5, len(path_components))):
                         display_name = os.sep.join(path_components[-i:])
-                        if sum(1 for f in files
-                                if os.sep.join(os.path.normpath(f).split(os.sep)[-i:]) ==
-                                display_name) == 1:
+                        if (
+                            sum(
+                                1
+                                for f in files
+                                if os.sep.join(os.path.normpath(f).split(os.sep)[-i:])
+                                == display_name
+                            )
+                            == 1
+                        ):
                             result[file_path] = display_name
                             break
                     else:
@@ -52,7 +58,7 @@ class RecentFileManager(StdPathFile):
         if file_path in recent_files:
             recent_files.remove(file_path)
         recent_files.insert(0, file_path)
-        recent_files = recent_files[:self.max_entries]
+        recent_files = recent_files[: self.max_entries]
         self._save_files(recent_files)
 
     def remove_file(self, file_path):

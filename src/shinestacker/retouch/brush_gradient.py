@@ -1,7 +1,7 @@
 # pylint: disable=R0913, R0917, R0914
 from PySide6.QtGui import QRadialGradient
 from PySide6.QtGui import QColor
-from .. config.gui_constants import gui_constants
+from ..config.gui_constants import gui_constants
 
 
 def create_brush_gradient(center_x, center_y, radius, hardness, opacity=100, luminosity=0):
@@ -13,8 +13,9 @@ def create_brush_gradient(center_x, center_y, radius, hardness, opacity=100, lum
         inner, outer = [], []
         if luminosity < 0:
             lumi_scale = 1.0 + float(luminosity) / 100.0
-            for i, (ci, co) in enumerate(zip(gui_constants.BRUSH_COLORS['inner'],
-                                             gui_constants.BRUSH_COLORS['gradient_end'])):
+            for i, (ci, co) in enumerate(
+                zip(gui_constants.BRUSH_COLORS['inner'], gui_constants.BRUSH_COLORS['gradient_end'])
+            ):
                 if i < 3:
                     inner.append(ci * lumi_scale)
                     outer.append(co * lumi_scale)
@@ -23,8 +24,9 @@ def create_brush_gradient(center_x, center_y, radius, hardness, opacity=100, lum
                     outer.append(co)
         else:
             lumi_offset = 255.0 * float(luminosity) / 100.0
-            for i, (ci, co) in enumerate(zip(gui_constants.BRUSH_COLORS['inner'],
-                                             gui_constants.BRUSH_COLORS['gradient_end'])):
+            for i, (ci, co) in enumerate(
+                zip(gui_constants.BRUSH_COLORS['inner'], gui_constants.BRUSH_COLORS['gradient_end'])
+            ):
                 if i < 3:
                     inner.append(min(255, lumi_offset + ci))
                     outer.append(min(255, lumi_offset + co))
@@ -47,6 +49,10 @@ def create_brush_gradient(center_x, center_y, radius, hardness, opacity=100, lum
 
 def create_default_brush_gradient(center_x, center_y, radius, brush):
     return create_brush_gradient(
-        center_x, center_y, radius, hardness=brush.hardness,
-        opacity=brush.opacity, luminosity=brush.luminosity
+        center_x,
+        center_y,
+        radius,
+        hardness=brush.hardness,
+        opacity=brush.opacity,
+        luminosity=brush.luminosity,
     )

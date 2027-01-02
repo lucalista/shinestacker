@@ -3,16 +3,16 @@ import logging
 from PySide6.QtWidgets import QWidget, QTextEdit, QMessageBox, QStatusBar
 from PySide6.QtGui import QTextCursor, QTextOption, QFont
 from PySide6.QtCore import QThread, QObject, Signal, Slot, Qt
-from .. config.constants import constants
+from ..config.constants import constants
 
 
 class SimpleHtmlFormatter(logging.Formatter):
     COLOR_MAP = {
-        'DEBUG': '#5c85d6',    # light blue
-        'INFO': '#50c878',     # green
+        'DEBUG': '#5c85d6',  # light blue
+        'INFO': '#50c878',  # green
         'WARNING': '#ffcc00',  # yellow
-        'ERROR': '#ff3333',    # red
-        'CRITICAL': '#cc0066'  # dark red
+        'ERROR': '#ff3333',  # red
+        'CRITICAL': '#cc0066',  # dark red
     }
     FF = 'A0'
     OO = '60'

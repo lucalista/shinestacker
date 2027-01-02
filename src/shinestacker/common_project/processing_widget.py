@@ -3,10 +3,9 @@ import os
 import math
 from PySide6.QtCore import Qt, Signal, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import (
-    QWidget, QGridLayout, QScrollArea, QLabel, QSizePolicy, QVBoxLayout)
-from .. gui.colors import ColorPalette
-from .. gui.gui_images import open_file
+from PySide6.QtWidgets import QWidget, QGridLayout, QScrollArea, QLabel, QSizePolicy, QVBoxLayout
+from ..gui.colors import ColorPalette
+from ..gui.gui_images import open_file
 
 
 class MultiModuleStatusContainer(QWidget):
@@ -59,8 +58,8 @@ class MultiModuleStatusContainer(QWidget):
         self._resize_timer.start(500)
         try:
             QTimer.singleShot(
-                500,
-                lambda: [self.content_size_changed.emit(), self._scroll_to_bottom()])
+                500, lambda: [self.content_size_changed.emit(), self._scroll_to_bottom()]
+            )
         except RuntimeError:
             pass
 
@@ -182,8 +181,10 @@ class FrameStatusBox(QWidget):
             self.fill_color = QColor(*failed_color)
         elif self.status_id < 100:
             progress = status_id / 10.0
-            rgb = (int(init_color[i] * (1 - progress) + completed_color[i] * progress)
-                   for i in range(3))
+            rgb = (
+                int(init_color[i] * (1 - progress) + completed_color[i] * progress)
+                for i in range(3)
+            )
             self.fill_color = QColor(*rgb)
         elif self.status_id == 100:
             rgb = (int((init_color[i] + preprocess_color[i]) * 0.5) for i in range(3))

@@ -1,24 +1,40 @@
 # pylint: disable=R0903, R0915, R0914, R0917, R0913, R0902, R0904
 import os
 import traceback
-from PySide6.QtWidgets import (QWidget, QPushButton, QVBoxLayout, QHBoxLayout, QSplitter,
-                               QMessageBox, QScrollArea, QSizePolicy, QFrame, QLabel, QComboBox)
+from PySide6.QtWidgets import (
+    QWidget,
+    QPushButton,
+    QVBoxLayout,
+    QHBoxLayout,
+    QSplitter,
+    QMessageBox,
+    QScrollArea,
+    QSizePolicy,
+    QFrame,
+    QLabel,
+    QComboBox,
+)
 from PySide6.QtGui import QColor
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtCore import Slot
-from .. config.gui_constants import gui_constants
-from .. algorithms.utils import extension_supported_output, extension_pdf
-from .. algorithms.plot_manager import DirectPlotManager
-from .. gui.gui_logging import QTextEditLogger
-from .. gui.gui_images import GuiPdfView, GuiImageView, GuiOpenApp
-from .. gui.colors import (
+from ..config.gui_constants import gui_constants
+from ..algorithms.utils import extension_supported_output, extension_pdf
+from ..algorithms.plot_manager import DirectPlotManager
+from ..gui.gui_logging import QTextEditLogger
+from ..gui.gui_images import GuiPdfView, GuiImageView, GuiOpenApp
+from ..gui.colors import (
     ColorPalette,
-    RED_BUTTON_STYLE, BLUE_BUTTON_STYLE, BLUE_COMBO_STYLE,
-    ACTION_RUNNING_COLOR, ACTION_COMPLETED_COLOR,
-    ACTION_STOPPED_COLOR, ACTION_FAILED_COLOR)
-from .. gui.time_progress_bar import TimerProgressBar
-from .. gui.flow_layout import FlowLayout
-from .. common_project.processing_widget import MultiModuleStatusContainer
+    RED_BUTTON_STYLE,
+    BLUE_BUTTON_STYLE,
+    BLUE_COMBO_STYLE,
+    ACTION_RUNNING_COLOR,
+    ACTION_COMPLETED_COLOR,
+    ACTION_STOPPED_COLOR,
+    ACTION_FAILED_COLOR,
+)
+from ..gui.time_progress_bar import TimerProgressBar
+from ..gui.flow_layout import FlowLayout
+from ..common_project.processing_widget import MultiModuleStatusContainer
 
 
 class ColorButton(QPushButton):
@@ -124,8 +140,8 @@ class RunWindow(QTextEditLogger):
             self.retouch_widget.addItems(options)
             self.retouch_widget.setEnabled(False)
             self.retouch_widget.currentIndexChanged.connect(
-                lambda: self.retouch(
-                    self.retouch_paths[self.retouch_widget.currentIndex() - 1]))
+                lambda: self.retouch(self.retouch_paths[self.retouch_widget.currentIndex() - 1])
+            )
             self.status_bar.addPermanentWidget(self.retouch_widget)
 
         self.close_button = QPushButton("Close")
@@ -248,8 +264,11 @@ class RunWindow(QTextEditLogger):
             self.right_area.updateGeometry()
             self.image_area_widget.updateGeometry()
             QTimer.singleShot(
-                0, lambda: self.right_area.verticalScrollBar().setValue(
-                    self.right_area.verticalScrollBar().maximum()))
+                0,
+                lambda: self.right_area.verticalScrollBar().setValue(
+                    self.right_area.verticalScrollBar().maximum()
+                ),
+            )
         except RuntimeError:
             traceback.print_exc()
 
@@ -268,8 +287,11 @@ class RunWindow(QTextEditLogger):
         self.right_area.updateGeometry()
         self.image_area_widget.updateGeometry()
         QTimer.singleShot(
-            0, lambda: self.right_area.verticalScrollBar().setValue(
-                self.right_area.verticalScrollBar().maximum()))
+            0,
+            lambda: self.right_area.verticalScrollBar().setValue(
+                self.right_area.verticalScrollBar().maximum()
+            ),
+        )
 
     @Slot(int)
     def handle_run_completed(self, _run_id):

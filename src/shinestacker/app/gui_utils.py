@@ -33,7 +33,7 @@ def disable_macos_special_menu_items():
         ("NSAutomaticQuoteSubstitutionEnabled", "NO"),
         ("NSAutomaticDashSubstitutionEnabled", "NO"),
         ("WebAutomaticFormCompletionEnabled", "NO"),
-        ("WebAutomaticPasswordAutoFillEnabled", "NO")
+        ("WebAutomaticPasswordAutoFillEnabled", "NO"),
     ]
     for key, value in prefs:
         QProcess.execute("defaults", ["write", "-g", key, "-bool", value])
@@ -50,8 +50,9 @@ def fill_app_menu(app, app_menu, handle_project_config, handle_retouch_config):
     app_menu.addAction(about_action)
     app_menu.addSeparator()
     settings_action = QAction("Settings", app)
-    settings_action.triggered.connect(lambda: show_settings_dialog(
-        app, handle_project_config, handle_retouch_config))
+    settings_action.triggered.connect(
+        lambda: show_settings_dialog(app, handle_project_config, handle_retouch_config)
+    )
     app_menu.addAction(settings_action)
     app_menu.addSeparator()
     if config.DONT_USE_NATIVE_MENU:
@@ -75,8 +76,12 @@ def set_css_style(app):
 
 
 def make_app(application_class):
-    setup_logging(console_level=logging.DEBUG, file_level=logging.DEBUG, disable_console=True,
-                  log_file=StdPathFile('shinestacker.log').get_file_path())
+    setup_logging(
+        console_level=logging.DEBUG,
+        file_level=logging.DEBUG,
+        disable_console=True,
+        log_file=StdPathFile('shinestacker.log').get_file_path(),
+    )
     app = application_class(sys.argv)
     if config.DONT_USE_NATIVE_MENU:
         app.setAttribute(Qt.AA_DontUseNativeMenuBar)

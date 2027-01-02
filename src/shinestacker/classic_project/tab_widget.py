@@ -31,8 +31,12 @@ class TabWidgetWithPlaceholder(QWidget):
         icon_path = os.path.join(self.script_dir, f"img/{icon_dir}/shinestacker_bkg.png")
         if os.path.exists(icon_path):
             pixmap = QPixmap(icon_path)
-            pixmap = pixmap.scaled(250, 250, Qt.AspectRatioMode.KeepAspectRatio,
-                                   Qt.TransformationMode.SmoothTransformation)
+            pixmap = pixmap.scaled(
+                250,
+                250,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
             self.placeholder.setPixmap(pixmap)
         else:
             self.placeholder.setText("Run logs will appear here.")
@@ -83,4 +87,5 @@ class TabWidgetWithPlaceholder(QWidget):
 
     def indexOf(self, widget):
         return self.tab_widget.indexOf(widget)
+
     # pylint: enable=C0103

@@ -30,7 +30,7 @@ class _GuiConstants:
         'pen': (255, 255, 255, 200),
         'preview': (255, 180, 180),
         'cursor_inner': (255, 0, 0, 120),
-        'preview_inner': (255, 255, 255, 150)
+        'preview_inner': (255, 255, 255, 150),
     }
 
     THUMB_WIDTH = 120  # px
@@ -46,14 +46,10 @@ class _GuiConstants:
         'brush_preview': (100, 80),
         'thumbnail_width': 100,
         'master_thumb': (THUMB_WIDTH, THUMB_HEIGHT),
-        'label_height': 20
+        'label_height': 20,
     }
 
-    BRUSH_SIZES = {
-        'min': 5,
-        'mid': 50,
-        'max': 1000
-    }
+    BRUSH_SIZES = {'min': 5, 'mid': 50, 'max': 1000}
     BRUSH_LINE_WIDTH = 2
     BRUSH_PREVIEW_LINE_WIDTH = 1.5
     ZOOM_IN_FACTOR = 1.10

@@ -2,11 +2,13 @@ import cv2
 import sys
 import numpy as np
 import matplotlib
+
 if "pytest" in sys.modules:
     matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from shinestacker.config.constants import constants
 from shinestacker.algorithms.align import align_images
+
 np.random.seed(123456)
 
 
@@ -55,8 +57,8 @@ def compare_transformations(M_true, M_aligned):
     print(f"\nRotation difference: {angle_diff:.4f} degrees")
     print(f"Translation X difference: {tx_diff:.4f} pixels")
     print(f"Translation Y difference: {ty_diff:.4f} pixels")
-    scale_true = np.sqrt(M_true[0, 0]**2 + M_true[1, 0]**2)
-    scale_aligned = np.sqrt(M_aligned[0, 0]**2 + M_aligned[1, 0]**2)
+    scale_true = np.sqrt(M_true[0, 0] ** 2 + M_true[1, 0] ** 2)
+    scale_aligned = np.sqrt(M_aligned[0, 0] ** 2 + M_aligned[1, 0] ** 2)
     scale_diff = scale_true - scale_aligned
     print(f"Scale difference: {scale_diff:.6f}")
     assert abs(angle_diff) < 0.007
@@ -65,19 +67,11 @@ def compare_transformations(M_true, M_aligned):
     assert abs(scale_diff) < 0.0001
 
 
-feature_config = {
-    'detector': constants.DETECTOR_SIFT,
-    'descriptor': constants.DESCRIPTOR_SIFT
-}
+feature_config = {'detector': constants.DETECTOR_SIFT, 'descriptor': constants.DESCRIPTOR_SIFT}
 
-matching_config = {
-    'match_method': constants.MATCHING_KNN
-}
+matching_config = {'match_method': constants.MATCHING_KNN}
 
-alignment_config = {
-    'transform': constants.ALIGN_RIGID,
-    'subsample': 1
-}
+alignment_config = {'transform': constants.ALIGN_RIGID, 'subsample': 1}
 
 callbacks = {
     'message': lambda: print('estimate transform using feature matching'),
@@ -109,13 +103,14 @@ def compare_alignment(feature_config, matching_config, alignment_config, color_t
     transformed_bgr = ensure_3channel(transformed)
     try:
         n_matches, M_recovered, aligned = align_images(
-            transformed_bgr, original_bgr,
+            transformed_bgr,
+            original_bgr,
             feature_config=feature_config,
             matching_config=matching_config,
             alignment_config=alignment_config,
             callbacks=callbacks,
             affine_thresholds=AFFINE_THRESHOLDS,
-            homography_thresholds=HOMOGRAPHY_THRESHOLDS
+            homography_thresholds=HOMOGRAPHY_THRESHOLDS,
         )
     except Exception as e:
         print(f"Alignment failed: {e}")

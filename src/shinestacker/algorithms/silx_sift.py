@@ -5,6 +5,7 @@ It returns the same objects as cv2.SIFT.detectAndCompute (cv2.KeyPoint list and
 float32 descriptors), so matching and transform estimation are unchanged.
 Needs an OpenCL driver (GPU, or a CPU runtime); without one OpenCV SIFT is used.
 """
+
 import atexit
 import importlib
 import importlib.util
@@ -75,6 +76,7 @@ class SiftPlans:
             plan = self._plans.get(shape)
             if plan is None:
                 from silx.opencl.sift import SiftPlan
+
                 plan = SiftPlan(shape=shape, dtype=np.uint8, devicetype=_devicetype())
                 if not _atexit_registered:
                     # registered after pyopencl's own handler, so that it runs before it
@@ -101,7 +103,10 @@ class SiftPlans:
         if len(kp_array) == 0:
             return [], None
         # silx scale is sigma, cv2 size a diameter; silx angle is in radians
-        keypoints = [cv2.KeyPoint(float(k.x), float(k.y), float(2 * k.scale),
-                                  float(np.degrees(k.angle)) % 360.0)
-                     for k in kp_array]
+        keypoints = [
+            cv2.KeyPoint(
+                float(k.x), float(k.y), float(2 * k.scale), float(np.degrees(k.angle)) % 360.0
+            )
+            for k in kp_array
+        ]
         return keypoints, np.ascontiguousarray(kp_array.desc, dtype=np.float32)

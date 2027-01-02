@@ -41,11 +41,7 @@ class ImageViewStatus(QObject):
         self.scene_rect = QRectF()
 
     def get_state(self):
-        return {
-            'zoom': self.zoom_factor,
-            'h_scroll': self.h_scroll,
-            'v_scroll': self.v_scroll
-        }
+        return {'zoom': self.zoom_factor, 'h_scroll': self.h_scroll, 'v_scroll': self.v_scroll}
 
     def set_zoom_factor(self, zoom_factor):
         self.zoom_factor = zoom_factor

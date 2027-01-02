@@ -8,8 +8,7 @@ from PIL import Image, UnidentifiedImageError
 from PIL.TiffImagePlugin import IFDRational
 from PIL.ExifTags import TAGS
 import tifffile
-from .utils import (
-    read_img, write_img, extension_jpg, extension_tif, extension_png, extension_raw)
+from .utils import read_img, write_img, extension_jpg, extension_tif, extension_png, extension_raw
 from .exif_tiff import (
     get_exif_from_tiff,
     exif_extra_tags_for_tif,
@@ -38,26 +37,29 @@ def get_exif(exif_filename, enhanced_png_parsing=True):
     except UnidentifiedImageError as e:
         if not is_raw:
             traceback.print_stack()
-            raise RuntimeError(
-                f"PIL.Image.open UnidentifiedImageError exception: {str(e)}"
-            ) from e
+            raise RuntimeError(f"PIL.Image.open UnidentifiedImageError exception: {str(e)}") from e
         image = None
 
-    if extension_tif(exif_filename) or is_raw:
-        return get_exif_from_tiff(image, exif_filename)
-    if extension_jpg(exif_filename):
-        return get_exif_from_jpg(image, exif_filename)
-    if extension_png(exif_filename):
-        if enhanced_png_parsing:
-            return get_enhanced_exif_from_png(image)
-        exif_data = get_exif_from_png(image)
-        return exif_data if exif_data else image.getexif()
-    return image.getexif()
+    try:
+        if extension_tif(exif_filename) or is_raw:
+            exif_data = get_exif_from_tiff(image, exif_filename)
+            # Pillow can lazily read TIFF tag values from the image file.
+            dict(exif_data)
+            return exif_data
+        if extension_jpg(exif_filename):
+            return get_exif_from_jpg(image, exif_filename)
+        if extension_png(exif_filename):
+            if enhanced_png_parsing:
+                return get_enhanced_exif_from_png(image)
+            exif_data = get_exif_from_png(image)
+            return exif_data if exif_data else image.getexif()
+        return image.getexif()
+    finally:
+        if image is not None:
+            image.close()
 
 
-def write_image_with_exif_data(
-    exif, image, out_filename, verbose=False, color_order="auto"
-):
+def write_image_with_exif_data(exif, image, out_filename, verbose=False, color_order="auto"):
     if exif is None:
         write_img(out_filename, image)
         return None
@@ -68,9 +70,7 @@ def write_image_with_exif_data(
     elif extension_tif(out_filename):
         write_image_with_exif_data_tif(exif, image, out_filename)
     elif extension_png(out_filename):
-        write_image_with_exif_data_png(
-            exif, image, out_filename, color_order=color_order
-        )
+        write_image_with_exif_data_png(exif, image, out_filename, color_order=color_order)
     return exif
 
 

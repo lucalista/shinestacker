@@ -3,20 +3,21 @@ import logging
 import sys
 from pathlib import Path
 import datetime
-from .. config.config import config
-from .. config.constants import constants
+from ..config.config import config
+from ..config.constants import constants
 from .core_utils import get_app_base_path
+
 if not config.DISABLE_TQDM:
     from tqdm import tqdm
 
 
 class ConsoleFormatter(logging.Formatter):
     COLORS = {
-        'DEBUG': '\033[36m',      # CYAN
-        'INFO': '\033[32m',       # GREEN
-        'WARNING': '\033[33m',    # YELLOW
-        'ERROR': '\033[31m',      # RED
-        'CRITICAL': '\033[31;1m'  # BOLD RED
+        'DEBUG': '\033[36m',  # CYAN
+        'INFO': '\033[32m',  # GREEN
+        'WARNING': '\033[33m',  # YELLOW
+        'ERROR': '\033[31m',  # RED
+        'CRITICAL': '\033[31;1m',  # BOLD RED
     }
     RESET = '\033[0m'
 
@@ -29,8 +30,7 @@ class FileFormatter(logging.Formatter):
     def format(self, record):
         fmt = "[%(levelname).3s %(asctime)s] %(message)s"
         return constants.ANSI_ESCAPE.sub(
-            '',
-            logging.Formatter(fmt).format(record).replace("\r", "").rstrip()
+            '', logging.Formatter(fmt).format(record).replace("\r", "").rstrip()
         )
 
 
@@ -42,8 +42,9 @@ class TqdmLoggingHandler(logging.StreamHandler):
             logging.StreamHandler.emit(self, record)
 
 
-def setup_logging(console_level=logging.INFO, file_level=logging.DEBUG, log_file='',
-                  disable_console=False):
+def setup_logging(
+    console_level=logging.INFO, file_level=logging.DEBUG, log_file='', disable_console=False
+):
     if hasattr(setup_logging, 'called'):
         return
     setup_logging.called = True

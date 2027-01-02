@@ -3,9 +3,9 @@ import math
 import numpy as np
 import cv2
 import matplotlib.pyplot as plt
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. core.exceptions import InvalidOptionError
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..core.exceptions import InvalidOptionError
 from .utils import img_8bit
 
 
@@ -71,8 +71,11 @@ def check_affine_matrix(m, img_shape, affine_thresholds):
         reasons.append(f"y-translation too large (|{ty:.1f}| > {max_ty:.1f})")
     if reasons:
         return False, "; ".join(reasons), None
-    return True, "Transformation within acceptable limits", \
-        (scale_x, scale_y, tx, ty, rotation, shear)
+    return (
+        True,
+        "Transformation within acceptable limits",
+        (scale_x, scale_y, tx, ty, rotation, shear),
+    )
 
 
 def check_homography_distortion(m, img_shape, homography_thresholds):
@@ -85,8 +88,10 @@ def check_homography_distortion(m, img_shape, homography_thresholds):
     area_orig = w * h
     area_new = cv2.contourArea(transformed)
     area_ratio = area_new / area_orig
-    if area_ratio > homography_thresholds['max_scale_change'] or \
-       area_ratio < 1.0 / homography_thresholds['max_scale_change']:
+    if (
+        area_ratio > homography_thresholds['max_scale_change']
+        or area_ratio < 1.0 / homography_thresholds['max_scale_change']
+    ):
         reasons.append(f"area change too large ({area_ratio:.2f})")
     rect = cv2.minAreaRect(transformed.astype(np.float32))
     (w_rect, h_rect) = rect[1]
@@ -97,27 +102,29 @@ def check_homography_distortion(m, img_shape, homography_thresholds):
     for i in range(4):
         vec1 = transformed[(i + 1) % 4] - transformed[i]
         vec2 = transformed[(i - 1) % 4] - transformed[i]
-        angle = np.degrees(np.arccos(np.dot(vec1, vec2) /
-                           (np.linalg.norm(vec1) * np.linalg.norm(vec2))))
+        angle = np.degrees(
+            np.arccos(np.dot(vec1, vec2) / (np.linalg.norm(vec1) * np.linalg.norm(vec2)))
+        )
         angles.append(angle)
     max_angle_dev = max(abs(angle - 90) for angle in angles)
     if max_angle_dev > homography_thresholds['max_skew']:
         reasons.append(f"angle distortion too large ({max_angle_dev:.1f}°)")
     if reasons:
         return False, "; ".join(reasons), None
-    return True, "Transformation within acceptable limits", \
-        (area_ratio, aspect_ratio, max_angle_dev)
+    return (
+        True,
+        "Transformation within acceptable limits",
+        (area_ratio, aspect_ratio, max_angle_dev),
+    )
 
 
 def check_transform(m, img_shape, transform_type, affine_thresholds, homography_thresholds):
     if img_shape is None:
         return False, 'null image shape', None
     if transform_type == constants.ALIGN_RIGID:
-        return check_affine_matrix(
-            m, img_shape, affine_thresholds)
+        return check_affine_matrix(m, img_shape, affine_thresholds)
     if transform_type == constants.ALIGN_HOMOGRAPHY:
-        return check_homography_distortion(
-            m, img_shape, homography_thresholds)
+        return check_homography_distortion(m, img_shape, homography_thresholds)
     return False, f'invalid transfrom option {transform_type}', None
 
 
@@ -131,8 +138,8 @@ def similarity_lsq(src, dst, w):
     mean_src = (w[:, None] * src).sum(axis=0) / w_sum
     mean_dst = (w[:, None] * dst).sum(axis=0) / w_sum
     sc, dc = src - mean_src, dst - mean_dst
-    den = (w * (sc ** 2).sum(axis=1)).sum()
-    if not den > 1e-9 * w_sum:     # weighted mean square spread below ~3e-5 px
+    den = (w * (sc**2).sum(axis=1)).sum()
+    if not den > 1e-9 * w_sum:  # weighted mean square spread below ~3e-5 px
         return None
     a = (w * (sc[:, 0] * dc[:, 0] + sc[:, 1] * dc[:, 1])).sum() / den
     b = (w * (sc[:, 0] * dc[:, 1] - sc[:, 1] * dc[:, 0])).sum() / den
@@ -143,7 +150,7 @@ def similarity_lsq(src, dst, w):
 
 def _refit_support(src, dst, m, threshold):
     u = np.linalg.norm(src @ m[:, :2].T + m[:, 2] - dst, axis=1) / threshold
-    return np.where(u < 1, (1 - u ** 2) ** 2, 0.0)
+    return np.where(u < 1, (1 - u**2) ** 2, 0.0)
 
 
 def _max_move(m_a, m_b, pts):
@@ -176,71 +183,101 @@ def refit_irls(src_pts, dst_pts, m, threshold, max_iters=10, max_move=None):
     return m_fit
 
 
-def find_transform(src_pts, dst_pts, subsample,
-                   transform=DEFAULTS['align_frames_params']['transform'],
-                   method=DEFAULTS['align_frames_params']['align_method'],
-                   rans_threshold=DEFAULTS['align_frames_params']['rans_threshold'],
-                   max_iters=DEFAULTS['align_frames_params']['max_iters'],
-                   align_confidence=DEFAULTS['align_frames_params']['align_confidence'],
-                   refine_iters=DEFAULTS['align_frames_params']['refine_iters'],
-                   compute_rans_quality=DEFAULTS[
-                       'align_frames_params']['compute_rans_quality'],
-                   rans_inlier_fraction_threshold=DEFAULTS[
-                       'align_frames_params']['rans_inlier_fraction_threshold'],
-                   rans_avg_error_threshold=DEFAULTS[
-                       'align_frames_params']['rans_avg_error_threshold'],
-                   rans_max_error_threshold=DEFAULTS[
-                       'align_frames_params']['rans_max_error_threshold'],
-                   refit=DEFAULTS['align_frames_params']['refit'],
-                   refit_threshold=DEFAULTS['align_frames_params']['refit_threshold'],
-                   refit_validate=None):
+def find_transform(
+    src_pts,
+    dst_pts,
+    subsample,
+    transform=DEFAULTS['align_frames_params']['transform'],
+    method=DEFAULTS['align_frames_params']['align_method'],
+    rans_threshold=DEFAULTS['align_frames_params']['rans_threshold'],
+    max_iters=DEFAULTS['align_frames_params']['max_iters'],
+    align_confidence=DEFAULTS['align_frames_params']['align_confidence'],
+    refine_iters=DEFAULTS['align_frames_params']['refine_iters'],
+    compute_rans_quality=DEFAULTS['align_frames_params']['compute_rans_quality'],
+    rans_inlier_fraction_threshold=DEFAULTS['align_frames_params'][
+        'rans_inlier_fraction_threshold'
+    ],
+    rans_avg_error_threshold=DEFAULTS['align_frames_params']['rans_avg_error_threshold'],
+    rans_max_error_threshold=DEFAULTS['align_frames_params']['rans_max_error_threshold'],
+    refit=DEFAULTS['align_frames_params']['refit'],
+    refit_threshold=DEFAULTS['align_frames_params']['refit_threshold'],
+    refit_validate=None,
+):
     if method == 'RANSAC':
         cv2_method = cv2.RANSAC
     elif method == 'LMEDS':
         cv2_method = cv2.LMEDS
     else:
         raise InvalidOptionError(
-            'align_method', method,
-            f". Valid options are: {constants.ALIGN_RANSAC}, {constants.ALIGN_LMEDS}"
+            'align_method',
+            method,
+            f". Valid options are: {constants.ALIGN_RANSAC}, {constants.ALIGN_LMEDS}",
         )
     if refit not in constants.VALID_REFIT_METHODS:
         raise InvalidOptionError(
-            'refit', refit,
-            f". Valid options are: {constants.REFIT_NONE}, {constants.REFIT_IRLS}")
-    if transform == constants.ALIGN_RIGID and refit == constants.REFIT_IRLS and \
-            not (np.isfinite(refit_threshold) and refit_threshold > 0):
+            'refit', refit, f". Valid options are: {constants.REFIT_NONE}, {constants.REFIT_IRLS}"
+        )
+    if (
+        transform == constants.ALIGN_RIGID
+        and refit == constants.REFIT_IRLS
+        and not (np.isfinite(refit_threshold) and refit_threshold > 0)
+    ):
         raise InvalidOptionError('refit_threshold', refit_threshold, ". Must be positive")
     if transform == constants.ALIGN_HOMOGRAPHY:
-        m, mask = cv2.findHomography(src_pts, dst_pts, method=cv2_method,
-                                     ransacReprojThreshold=rans_threshold,
-                                     maxIters=max_iters)
+        m, mask = cv2.findHomography(
+            src_pts,
+            dst_pts,
+            method=cv2_method,
+            ransacReprojThreshold=rans_threshold,
+            maxIters=max_iters,
+        )
     elif transform == constants.ALIGN_RIGID:
-        m, mask = cv2.estimateAffinePartial2D(src_pts, dst_pts, method=cv2_method,
-                                              ransacReprojThreshold=rans_threshold,
-                                              confidence=align_confidence / 100.0,
-                                              refineIters=refine_iters)
+        m, mask = cv2.estimateAffinePartial2D(
+            src_pts,
+            dst_pts,
+            method=cv2_method,
+            ransacReprojThreshold=rans_threshold,
+            confidence=align_confidence / 100.0,
+            refineIters=refine_iters,
+        )
         if refit == constants.REFIT_IRLS and m is not None:
             m_refit = refit_irls(src_pts, dst_pts, m, refit_threshold, max_move=rans_threshold)
             if m_refit is not m and (refit_validate is None or refit_validate(m_refit)):
                 m = m_refit
     else:
         raise InvalidOptionError(
-            'transform', method,
-            f". Valid options are: {constants.ALIGN_HOMOGRAPHY}, {constants.ALIGN_RIGID}"
+            'transform',
+            method,
+            f". Valid options are: {constants.ALIGN_HOMOGRAPHY}, {constants.ALIGN_RIGID}",
         )
     if compute_rans_quality:
         quality = compute_ransac_quality(
-            src_pts, dst_pts, m, mask, transform, subsample,
-            rans_inlier_fraction_threshold, rans_avg_error_threshold, rans_max_error_threshold)
+            src_pts,
+            dst_pts,
+            m,
+            mask,
+            transform,
+            subsample,
+            rans_inlier_fraction_threshold,
+            rans_avg_error_threshold,
+            rans_max_error_threshold,
+        )
     else:
         quality = None
     return m, mask, quality
 
 
-def compute_ransac_quality(src_pts, dst_pts, m, mask, transform_type, subsample,
-                           rans_inlier_fraction_threshold,
-                           rans_avg_error_threshold,
-                           rans_max_error_threshold):
+def compute_ransac_quality(
+    src_pts,
+    dst_pts,
+    m,
+    mask,
+    transform_type,
+    subsample,
+    rans_inlier_fraction_threshold,
+    rans_avg_error_threshold,
+    rans_max_error_threshold,
+):
     if m is None or mask is None:
         return None
     src_pts = np.array(src_pts, dtype=np.float32).reshape(-1, 2)
@@ -270,8 +307,11 @@ def compute_ransac_quality(src_pts, dst_pts, m, mask, transform_type, subsample,
     avg_error = float(np.mean(errors) / math.sqrt(n_inliers) * subsample)
     max_error = float(np.max(errors) * subsample)
     inlier_fraction = n_inliers / n_total
-    if inlier_fraction > rans_inlier_fraction_threshold and avg_error < rans_avg_error_threshold \
-            and max_error < rans_max_error_threshold:
+    if (
+        inlier_fraction > rans_inlier_fraction_threshold
+        and avg_error < rans_avg_error_threshold
+        and max_error < rans_max_error_threshold
+    ):
         status = 'GOOD'
     elif n_inliers > 0:
         status = 'POOR'
@@ -283,7 +323,7 @@ def compute_ransac_quality(src_pts, dst_pts, m, mask, transform_type, subsample,
         'max_error_px': max_error,
         'status': status,
         'n_inliers': n_inliers,
-        'subsample': subsample
+        'subsample': subsample,
     }
 
 
@@ -326,7 +366,7 @@ def find_transform_phase_correlation(img_ref, img_0):
     center = (w // 2, h // 2)
     radius = min(center[0], center[1])
     y, x = np.ogrid[:h, :w]
-    dist_from_center = np.sqrt((x - center[0])**2 + (y - center[1])**2)
+    dist_from_center = np.sqrt((x - center[0]) ** 2 + (y - center[1]) ** 2)
     log_r_bins = np.logspace(0, np.log10(radius), 50, endpoint=False)
     ref_profile = []
     mov_profile = []
@@ -353,7 +393,7 @@ def find_transform_phase_correlation(img_ref, img_0):
         start_x = (w - new_w) // 2
         start_y = (h - new_h) // 2
         mov_centered = np.zeros_like(img_0)
-        mov_centered[start_y:start_y + new_h, start_x:start_x + new_w] = mov_scaled
+        mov_centered[start_y : start_y + new_h, start_x : start_x + new_w] = mov_scaled
     else:
         mov_centered = img_0
         scale = 1.0
@@ -370,16 +410,24 @@ def find_transform_phase_correlation(img_ref, img_0):
     return m
 
 
-def plot_matches(msk, img_ref_sub, img_0_sub, kp_ref, kp_0, good_matches,
-                 plot_path, plot_manager=None):
+def plot_matches(
+    msk, img_ref_sub, img_0_sub, kp_ref, kp_0, good_matches, plot_path, plot_manager=None
+):
     matches_mask = msk.ravel().tolist()
     if len(good_matches) == 0:
         return
     match_result = cv2.drawMatches(
-        img_8bit(img_0_sub), kp_0, img_8bit(img_ref_sub),
-        kp_ref, good_matches, None, matchColor=(0, 255, 0),
-        singlePointColor=None, matchesMask=matches_mask,
-        flags=2)
+        img_8bit(img_0_sub),
+        kp_0,
+        img_8bit(img_ref_sub),
+        kp_ref,
+        good_matches,
+        None,
+        matchColor=(0, 255, 0),
+        singlePointColor=None,
+        matchesMask=matches_mask,
+        flags=2,
+    )
     if match_result is None:
         return
     img_match = cv2.cvtColor(match_result, cv2.COLOR_BGR2RGB)
@@ -396,9 +444,16 @@ def warp_perspective_channelwise(img, m, size, flags, border_mode, border_value)
     channels = []
     for c in range(img.shape[2]):
         value = border_value[c] if np.ndim(border_value) else border_value
-        channels.append(cv2.warpPerspective(
-            np.ascontiguousarray(img[..., c]), m, size, flags=flags,
-            borderMode=border_mode, borderValue=value))
+        channels.append(
+            cv2.warpPerspective(
+                np.ascontiguousarray(img[..., c]),
+                m,
+                size,
+                flags=flags,
+                borderMode=border_mode,
+                borderValue=value,
+            )
+        )
     return cv2.merge(channels)
 
 
@@ -407,11 +462,11 @@ def warp_perspective(img, m, size, flags, border_mode, border_value):
     OpenCV 4.14 fails on them (an access violation, reported as an unknown C++ exception).
     They are warped channel by channel, which gives the same values to within a rounding
     step."""
-    if img.ndim == 3 and img.shape[2] == 4 and img.dtype == np.uint16 \
-            and flags == cv2.INTER_LINEAR:
+    if img.ndim == 3 and img.shape[2] == 4 and img.dtype == np.uint16 and flags == cv2.INTER_LINEAR:
         return warp_perspective_channelwise(img, m, size, flags, border_mode, border_value)
-    return cv2.warpPerspective(img, m, size, flags=flags, borderMode=border_mode,
-                               borderValue=border_value)
+    return cv2.warpPerspective(
+        img, m, size, flags=flags, borderMode=border_mode, borderValue=border_value
+    )
 
 
 class TransformationExtractor:
@@ -420,8 +475,17 @@ class TransformationExtractor:
         self.affine_thresholds = affine_thresholds
         self.homography_thresholds = homography_thresholds
 
-    def extract_transformation(self, match_result, img_ref_sub, img_0_sub, subsample,
-                               original_shape, callbacks=None, plot_path=None, plot_manager=None):
+    def extract_transformation(
+        self,
+        match_result,
+        img_ref_sub,
+        img_0_sub,
+        subsample,
+        original_shape,
+        callbacks=None,
+        plot_path=None,
+        plot_manager=None,
+    ):
         transform_type = self.alignment_config['transform']
         min_matches = 4 if transform_type == constants.ALIGN_HOMOGRAPHY else 3
         min_good_matches = self.alignment_config['min_good_matches']
@@ -434,32 +498,65 @@ class TransformationExtractor:
 
         def refit_validate(m_refit):
             if subsample > 1:
-                m_refit = rescale_transform(m_refit, original_shape[1], original_shape[0],
-                                            img_0_sub.shape[1], img_0_sub.shape[0],
-                                            subsample, transform_type)
-            return m_refit is not None and check_transform(
-                m_refit, original_shape, transform_type,
-                self.affine_thresholds, self.homography_thresholds)[0]
+                m_refit = rescale_transform(
+                    m_refit,
+                    original_shape[1],
+                    original_shape[0],
+                    img_0_sub.shape[1],
+                    img_0_sub.shape[0],
+                    subsample,
+                    transform_type,
+                )
+            return (
+                m_refit is not None
+                and check_transform(
+                    m_refit,
+                    original_shape,
+                    transform_type,
+                    self.affine_thresholds,
+                    self.homography_thresholds,
+                )[0]
+            )
 
         if match_result.has_sufficient_matches(min_good_matches):
             src_pts = match_result.get_src_points()
             dst_pts = match_result.get_dst_points()
             m, msk, quality = find_transform(
-                src_pts, dst_pts, subsample, transform_type, self.alignment_config['align_method'],
-                *(self.alignment_config[k]
-                  for k in ['rans_threshold', 'max_iters',
-                            'align_confidence', 'refine_iters',
-                            'compute_rans_quality',
-                            'rans_inlier_fraction_threshold',
-                            'rans_avg_error_threshold',
-                            'rans_max_error_threshold']),
+                src_pts,
+                dst_pts,
+                subsample,
+                transform_type,
+                self.alignment_config['align_method'],
+                *(
+                    self.alignment_config[k]
+                    for k in [
+                        'rans_threshold',
+                        'max_iters',
+                        'align_confidence',
+                        'refine_iters',
+                        'compute_rans_quality',
+                        'rans_inlier_fraction_threshold',
+                        'rans_avg_error_threshold',
+                        'rans_max_error_threshold',
+                    ]
+                ),
                 refit=self.alignment_config.get('refit', constants.REFIT_NONE),
                 refit_threshold=self.alignment_config.get(
-                    'refit_threshold', DEFAULTS['align_frames_params']['refit_threshold']),
-                refit_validate=refit_validate)
+                    'refit_threshold', DEFAULTS['align_frames_params']['refit_threshold']
+                ),
+                refit_validate=refit_validate,
+            )
             if m is not None and plot_path is not None and plot_manager is not None:
-                plot_matches(msk, img_ref_sub, img_0_sub, match_result.kp_ref, match_result.kp_0,
-                             match_result.good_matches, plot_path, plot_manager)
+                plot_matches(
+                    msk,
+                    img_ref_sub,
+                    img_0_sub,
+                    match_result.kp_ref,
+                    match_result.kp_0,
+                    match_result.good_matches,
+                    plot_path,
+                    plot_manager,
+                )
                 if callbacks and 'save_plot' in callbacks:
                     callbacks['save_plot'](plot_path, tag="matches")
         if m is None or not match_result.has_sufficient_matches(min_matches):
@@ -467,7 +564,8 @@ class TransformationExtractor:
                 if callbacks and 'warning' in callbacks:
                     callbacks['warning'](
                         f"only {n_good_matches} < {min_good_matches} matches found"
-                        ", using phase correlation as fallback")
+                        ", using phase correlation as fallback"
+                    )
                 n_good_matches = 0
                 m = find_transform_phase_correlation(img_ref_sub, img_0_sub)
                 phase_corr_called = True
@@ -480,7 +578,8 @@ class TransformationExtractor:
                     s_str = 'es' if n_good_matches > 1 else ''
                     callbacks['warning'](
                         f"only {n_good_matches} < {min_good_matches} "
-                        f"match{s_str} found, alignment falied")
+                        f"match{s_str} found, alignment falied"
+                    )
                 return None, phase_corr_called, msk, None
             else:
                 if callbacks and 'warning' in callbacks:
@@ -495,8 +594,8 @@ class TransformationExtractor:
                     callbacks['warning']("can't rescale transformation matrix, alignment failed")
                 return None, phase_corr_called, msk, None
         is_valid, reason, result = check_transform(
-            m, original_shape, transform_type,
-            self.affine_thresholds, self.homography_thresholds)
+            m, original_shape, transform_type, self.affine_thresholds, self.homography_thresholds
+        )
         if callbacks and 'save_transform_result' in callbacks:
             callbacks['save_transform_result'](result)
         if not is_valid:
@@ -514,7 +613,7 @@ class TransformationExtractor:
             cv2_border_mode = {
                 constants.BORDER_CONSTANT: cv2.BORDER_CONSTANT,
                 constants.BORDER_REPLICATE: cv2.BORDER_REPLICATE,
-                constants.BORDER_REPLICATE_BLUR: cv2.BORDER_REPLICATE
+                constants.BORDER_REPLICATE_BLUR: cv2.BORDER_REPLICATE,
             }[self.alignment_config['border_mode']]
         except KeyError as e:
             raise InvalidOptionError("border_mode", self.alignment_config['border_mode']) from e
@@ -523,7 +622,7 @@ class TransformationExtractor:
             cv2_interpolation = {
                 constants.INTER_LINEAR: cv2.INTER_LINEAR,
                 constants.INTER_CUBIC: cv2.INTER_CUBIC,
-                constants.INTER_LANCZOS4: cv2.INTER_LANCZOS4
+                constants.INTER_LANCZOS4: cv2.INTER_LANCZOS4,
             }[interpolation]
         except KeyError as e:
             raise InvalidOptionError("interpolation", interpolation) from e
@@ -544,31 +643,46 @@ class TransformationExtractor:
         mask = None
         if transform_type == constants.ALIGN_HOMOGRAPHY:
             img_warp = warp_perspective(
-                img_0, m, (w_ref, h_ref), cv2_interpolation,
-                cv2_border_mode, self.alignment_config['border_value'])
+                img_0,
+                m,
+                (w_ref, h_ref),
+                cv2_interpolation,
+                cv2_border_mode,
+                self.alignment_config['border_value'],
+            )
             if self.alignment_config['border_mode'] == constants.BORDER_REPLICATE_BLUR:
-                mask = cv2.warpPerspective(img_mask, m, (w_ref, h_ref),
-                                           borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+                mask = cv2.warpPerspective(
+                    img_mask, m, (w_ref, h_ref), borderMode=cv2.BORDER_CONSTANT, borderValue=0
+                )
         elif transform_type == constants.ALIGN_RIGID:
             img_warp = cv2.warpAffine(
-                img_0, m, (w_ref, h_ref), flags=cv2_interpolation,
-                borderMode=cv2_border_mode, borderValue=self.alignment_config['border_value'])
+                img_0,
+                m,
+                (w_ref, h_ref),
+                flags=cv2_interpolation,
+                borderMode=cv2_border_mode,
+                borderValue=self.alignment_config['border_value'],
+            )
             if self.alignment_config['border_mode'] == constants.BORDER_REPLICATE_BLUR:
-                mask = cv2.warpAffine(img_mask, m, (w_ref, h_ref),
-                                      borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+                mask = cv2.warpAffine(
+                    img_mask, m, (w_ref, h_ref), borderMode=cv2.BORDER_CONSTANT, borderValue=0
+                )
         if self.alignment_config['border_mode'] == constants.BORDER_REPLICATE_BLUR:
             if callbacks and 'blur_message' in callbacks:
                 callbacks['blur_message']()
             blurred_warp = cv2.GaussianBlur(
-                img_warp, (21, 21), sigmaX=self.alignment_config['border_blur'])
+                img_warp, (21, 21), sigmaX=self.alignment_config['border_blur']
+            )
             img_warp[mask == 0] = blurred_warp[mask == 0]
         if img_warp.ndim == 3 and img_warp.shape[2] == 4:
             coverage = np.ones(img_0.shape[:2], dtype=np.uint8)
             if transform_type == constants.ALIGN_HOMOGRAPHY:
-                coverage = cv2.warpPerspective(coverage, m, (w_ref, h_ref),
-                                               borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+                coverage = cv2.warpPerspective(
+                    coverage, m, (w_ref, h_ref), borderMode=cv2.BORDER_CONSTANT, borderValue=0
+                )
             else:
-                coverage = cv2.warpAffine(coverage, m, (w_ref, h_ref),
-                                          borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+                coverage = cv2.warpAffine(
+                    coverage, m, (w_ref, h_ref), borderMode=cv2.BORDER_CONSTANT, borderValue=0
+                )
             img_warp[..., 3][coverage == 0] = 0
         return img_warp

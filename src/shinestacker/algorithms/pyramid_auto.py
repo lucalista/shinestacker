@@ -2,10 +2,10 @@
 import os
 import logging
 import numpy as np
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. core.colors import color_str
-from .. core.exceptions import InvalidOptionError
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..core.colors import color_str
+from ..core.exceptions import InvalidOptionError
 from .base_stack_algo import BaseStackAlgo
 from .pyramid import PyramidStack
 from .pyramid_tiles import PyramidTilesStack, InsufficientTileDiskSpaceError
@@ -25,19 +25,22 @@ class PyramidAutoStack(BaseStackAlgo):
         self.gen_kernel = kwargs.get('gen_kernel', pyramid_default_params['gen_kernel'])
         self.tile_size = kwargs.get('tile_size', pyramid_default_params['tile_size'])
         self.n_tiled_layers = kwargs.get('n_tiled_layers', pyramid_default_params['n_tiled_layers'])
-        self.memory_limit = kwargs.get(
-            'memory_limit', focus_stack_defaults_params['memory_limit']) * constants.ONE_GIGA
-        max_threads = kwargs.get(
-            'max_threads', focus_stack_defaults_params['max_threads'])
+        self.memory_limit = (
+            kwargs.get('memory_limit', focus_stack_defaults_params['memory_limit'])
+            * constants.ONE_GIGA
+        )
+        max_threads = kwargs.get('max_threads', focus_stack_defaults_params['max_threads'])
         available_cores = os.cpu_count() or 1
         self.num_threads = min(max_threads, available_cores)
         self.max_tile_size = kwargs.get('max_tile_size', pyramid_default_params['max_tile_size'])
         self.min_tile_size = kwargs.get('min_tile_size', pyramid_default_params['min_tile_size'])
         self.min_n_tiled_layers = kwargs.get(
-            'min_n_tiled_layers', pyramid_default_params['min_n_tiled_layers'])
+            'min_n_tiled_layers', pyramid_default_params['min_n_tiled_layers']
+        )
         self.halo_params = {
             key: kwargs.get(key, pyramid_default_params[key])
-            for key in ('halo_reduction', 'halo_min_level', 'halo_smoothing')}
+            for key in ('halo_reduction', 'halo_min_level', 'halo_smoothing')
+        }
         self._implementation = None
         self.dtype = None
         self.shape = None
@@ -55,14 +58,15 @@ class PyramidAutoStack(BaseStackAlgo):
         self.n_levels = int(np.log2(min(self.shape) / self.min_size))
         self.n_frames = len(filenames)
         memory_required_memory = self._estimate_memory_memory()
-        if self.mode == 'memory' or (self.mode == 'auto' and
-                                     memory_required_memory <= self.memory_limit):
+        if self.mode == 'memory' or (
+            self.mode == 'auto' and memory_required_memory <= self.memory_limit
+        ):
             self._implementation = PyramidStack(
                 min_size=self.min_size,
                 kernel_size=self.kernel_size,
                 gen_kernel=self.gen_kernel,
                 float_type=self.float_type_opt,
-                **self.halo_params
+                **self.halo_params,
             )
             self.print_message(": using memory-based pyramid stacking")
         else:
@@ -75,12 +79,14 @@ class PyramidAutoStack(BaseStackAlgo):
                 tile_size=optimal_params['tile_size'],
                 n_tiled_layers=optimal_params['n_tiled_layers'],
                 max_threads=self.num_threads,
-                **self.halo_params
+                **self.halo_params,
             )
-            self.print_message(f": using tile-based pyramid stacking, "
-                               f"tile size: {optimal_params['tile_size']}, "
-                               f"n. tiled layers: {optimal_params['n_tiled_layers']}, "
-                               f"{self.num_threads} cores.")
+            self.print_message(
+                f": using tile-based pyramid stacking, "
+                f"tile size: {optimal_params['tile_size']}, "
+                f"n. tiled layers: {optimal_params['n_tiled_layers']}, "
+                f"{self.num_threads} cores."
+            )
         self.init_implementation(self._implementation)
 
     def init_implementation(self, impl):
@@ -110,19 +116,22 @@ class PyramidAutoStack(BaseStackAlgo):
         if available_memory <= 0:
             base_gib = base_level_memory / constants.ONE_GIGA
             raise InvalidOptionError(
-                'memory_limit', self.memory_limit / constants.ONE_GIGA,
+                'memory_limit',
+                self.memory_limit / constants.ONE_GIGA,
                 f"tiled pyramid processing needs more than {base_gib:.6f} GiB "
                 "for one full floating-point image alone; increase the memory limit. "
-                "Additional memory is needed for processing.")
+                "Additional memory is needed for processing.",
+            )
         available_memory /= self.overhead
-        tile_size_max = int(np.sqrt(available_memory /
-                            (self.num_threads * self.n_frames * self.bytes_per_pixel)))
+        tile_size_max = int(
+            np.sqrt(available_memory / (self.num_threads * self.n_frames * self.bytes_per_pixel))
+        )
         tile_size = min(self.max_tile_size, tile_size_max, self.shape[0], self.shape[1])
         tile_size = max(self.min_tile_size, tile_size)
         n_tiled_layers = 0
         for layer in range(self.n_levels):
-            h_layer = max(1, self.shape[0] // (2 ** layer))
-            w_layer = max(1, self.shape[1] // (2 ** layer))
+            h_layer = max(1, self.shape[0] // (2**layer))
+            w_layer = max(1, self.shape[1] // (2**layer))
             if h_layer > tile_size or w_layer > tile_size:
                 n_tiled_layers = layer + 1
             else:
@@ -154,14 +163,14 @@ class PyramidAutoStack(BaseStackAlgo):
         except InsufficientTileDiskSpaceError:
             self.print_message(
                 color_str(": reverting to sequential processing", constants.LOG_COLOR_WARNING),
-                level=logging.WARNING
+                level=logging.WARNING,
             )
             self._implementation = PyramidStack(
                 min_size=self.min_size,
                 kernel_size=self.kernel_size,
                 gen_kernel=self.gen_kernel,
                 float_type=self.float_type_opt,
-                **self.halo_params
+                **self.halo_params,
             )
             self.init_implementation(self._implementation)
             return self._implementation.focus_stack()

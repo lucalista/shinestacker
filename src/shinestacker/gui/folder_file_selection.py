@@ -1,17 +1,27 @@
 # pylint: disable=R0902
 import os
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QWidget, QRadioButton, QButtonGroup, QLineEdit,
-                               QPushButton, QHBoxLayout, QVBoxLayout, QFileDialog,
-                               QMessageBox, QSizePolicy)
-from .. algorithms.utils import EXTENSIONS_GUI_STR_IN
+from PySide6.QtWidgets import (
+    QWidget,
+    QRadioButton,
+    QButtonGroup,
+    QLineEdit,
+    QPushButton,
+    QHBoxLayout,
+    QVBoxLayout,
+    QFileDialog,
+    QMessageBox,
+    QSizePolicy,
+)
+from ..algorithms.utils import EXTENSIONS_GUI_STR_IN
 
 
 class SessionFileDialog:
     def __init__(self, default_input_path='', parent=None):
         self.parent = parent
-        self._default_input_path = default_input_path if default_input_path \
-            else os.path.expanduser("~")
+        self._default_input_path = (
+            default_input_path if default_input_path else os.path.expanduser("~")
+        )
         self._last_path = self._default_input_path
 
     def update_last_path(self, path):
@@ -21,14 +31,16 @@ class SessionFileDialog:
     def open_file(self, caption="", file_filter="", default_path=""):
         directory = default_path if default_path else self._last_path
         file_name, selected_filter = QFileDialog.getOpenFileName(
-            self.parent, caption, directory, file_filter)
+            self.parent, caption, directory, file_filter
+        )
         self.update_last_path(os.path.dirname(file_name))
         return file_name, selected_filter
 
     def open_files(self, caption="", file_filter="", default_path=""):
         directory = default_path if default_path else self._last_path
         file_paths, selected_filter = QFileDialog.getOpenFileNames(
-            self.parent, caption, directory, file_filter)
+            self.parent, caption, directory, file_filter
+        )
         if file_paths and len(file_paths) > 0:
             self.update_last_path(os.path.dirname(file_paths[0]))
         return file_paths, selected_filter
@@ -36,7 +48,8 @@ class SessionFileDialog:
     def save_file(self, caption="", file_filter="", default_path=""):
         directory = default_path if default_path else self._last_path
         file_name, selected_filter = QFileDialog.getSaveFileName(
-            self.parent, caption, directory, file_filter)
+            self.parent, caption, directory, file_filter
+        )
         self.update_last_path(os.path.dirname(file_name))
         return file_name, selected_filter
 
@@ -46,8 +59,9 @@ class FolderFileSelectionWidget(QWidget):
         super().__init__(parent)
         self.selection_mode = 'folder'  # 'folder' or 'files'
         self.selected_files = []
-        self._default_input_path = default_input_path if default_input_path \
-            else os.path.expanduser("~")
+        self._default_input_path = (
+            default_input_path if default_input_path else os.path.expanduser("~")
+        )
         self.setup_ui()
 
     def setup_ui(self):
@@ -118,8 +132,7 @@ class FolderFileSelectionWidget(QWidget):
     def browse_files(self):
         input_folder_path = self._get_input_folder_path()
         files, _ = QFileDialog.getOpenFileNames(
-            self, "Select Input Files", input_folder_path,
-            f"Image files ({EXTENSIONS_GUI_STR_IN})"
+            self, "Select Input Files", input_folder_path, f"Image files ({EXTENSIONS_GUI_STR_IN})"
         )
         if files:
             parent_dir = os.path.dirname(files[0])
@@ -129,8 +142,7 @@ class FolderFileSelectionWidget(QWidget):
             else:
                 self.selected_files = []
                 QMessageBox.warning(
-                    self, "Invalid Selection",
-                    "All files must be in the same directory."
+                    self, "Invalid Selection", "All files must be in the same directory."
                 )
 
     def get_selection_mode(self):

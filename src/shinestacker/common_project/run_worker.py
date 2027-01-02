@@ -1,9 +1,9 @@
 # pylint: disable=R0913, R0917
 from PySide6.QtCore import Signal
-from .. config.constants import constants
-from .. gui.qt_plot_manager import QtPlotManager
-from .. gui.gui_logging import LogWorker
-from .. gui.project_converter import ProjectConverter
+from ..config.constants import constants
+from ..gui.qt_plot_manager import QtPlotManager
+from ..gui.gui_logging import LogWorker
+from ..gui.project_converter import ProjectConverter
 
 COLOR_RED = "FF5050"
 COLOR_BLUE = "5050FF"
@@ -43,7 +43,7 @@ class RunWorker(LogWorker):
             constants.CALLBACK_ADD_STATUS_BOX: self.add_status_box,
             constants.CALLBACK_ADD_FRAME: self.add_frame,
             constants.CALLBACKS_SET_TOTAL_ACTIONS: self.set_total_actions,
-            constants.CALLBACK_UPDATE_FRAME_STATUS: self.update_frame_status
+            constants.CALLBACK_UPDATE_FRAME_STATUS: self.update_frame_status,
         }
         self.tag = ""
         self.plot_manager = QtPlotManager(self)
@@ -100,7 +100,7 @@ class RunWorker(LogWorker):
         <div style="margin: 2px 0; font-family: {constants.LOG_FONTS_STR};">
         <span style="color: #{COLOR_BLUE}; font-style: italic; font-weight: bold;">{self.tag} begins</span>
         </div>
-        ''') # noqa
+        ''')  # noqa
         status, error_message = self.do_run()
         run_id = int(self.id_str.split('_')[-1])
         if status == constants.RUN_COMPLETED:

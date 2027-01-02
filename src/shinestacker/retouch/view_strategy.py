@@ -7,11 +7,18 @@ import numpy as np
 from PySide6.QtCore import Qt, QPointF, QTime, QPoint, Signal, QRectF, QTimer
 from PySide6.QtGui import QImage, QPainter, QColor, QBrush, QPen, QCursor, QPixmap, QPainterPath
 from PySide6.QtWidgets import (
-    QGraphicsEllipseItem, QGraphicsView, QGraphicsScene, QGraphicsPixmapItem, QApplication,
-    QGraphicsItemGroup, QGraphicsPathItem, QSizePolicy)
-from .. config.gui_constants import gui_constants
-from .. config.defaults import DEFAULTS
-from .. config.app_config import AppConfig
+    QGraphicsEllipseItem,
+    QGraphicsView,
+    QGraphicsScene,
+    QGraphicsPixmapItem,
+    QApplication,
+    QGraphicsItemGroup,
+    QGraphicsPathItem,
+    QSizePolicy,
+)
+from ..config.gui_constants import gui_constants
+from ..config.defaults import DEFAULTS
+from ..config.app_config import AppConfig
 from .layer_collection import LayerCollectionHandler
 from .brush_gradient import create_default_brush_gradient
 from .brush_preview import BrushPreviewItem
@@ -76,6 +83,7 @@ class BrushCursor(QGraphicsItemGroup):
 
     def rect(self):
         return self._rect
+
     # pylint: enable=C0103
 
 
@@ -126,6 +134,7 @@ class ImageGraphicsViewBase(QGraphicsView):
                     parent.update_scrollbars(self)
         finally:
             self.in_resize = False
+
     # pylint: enable=C0103
 
 
@@ -354,7 +363,8 @@ class ViewStrategy(LayerCollectionHandler):
             self.master_layer(),
             self.get_master_pixmap(),
             self.get_master_scene(),
-            self.get_master_view())
+            self.get_master_view(),
+        )
 
     def update_current_display(self):
         if self.number_of_layers() <= 0:
@@ -363,7 +373,8 @@ class ViewStrategy(LayerCollectionHandler):
             self.current_layer(),
             self.get_current_pixmap(),
             self.get_current_scene(),
-            self.get_current_view())
+            self.get_current_view(),
+        )
 
     def update_cursor_pen_width(self):
         width = self.current_line_width()
@@ -500,8 +511,12 @@ class ViewStrategy(LayerCollectionHandler):
         self.update_brush_cursor()
 
     def set_max_min_scales(self, img_width, img_height):
-        self.set_min_scale(min(gui_constants.MIN_ZOOMED_IMG_WIDTH / img_width,
-                               gui_constants.MIN_ZOOMED_IMG_HEIGHT / img_height))
+        self.set_min_scale(
+            min(
+                gui_constants.MIN_ZOOMED_IMG_WIDTH / img_width,
+                gui_constants.MIN_ZOOMED_IMG_HEIGHT / img_height,
+            )
+        )
         self.set_max_scale(gui_constants.MAX_ZOOMED_IMG_PX_SIZE)
 
     def apply_zoom(self):
@@ -517,14 +532,13 @@ class ViewStrategy(LayerCollectionHandler):
         view.verticalScrollBar().setValue(self.status.v_scroll)
 
     def sync_scroll_from_view(self, view):
-        self.status.set_scroll(
-            view.horizontalScrollBar().value(),
-            view.verticalScrollBar().value())
+        self.status.set_scroll(view.horizontalScrollBar().value(), view.verticalScrollBar().value())
 
     def set_scroll_and_center(self, view, delta):
         self.status.set_scroll(
             view.horizontalScrollBar().value() + int(delta.x() * self.zoom_factor()),
-            view.verticalScrollBar().value() + int(delta.y() * self.zoom_factor()))
+            view.verticalScrollBar().value() + int(delta.y() * self.zoom_factor()),
+        )
         self.center_image(view)
 
     def apply_zoom_and_center(self, view, new_scale, ref_pos, old_center):
@@ -634,13 +648,13 @@ class ViewStrategy(LayerCollectionHandler):
 
     def zoom_in(self):
         self.do_zoom(
-            self.get_current_scale() * gui_constants.ZOOM_IN_FACTOR,
-            self.get_view_with_mouse())
+            self.get_current_scale() * gui_constants.ZOOM_IN_FACTOR, self.get_view_with_mouse()
+        )
 
     def zoom_out(self):
         self.do_zoom(
-            self.get_current_scale() * gui_constants.ZOOM_OUT_FACTOR,
-            self.get_view_with_mouse())
+            self.get_current_scale() * gui_constants.ZOOM_OUT_FACTOR, self.get_view_with_mouse()
+        )
 
     def reset_zoom(self):
         if self.empty():
@@ -672,7 +686,8 @@ class ViewStrategy(LayerCollectionHandler):
                 view.centerOn(center)
         self.status.set_scroll(
             self.get_master_view().horizontalScrollBar().value(),
-            self.get_master_view().verticalScrollBar().value())
+            self.get_master_view().verticalScrollBar().value(),
+        )
         master_view.setHorizontalScrollBarPolicy(old_h_policy)
         master_view.setVerticalScrollBarPolicy(old_v_policy)
         master_view.updateGeometry()
@@ -712,13 +727,14 @@ class ViewStrategy(LayerCollectionHandler):
         for item in scene.items():
             if isinstance(item, QGraphicsEllipseItem) and item != self.brush_preview:
                 scene.removeItem(item)
-        pen = QPen(QColor(*gui_constants.BRUSH_COLORS['pen']),
-                   self.current_line_width(), line_style)
+        pen = QPen(
+            QColor(*gui_constants.BRUSH_COLORS['pen']), self.current_line_width(), line_style
+        )
         brush = Qt.NoBrush
         scene_center = scene.sceneRect().center()
         brush_cursor = scene.addEllipse(
-            scene_center.x(), scene_center.y(),
-            self.brush.size, self.brush.size, pen, brush)
+            scene_center.x(), scene_center.y(), self.brush.size, self.brush.size, pen, brush
+        )
         brush_cursor.setZValue(1000)
         brush_cursor.hide()
         return brush_cursor
@@ -727,14 +743,12 @@ class ViewStrategy(LayerCollectionHandler):
         for item in scene.items():
             if isinstance(item, BrushCursor) and item != self.brush_preview:
                 scene.removeItem(item)
-        pen = QPen(QColor(*gui_constants.BRUSH_COLORS['pen']),
-                   self.current_line_width(), line_style)
+        pen = QPen(
+            QColor(*gui_constants.BRUSH_COLORS['pen']), self.current_line_width(), line_style
+        )
         brush = Qt.NoBrush
         scene_center = scene.sceneRect().center()
-        brush_cursor = BrushCursor(
-            scene_center.x(), scene_center.y(),
-            self.brush.size, pen, brush
-        )
+        brush_cursor = BrushCursor(scene_center.x(), scene_center.y(), self.brush.size, pen, brush)
         brush_cursor.setZValue(1000)
         brush_cursor.hide()
         scene.addItem(brush_cursor)
@@ -792,13 +806,16 @@ class ViewStrategy(LayerCollectionHandler):
 
     def update_master_cursor_color(self):
         self.update_cursor_color_based_on_background(
-            self.brush_cursor, self.master_layer(),
-            self.get_visible_image_region, self.get_master_pixmap,
-            self.update_color_time)
+            self.brush_cursor,
+            self.master_layer(),
+            self.get_visible_image_region,
+            self.get_master_pixmap,
+            self.update_color_time,
+        )
 
     def update_cursor_color_based_on_background(
-            self, cursor, layer,
-            visible_region, get_pixmap, update_timer):
+        self, cursor, layer, visible_region, get_pixmap, update_timer
+    ):
         if not update_timer():
             return
         cursor_rect = cursor.rect()
@@ -808,8 +825,10 @@ class ViewStrategy(LayerCollectionHandler):
             top_left = get_pixmap().mapFromScene(intersect_rect.topLeft())
             bottom_right = get_pixmap().mapFromScene(intersect_rect.bottomRight())
             x1, y1 = max(0, int(top_left.x())), max(0, int(top_left.y()))
-            x2, y2 = min(layer.shape[1], int(bottom_right.x())), \
-                min(layer.shape[0], int(bottom_right.y()))
+            x2, y2 = (
+                min(layer.shape[1], int(bottom_right.x())),
+                min(layer.shape[0], int(bottom_right.y())),
+            )
             if x2 > x1 and y2 > y1:
                 region = layer[y1:y2, x1:x2]
                 if region.size > 10000:
@@ -866,12 +885,12 @@ class ViewStrategy(LayerCollectionHandler):
         x, y = int(visible_rect.x()), int(visible_rect.y())
         w, h = int(visible_rect.width()), int(visible_rect.height())
         master_img = self.master_layer()
-        return master_img[y:y + h, x:x + w], (x, y, w, h)
+        return master_img[y : y + h, x : x + w], (x, y, w, h)
 
     def map_to_scene(self, pos):
         return self.get_master_view().mapToScene(pos)
 
-# pylint: disable=C0103
+    # pylint: disable=C0103
     def keyPressEvent(self, event):
         if self.empty():
             return
@@ -935,15 +954,13 @@ class ViewStrategy(LayerCollectionHandler):
             self._set_cursor(Qt.ArrowCursor)
             self.hide_brush_cursor()
         super().leaveEvent(event)
-# pylint: enable=C0103
+
+    # pylint: enable=C0103
 
     def scroll_view(self, view, delta_x, delta_y):
-        view.horizontalScrollBar().setValue(
-            view.horizontalScrollBar().value() - delta_x)
-        view.verticalScrollBar().setValue(
-            view.verticalScrollBar().value() - delta_y)
-        self.status.set_scroll(view.horizontalScrollBar().value(),
-                               view.verticalScrollBar().value())
+        view.horizontalScrollBar().setValue(view.horizontalScrollBar().value() - delta_x)
+        view.verticalScrollBar().setValue(view.verticalScrollBar().value() - delta_y)
+        self.status.set_scroll(view.horizontalScrollBar().value(), view.verticalScrollBar().value())
 
     def copy_brush_area_to_master(self, view_pos):
         if self.layer_stack() is None or self.number_of_layers() == 0:
@@ -951,8 +968,10 @@ class ViewStrategy(LayerCollectionHandler):
         area = self.brush_tool.apply_brush_operation(
             self.master_layer_copy(),
             self.current_layer(),
-            self.master_layer(), self.mask_layer,
-            view_pos)
+            self.master_layer(),
+            self.mask_layer,
+            view_pos,
+        )
         self.paint_area_manager.extend(*area)
 
     def begin_copy_brush_area(self, pos):
@@ -989,9 +1008,11 @@ class ViewStrategy(LayerCollectionHandler):
         if self.empty():
             return
         if event.button() & Qt.LeftButton and self.has_master_layer():
-            if (self.in_pan_mode() or
-                    event.modifiers() & Qt.ControlModifier or
-                    event.modifiers() & Qt.ShiftModifier):
+            if (
+                self.in_pan_mode()
+                or event.modifiers() & Qt.ControlModifier
+                or event.modifiers() & Qt.ShiftModifier
+            ):
                 self.scrolling = True
                 self.last_mouse_pos = event.position()
                 self._set_cursor(Qt.ClosedHandCursor)
@@ -1017,9 +1038,12 @@ class ViewStrategy(LayerCollectionHandler):
         self.last_cursor_update_time = current_time
         position = event.position()
         brush_size = self.brush.size
-        in_pan_mode = (self.space_pressed or self.pan_toggle or
-                       event.modifiers() & Qt.ControlModifier or
-                       event.modifiers() & Qt.ShiftModifier)
+        in_pan_mode = (
+            self.space_pressed
+            or self.pan_toggle
+            or event.modifiers() & Qt.ControlModifier
+            or event.modifiers() & Qt.ShiftModifier
+        )
         if self.scrolling and event.buttons() & Qt.LeftButton:
             if self.in_pan_mode():
                 self._set_cursor(Qt.ClosedHandCursor)
@@ -1027,8 +1051,9 @@ class ViewStrategy(LayerCollectionHandler):
                 self.hide_brush_preview()
             delta = position - self.last_mouse_pos
             self.last_mouse_pos = position
-            active_view = self._active_view if self._active_view is not None \
-                else self.get_master_view()
+            active_view = (
+                self._active_view if self._active_view is not None else self.get_master_view()
+            )
             self.scroll_view(active_view, delta.x(), delta.y())
             return
         if in_pan_mode:
@@ -1038,8 +1063,9 @@ class ViewStrategy(LayerCollectionHandler):
             return
         self._set_cursor(Qt.BlankCursor)
         if self.brush_cursor:
-            active_view = self._active_view if self._active_view is not None \
-                else self.get_master_view()
+            active_view = (
+                self._active_view if self._active_view is not None else self.get_master_view()
+            )
             scene_pos = active_view.mapToScene(position.toPoint())
             size = self.brush.size
             radius = size / 2
@@ -1071,14 +1097,16 @@ class ViewStrategy(LayerCollectionHandler):
                 min_step = brush_size * min_step * self.zoom_factor()
                 x, y = position.x(), position.y()
                 xp, yp = self.last_brush_pos.x(), self.last_brush_pos.y()
-                distance = math.sqrt((x - xp)**2 + (y - yp)**2)
+                distance = math.sqrt((x - xp) ** 2 + (y - yp) ** 2)
                 n_steps = int(float(distance) / min_step)
                 if n_steps > 0:
                     delta_x = (position.x() - self.last_brush_pos.x()) / n_steps
                     delta_y = (position.y() - self.last_brush_pos.y()) / n_steps
                     for i in range(0, n_steps + 1):
-                        pos = QPoint(self.last_brush_pos.x() + i * delta_x,
-                                     self.last_brush_pos.y() + i * delta_y)
+                        pos = QPoint(
+                            self.last_brush_pos.x() + i * delta_x,
+                            self.last_brush_pos.y() + i * delta_y,
+                        )
                         self.continue_copy_brush_area(pos)
                     self.last_brush_pos = position
                 self.last_update_time = current_time

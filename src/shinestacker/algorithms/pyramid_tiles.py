@@ -8,10 +8,10 @@ import shutil
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import numpy as np
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. core.exceptions import RunStopException
-from .. core.colors import color_str
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..core.exceptions import RunStopException
+from ..core.colors import color_str
 from .utils import read_and_validate_img
 from .base_stack_algo import TempDirBase
 from .pyramid import PyramidBase
@@ -49,7 +49,7 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
         super().init(filenames)
         self.n_tiles = 0
         for layer in range(self.n_tiled_layers):
-            h, w = max(1, self.shape[0] // (2 ** layer)), max(1, self.shape[1] // (2 ** layer))
+            h, w = max(1, self.shape[0] // (2**layer)), max(1, self.shape[1] // (2**layer))
             self.n_tiles += (h // self.tile_size + 1) * (w // self.tile_size + 1)
 
     def total_steps(self, n_frames):
@@ -97,26 +97,32 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                         np.save(
                             os.path.join(
                                 self.temp_dir_path,
-                                f'img_{img_index}_level_{level_idx}_tile_{y}_{x}.npy'),
-                            tile
+                                f'img_{img_index}_level_{level_idx}_tile_{y}_{x}.npy',
+                            ),
+                            tile,
                         )
             else:
                 self._check_disk_space()
                 np.save(
-                    os.path.join(self.temp_dir_path,
-                                 f'img_{img_index}_level_{level_idx}.npy'), level_data)
+                    os.path.join(self.temp_dir_path, f'img_{img_index}_level_{level_idx}.npy'),
+                    level_data,
+                )
         return len(laplacian)
 
     def _tile_bounds(self, y, x, h, w):
         radius = len(self.gen_kernel_1d) // 2
-        return (max(0, y - radius), min(h, y + self.tile_size + radius),
-                max(0, x - radius), min(w, x + self.tile_size + radius))
+        return (
+            max(0, y - radius),
+            min(h, y + self.tile_size + radius),
+            max(0, x - radius),
+            min(w, x + self.tile_size + radius),
+        )
 
     def load_level_tile(self, img_index, level, y, x):
         return np.load(
-            os.path.join(self.temp_dir_path,
-                         f'img_{img_index}_level_{level}_tile_{y}_{x}.npy'),
-            mmap_mode='r').copy()
+            os.path.join(self.temp_dir_path, f'img_{img_index}_level_{level}_tile_{y}_{x}.npy'),
+            mmap_mode='r',
+        ).copy()
 
     def load_level(self, img_index, level):
         return np.load(os.path.join(self.temp_dir_path, f'img_{img_index}_level_{level}.npy'))
@@ -133,9 +139,11 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
 
     def _fuse_level(self, laplacians, level, all_level_counts, bounds=None, base=False):
         if self._uses_support(level, all_level_counts):
-            supports = [self.load_support(img_index, level, bounds)
-                        for img_index in range(self.num_images())
-                        if level < all_level_counts[img_index]]
+            supports = [
+                self.load_support(img_index, level, bounds)
+                for img_index in range(self.num_images())
+                if level < all_level_counts[img_index]
+            ]
             return self.fuse_by_support(laplacians, supports)
         if base:
             return self.get_fused_base(laplacians)
@@ -190,7 +198,8 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
         with ThreadPoolExecutor(max_workers=self.num_threads) as executor:
             future_to_tile = {
                 executor.submit(
-                    self._process_tile, level, num_images, all_level_counts, y, x, h, w): (y, x)
+                    self._process_tile, level, num_images, all_level_counts, y, x, h, w
+                ): (y, x)
                 for y, x in tiles
             }
             try:
@@ -202,7 +211,8 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                         raise
                     except Exception as e:
                         raise RuntimeError(
-                            f"failed to process tile ({y}, {x}) at level {level}: {e}") from e
+                            f"failed to process tile ({y}, {x}) at level {level}: {e}"
+                        ) from e
                     y_end, x_end = min(y + self.tile_size, h), min(x + self.tile_size, w)
                     fused_level[y:y_end, x:x_end] = fused_tile
                     self.print_message(f': fused tile [{x}, {x_end - 1}]×[{y}, {y_end - 1}]')
@@ -227,15 +237,15 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                         raise
                     except Exception as e:
                         raise RuntimeError(
-                            f"failed to load tile for frame {img_index + 1}: {e}") from e
+                            f"failed to load tile for frame {img_index + 1}: {e}"
+                        ) from e
             if not laplacians:
                 raise RuntimeError("no frames available")
             bounds = self._tile_bounds(y, x, h, w)
             fused = self._fuse_level(laplacians, level, all_level_counts, bounds)
             y_start, _, x_start, _ = bounds
             height, width = min(self.tile_size, h - y), min(self.tile_size, w - x)
-            return fused[y - y_start:y - y_start + height,
-                         x - x_start:x - x_start + width]
+            return fused[y - y_start : y - y_start + height, x - x_start : x - x_start + width]
         except RunStopException:
             raise
         except Exception as e:
@@ -243,8 +253,7 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
 
     def _delete_single_tile(self, img_index, level, y, x):
         tile_path = os.path.join(
-            self.temp_dir_path,
-            f'img_{img_index}_level_{level}_tile_{y}_{x}.npy'
+            self.temp_dir_path, f'img_{img_index}_level_{level}_tile_{y}_{x}.npy'
         )
         if os.path.exists(tile_path):
             try:
@@ -258,8 +267,7 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
         fused = []
         count = super().total_steps(num_images)
         n_layers = max_levels - 1
-        self.process.callback(constants.CALLBACKS_SET_TOTAL_ACTIONS,
-                              self.process.output_path, self.output_filename, n_layers + 1)
+        self._set_fusion_action_total(n_layers + 1)
         action_count = 0
         for level in range(n_layers, -1, -1):
             self.print_message(f': fusing pyramids, layer: {level + 1}')
@@ -273,10 +281,12 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                     continue
                 if self.num_threads > 1:
                     fused_level, count = self._fuse_level_tiles_parallel(
-                        level, num_images, all_level_counts, h, w, count)
+                        level, num_images, all_level_counts, h, w, count
+                    )
                 else:
                     fused_level, count = self._fuse_level_tiles_serial(
-                        level, num_images, all_level_counts, h, w, count)
+                        level, num_images, all_level_counts, h, w, count
+                    )
                 self._delete_level_tiles(level, num_images, all_level_counts, h, w)
                 self._delete_support_files(level, num_images)
             else:
@@ -285,16 +295,16 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                     if level < all_level_counts[img_index]:
                         laplacian = self.load_level(img_index, level)
                         laplacians.append(laplacian)
-                fused_level = self._fuse_level(laplacians, level, all_level_counts,
-                                               base=level == max_levels - 1)
+                fused_level = self._fuse_level(
+                    laplacians, level, all_level_counts, base=level == max_levels - 1
+                )
                 self._delete_level_files(level, num_images, all_level_counts)
                 self._delete_support_files(level, num_images)
                 self.check_running(lambda: None)
             fused.append(fused_level)
             count += 1
             self.after_step(count)
-            self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                  self.process.output_path, self.output_filename, action_count)
+            self._update_fusion_action(action_count)
             action_count += 1
             self.check_running(lambda: None)
         self.print_message(': pyramids fusion completed')
@@ -308,8 +318,7 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                 for y in range(0, h, self.tile_size):
                     for x in range(0, w, self.tile_size):
                         tile_path = os.path.join(
-                            self.temp_dir_path,
-                            f'img_{img_index}_level_{level}_tile_{y}_{x}.npy'
+                            self.temp_dir_path, f'img_{img_index}_level_{level}_tile_{y}_{x}.npy'
                         )
                         if os.path.exists(tile_path):
                             try:
@@ -318,19 +327,16 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                             except Exception as e:
                                 traceback.print_exc()
                                 self.print_message(
-                                    f': warning: could not delete {tile_path}: {str(e)}')
-        self.print_message(f': deleted {deleted_count} '
-                           f'tile files for level {level + 1}')
+                                    f': warning: could not delete {tile_path}: {str(e)}'
+                                )
+        self.print_message(f': deleted {deleted_count} tile files for level {level + 1}')
 
     def _delete_level_files(self, level, num_images, all_level_counts):
         self.print_message(f': cleaning up level {level} files')
         deleted_count = 0
         for img_index in range(num_images):
             if level < all_level_counts[img_index]:
-                level_path = os.path.join(
-                    self.temp_dir_path,
-                    f'img_{img_index}_level_{level}.npy'
-                )
+                level_path = os.path.join(self.temp_dir_path, f'img_{img_index}_level_{level}.npy')
                 if os.path.exists(level_path):
                     try:
                         os.remove(level_path)
@@ -346,7 +352,7 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
         bytes_per_value = np.dtype(self.float_type).itemsize
         for _img_index in range(self.num_images()):
             for level in range(self.n_levels + 1):
-                scale = 2 ** level
+                scale = 2**level
                 h = max(1, (self.shape[0] + scale - 1) // scale)
                 w = max(1, (self.shape[1] + scale - 1) // scale)
                 if self.halo_guided(level, self.n_levels + 1):
@@ -365,7 +371,7 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
         fusion_size_bytes = 0
         largest_level_size = 0
         for level in range(min(self.n_tiled_layers, self.n_levels)):
-            scale = 2 ** level
+            scale = 2**level
             h = max(1, (self.shape[0] + scale - 1) // scale)
             w = max(1, (self.shape[1] + scale - 1) // scale)
             level_tiles_size = 0
@@ -405,12 +411,13 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                     f": insufficient temporary disk space: "
                     f"required {required_space_gb:.2f} GB, "
                     f"only {free_gb:.2f} GB available",
-                    constants.LOG_COLOR_ALERT
+                    constants.LOG_COLOR_ALERT,
                 ),
-                level=logging.ERROR
+                level=logging.ERROR,
             )
             raise InsufficientTileDiskSpaceError(
-                "insufficient temporary disk space for tile processing")
+                "insufficient temporary disk space for tile processing"
+            )
 
     def _check_disk_space(self):
         _total, _used, free = shutil.disk_usage(self.temp_dir_path)
@@ -419,11 +426,10 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
         if free_gb < runtime_min_gb:
             self.print_message(
                 color_str(
-                    f": critically low disk space during operation, "
-                    f"only {free_gb:.2f} GB free",
-                    constants.LOG_COLOR_ALERT
+                    f": critically low disk space during operation, only {free_gb:.2f} GB free",
+                    constants.LOG_COLOR_ALERT,
                 ),
-                level=logging.ERROR
+                level=logging.ERROR,
             )
             raise InsufficientTileDiskSpaceError("critically low disk space during operation")
 
@@ -446,8 +452,9 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
             all_level_counts = [0] * self.num_images()
             if self.num_threads > 1:
                 self.print_message(f': starting parallel processing on {self.num_threads} cores')
-                args_list = [(file_path, i, self.num_images())
-                             for i, file_path in enumerate(self.filenames)]
+                args_list = [
+                    (file_path, i, self.num_images()) for i, file_path in enumerate(self.filenames)
+                ]
                 with ThreadPoolExecutor(max_workers=self.num_threads) as executor:
                     future_to_index = {}
                     try:
@@ -455,8 +462,12 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                             future = executor.submit(self._process_single_image_wrapper, args)
                             future_to_index[future] = i
                             filename = os.path.basename(args[0])
-                            self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                                  self.process.input_path, filename, 200)
+                            self.process.callback(
+                                constants.CALLBACK_UPDATE_FRAME_STATUS,
+                                self.process.input_path,
+                                filename,
+                                200,
+                            )
                         completed_count = 0
                         for future in as_completed(future_to_index):
                             i = future_to_index[future]
@@ -466,14 +477,20 @@ class PyramidTilesStack(PyramidBase, TempDirBase):
                                 raise
                             except Exception as e:
                                 raise RuntimeError(
-                                    f"failed to process {self.image_str(i)}: {e}") from e
+                                    f"failed to process {self.image_str(i)}: {e}"
+                                ) from e
                             all_level_counts[img_index] = level_count
                             completed_count += 1
                             filename = os.path.basename(file_path)
-                            self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                                  self.process.input_path, filename, 201)
+                            self.process.callback(
+                                constants.CALLBACK_UPDATE_FRAME_STATUS,
+                                self.process.input_path,
+                                filename,
+                                201,
+                            )
                             self.print_message(
-                                f": preprocessing completed, {self.image_str(completed_count - 1)}")
+                                f": preprocessing completed, {self.image_str(completed_count - 1)}"
+                            )
                             self.after_step(completed_count)
                             self.check_running()
                     except BaseException:

@@ -16,4 +16,5 @@ class ResetSlider(QSlider):
             event.accept()
         else:
             super().mouseDoubleClickEvent(event)
+
     # pylint: enable=C0103
