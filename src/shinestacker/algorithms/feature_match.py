@@ -3,16 +3,16 @@ import logging
 import threading
 import numpy as np
 import cv2
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. core.exceptions import InvalidOptionError
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..core.exceptions import InvalidOptionError
 from .utils import img_bw_8bit, img_subsample
 from . import silx_sift
 
 DEFAULT_FEATURE_CONFIG = {
     'detector': DEFAULTS['align_frames_params']['detector'],
     'descriptor': DEFAULTS['align_frames_params']['descriptor'],
-    'sift_backend': DEFAULTS['align_frames_params']['sift_backend']
+    'sift_backend': DEFAULTS['align_frames_params']['sift_backend'],
 }
 
 DEFAULT_MATCHING_CONFIG = {
@@ -43,8 +43,9 @@ DEFAULT_ALIGNMENT_CONFIG = {
     'phase_corr_fallback': DEFAULTS['align_frames_params']['phase_corr_fallback'],
     'abort_abnormal': DEFAULTS['align_frames_params']['abort_abnormal'],
     'compute_rans_quality': DEFAULTS['align_frames_params']['compute_rans_quality'],
-    'rans_inlier_fraction_threshold':
-        DEFAULTS['align_frames_params']['rans_inlier_fraction_threshold'],
+    'rans_inlier_fraction_threshold': DEFAULTS['align_frames_params'][
+        'rans_inlier_fraction_threshold'
+    ],
     'rans_avg_error_threshold': DEFAULTS['align_frames_params']['rans_avg_error_threshold'],
     'rans_max_error_threshold': DEFAULTS['align_frames_params']['rans_max_error_threshold'],
 }
@@ -76,8 +77,11 @@ class MatchResult:
 def validate_align_config(detector, descriptor, match_method):
     if descriptor == constants.DESCRIPTOR_SIFT and match_method == constants.MATCHING_NORM_HAMMING:
         raise ValueError("Descriptor SIFT requires matching method KNN")
-    if detector == constants.DETECTOR_ORB and descriptor == constants.DESCRIPTOR_AKAZE and \
-            match_method == constants.MATCHING_NORM_HAMMING:
+    if (
+        detector == constants.DETECTOR_ORB
+        and descriptor == constants.DESCRIPTOR_AKAZE
+        and match_method == constants.MATCHING_NORM_HAMMING
+    ):
         raise ValueError("Detector ORB and descriptor AKAZE require matching method KNN")
     if detector == constants.DETECTOR_BRISK and descriptor == constants.DESCRIPTOR_AKAZE:
         raise ValueError("Detector BRISK is incompatible with descriptor AKAZE")
@@ -85,11 +89,15 @@ def validate_align_config(detector, descriptor, match_method):
         raise ValueError("Detector SURF is incompatible with descriptor AKAZE")
     if detector == constants.DETECTOR_SIFT and descriptor != constants.DESCRIPTOR_SIFT:
         raise ValueError("Detector SIFT requires descriptor SIFT")
-    if detector in constants.NOKNN_METHODS['detectors'] and \
-       descriptor in constants.NOKNN_METHODS['descriptors'] and \
-       match_method != constants.MATCHING_NORM_HAMMING:
-        raise ValueError(f"Detector {detector} and descriptor {descriptor}"
-                         " require matching method Hamming distance")
+    if (
+        detector in constants.NOKNN_METHODS['detectors']
+        and descriptor in constants.NOKNN_METHODS['descriptors']
+        and match_method != constants.MATCHING_NORM_HAMMING
+    ):
+        raise ValueError(
+            f"Detector {detector} and descriptor {descriptor}"
+            " require matching method Hamming distance"
+        )
 
 
 class FeatureCache:
@@ -146,7 +154,7 @@ class FeatureCache:
 
 class FeatureMatcher:
     def __init__(self, feature_config, matching_config, callbacks=None):
-        self.cache = None       # a FeatureCache that only this matcher uses, set by the caller
+        self.cache = None  # a FeatureCache that only this matcher uses, set by the caller
         self.feature_config = {**DEFAULT_FEATURE_CONFIG, **(feature_config or {})}
         self.matching_config = {**DEFAULT_MATCHING_CONFIG, **(matching_config or {})}
         self.callbacks = callbacks or {}
@@ -163,10 +171,12 @@ class FeatureMatcher:
             constants.DETECTOR_ORB: cv2.ORB_create,
             constants.DETECTOR_SURF: cv2.FastFeatureDetector_create,
             constants.DETECTOR_AKAZE: cv2.AKAZE_create,
-            constants.DETECTOR_BRISK: cv2.BRISK_create
+            constants.DETECTOR_BRISK: cv2.BRISK_create,
         }[detector]()
         if detector == descriptor and detector in (
-            constants.DETECTOR_SIFT, constants.DETECTOR_AKAZE, constants.DETECTOR_BRISK
+            constants.DETECTOR_SIFT,
+            constants.DETECTOR_AKAZE,
+            constants.DETECTOR_BRISK,
         ):
             self.descriptor = self.detector
         else:
@@ -174,24 +184,30 @@ class FeatureMatcher:
                 constants.DESCRIPTOR_SIFT: cv2.SIFT_create,
                 constants.DESCRIPTOR_ORB: cv2.ORB_create,
                 constants.DESCRIPTOR_AKAZE: cv2.AKAZE_create,
-                constants.DETECTOR_BRISK: cv2.BRISK_create
+                constants.DETECTOR_BRISK: cv2.BRISK_create,
             }[descriptor]()
 
     def _select_silx_sift(self, detector, descriptor):
         backend = self.feature_config['sift_backend']
         if backend not in constants.VALID_SIFT_BACKENDS:
             raise InvalidOptionError(
-                'sift_backend', backend,
-                f". Valid options are: {', '.join(constants.VALID_SIFT_BACKENDS)}")
-        if backend == constants.SIFT_BACKEND_OPENCV or \
-                (detector, descriptor) != (constants.DETECTOR_SIFT, constants.DESCRIPTOR_SIFT):
+                'sift_backend',
+                backend,
+                f". Valid options are: {', '.join(constants.VALID_SIFT_BACKENDS)}",
+            )
+        if backend == constants.SIFT_BACKEND_OPENCV or (detector, descriptor) != (
+            constants.DETECTOR_SIFT,
+            constants.DESCRIPTOR_SIFT,
+        ):
             return False
         usable = silx_sift.silx_sift_usable()
         if not usable:
             # issued on first use: the align actions build their matcher before they can log
-            self._pending_warning = "silx SIFT requested but silx/pyopencl" \
-                " (pip install shinestacker[opencl]) or an OpenCL device is not available," \
+            self._pending_warning = (
+                "silx SIFT requested but silx/pyopencl"
+                " (pip install shinestacker[opencl]) or an OpenCL device is not available,"
                 " using OpenCV SIFT"
+            )
         return usable
 
     def _warning(self, msg, warning_callback=None):
@@ -207,8 +223,10 @@ class FeatureMatcher:
 
     def sift_implementation(self):
         """The SIFT implementation in use, for the log; None for other detectors."""
-        if (self.feature_config['detector'], self.feature_config['descriptor']) != \
-                (constants.DETECTOR_SIFT, constants.DESCRIPTOR_SIFT):
+        if (self.feature_config['detector'], self.feature_config['descriptor']) != (
+            constants.DETECTOR_SIFT,
+            constants.DESCRIPTOR_SIFT,
+        ):
             return None
         if not self._silx_sift:
             return "SIFT (OpenCV)"
@@ -228,7 +246,8 @@ class FeatureMatcher:
         if key is None or self.cache is None:
             return self._detect_and_compute(image, warning_callback)
         return self.cache.get_or_compute(
-            key, lambda: self._shared(self._detect_and_compute(image, warning_callback)))
+            key, lambda: self._shared(self._detect_and_compute(image, warning_callback))
+        )
 
     def _opencv_features(self, image, key):
         """OpenCV features of an image whose features came from silx before silx failed."""
@@ -260,12 +279,14 @@ class FeatureMatcher:
                 with self._lock:
                     first_failure, self._silx_sift = self._silx_sift, False
                 if first_failure:
-                    self._warning(f"silx SIFT failed ({e}), using OpenCV SIFT",
-                                  warning_callback)
+                    self._warning(f"silx SIFT failed ({e}), using OpenCV SIFT", warning_callback)
         detector_name = self.feature_config['detector']
         descriptor_name = self.feature_config['descriptor']
-        if (detector_name == descriptor_name and detector_name in
-                (constants.DETECTOR_SIFT, constants.DETECTOR_AKAZE, constants.DETECTOR_BRISK)):
+        if detector_name == descriptor_name and detector_name in (
+            constants.DETECTOR_SIFT,
+            constants.DETECTOR_AKAZE,
+            constants.DETECTOR_BRISK,
+        ):
             kp, des = self.detector.detectAndCompute(img_bw, None)
         else:
             kp = self.detector.detect(img_bw, None)
@@ -297,12 +318,16 @@ class FeatureMatcher:
         try:
             if match_method == constants.MATCHING_KNN:
                 flann = cv2.FlannBasedMatcher(
-                    {'algorithm': matching_config['flann_idx_kdtree'],
-                     'trees': matching_config['flann_trees']},
-                    {'checks': matching_config['flann_checks']})
+                    {
+                        'algorithm': matching_config['flann_idx_kdtree'],
+                        'trees': matching_config['flann_trees'],
+                    },
+                    {'checks': matching_config['flann_checks']},
+                )
                 matches = flann.knnMatch(des_0, des_ref, k=2)
-                good_matches = [m for m, n in matches
-                                if m.distance < matching_config['threshold'] * n.distance]
+                good_matches = [
+                    m for m, n in matches if m.distance < matching_config['threshold'] * n.distance
+                ]
             elif match_method == constants.MATCHING_NORM_HAMMING:
                 bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
                 good_matches = sorted(bf.match(des_0, des_ref), key=lambda x: x.distance)
@@ -313,8 +338,9 @@ class FeatureMatcher:
                 self.callbacks['warning']("failed to compute matches")
         if invalid_option:
             raise InvalidOptionError(
-                'match_method', match_method,
-                f". Valid options are: {constants.MATCHING_KNN}, {constants.MATCHING_NORM_HAMMING}"
+                'match_method',
+                match_method,
+                f". Valid options are: {constants.MATCHING_KNN}, {constants.MATCHING_NORM_HAMMING}",
             )
         return good_matches
 
@@ -326,8 +352,9 @@ class SubsamplingFeatureMatcher:
         self.callbacks = callbacks or {}
         self._last_subsampled_images = (None, None)
 
-    def match_images_with_fallback(self, img_ref, img_0, subsample=1, warning_callback=None,
-                                   frame_keys=None):
+    def match_images_with_fallback(
+        self, img_ref, img_0, subsample=1, warning_callback=None, frame_keys=None
+    ):
         """frame_keys: the frame numbers (ref, img_0), if the matcher has a feature cache."""
         final_subsample = subsample
         min_good_matches = self.alignment_config['min_good_matches']
@@ -339,10 +366,14 @@ class SubsamplingFeatureMatcher:
             else:
                 img_0_sub, img_ref_sub = img_0, img_ref
             self._last_subsampled_images = (img_ref_sub, img_0_sub)
-            keys = (None, None) if frame_keys is None else \
-                ((frame_keys[0], final_subsample), (frame_keys[1], final_subsample))
+            keys = (
+                (None, None)
+                if frame_keys is None
+                else ((frame_keys[0], final_subsample), (frame_keys[1], final_subsample))
+            )
             match_result = self.feature_matcher.match_images(
-                img_ref_sub, img_0_sub, keys, warning_callback)
+                img_ref_sub, img_0_sub, keys, warning_callback
+            )
             n_good_matches = match_result.n_good_matches()
             if n_good_matches >= min_good_matches or final_subsample == 1:
                 break
@@ -351,7 +382,8 @@ class SubsamplingFeatureMatcher:
                 s_str = 'es' if n_good_matches != 1 else ''
                 warning_callback(
                     f"only {n_good_matches} < {min_good_matches} "
-                    f"match{s_str} found, retrying without subsampling")
+                    f"match{s_str} found, retrying without subsampling"
+                )
         return match_result, final_subsample
 
     def get_last_subsampled_images(self):

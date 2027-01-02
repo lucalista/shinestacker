@@ -10,8 +10,10 @@ def test_settings_basic_functionality():
     with tempfile.TemporaryDirectory() as temp_dir:
         with patch('shinestacker.config.settings.QStandardPaths') as MockQStandardPaths:
             MockQStandardPaths.writableLocation.return_value = temp_dir
-            with patch('shinestacker.config.constants.constants') as mock_constants, \
-                 patch('shinestacker.config.gui_constants.gui_constants') as mock_gui_constants:
+            with (
+                patch('shinestacker.config.constants.constants') as mock_constants,
+                patch('shinestacker.config.gui_constants.gui_constants') as mock_gui_constants,
+            ):
                 mock_constants.DEFAULT_EXPERT_OPTIONS = True
                 mock_constants.DEFAULT_VIEW_STRATEGY = "default_view"
                 mock_constants.DEFAULT_MAX_FWK_THREADS = 4
@@ -34,9 +36,11 @@ def test_settings_basic_functionality():
 
 def test_settings_file_operations():
     with tempfile.TemporaryDirectory() as temp_dir:
-        with patch('shinestacker.config.settings.QStandardPaths') as MockQStandardPaths, \
-             patch('shinestacker.config.constants.constants') as mock_constants, \
-             patch('shinestacker.config.gui_constants.gui_constants') as mock_gui_constants:
+        with (
+            patch('shinestacker.config.settings.QStandardPaths') as MockQStandardPaths,
+            patch('shinestacker.config.constants.constants') as mock_constants,
+            patch('shinestacker.config.gui_constants.gui_constants') as mock_gui_constants,
+        ):
             MockQStandardPaths.writableLocation.return_value = temp_dir
             mock_constants.DEFAULT_EXPERT_OPTIONS = True
             mock_constants.DEFAULT_VIEW_STRATEGY = "default"
@@ -84,9 +88,11 @@ def test_settings_persistence():
 
 def test_settings_extra_keys_filtered():
     with tempfile.TemporaryDirectory() as temp_dir:
-        with patch('shinestacker.config.settings.QStandardPaths') as MockQStandardPaths, \
-             patch('shinestacker.config.constants.constants') as mock_constants, \
-             patch('shinestacker.config.gui_constants.gui_constants') as mock_gui_constants:
+        with (
+            patch('shinestacker.config.settings.QStandardPaths') as MockQStandardPaths,
+            patch('shinestacker.config.constants.constants') as mock_constants,
+            patch('shinestacker.config.gui_constants.gui_constants') as mock_gui_constants,
+        ):
             MockQStandardPaths.writableLocation.return_value = temp_dir
             mock_constants.DEFAULT_EXPERT_OPTIONS = True
             mock_constants.DEFAULT_VIEW_STRATEGY = "default"
@@ -108,8 +114,8 @@ def test_settings_extra_keys_filtered():
                 'extra_top_level_key': 'should_be_removed',
                 'combined_actions_params': {
                     'max_threads': 10,
-                    'extra_nested_key': 'should_be_removed'
-                }
+                    'extra_nested_key': 'should_be_removed',
+                },
             }
             file_path = os.path.join(temp_dir, "test-settings.txt")
             with open(file_path, 'w', encoding="utf-8") as f:
@@ -135,10 +141,7 @@ def test_settings_numpy_type_protection():
                 'test_numpy_float64': np.float64(1.5),
                 'test_numpy_float32': np.float32(2.5),
                 'test_numpy_bool': np.bool_(True),
-                'nested_structure': {
-                    'numpy_val': np.int64(99),
-                    'regular_val': 'test'
-                }
+                'nested_structure': {'numpy_val': np.int64(99), 'regular_val': 'test'},
             }
             with patch('shinestacker.config.settings.DEFAULTS', problematic_defaults):
                 Settings._instance = None

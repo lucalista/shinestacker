@@ -5,8 +5,8 @@ import traceback
 import copy
 import numpy as np
 from PySide6.QtCore import QStandardPaths
-from .. config.defaults import DEFAULTS
-from .. core.serialization import normalize_legacy, write_json_atomic
+from ..config.defaults import DEFAULTS
+from ..core.serialization import normalize_legacy, write_json_atomic
 
 CURRENT_SETTINGS_FILE_VERSION = 1
 
@@ -101,6 +101,7 @@ class Settings(StdPathFile):
                     elif value != default[key]:
                         diff[key] = value
             return diff
+
         return diff_dict(self.settings, self.defaults)
 
     @classmethod
@@ -125,10 +126,7 @@ class Settings(StdPathFile):
             os.makedirs(config_dir, exist_ok=True)
             diff_settings = self._get_diff_from_defaults()
             serializable_diff = self._convert_to_python_types(diff_settings)
-            json_data = {
-                'version': CURRENT_SETTINGS_FILE_VERSION,
-                'settings': serializable_diff
-            }
+            json_data = {'version': CURRENT_SETTINGS_FILE_VERSION, 'settings': serializable_diff}
             write_json_atomic(self.get_file_path(), json_data)
         except IOError as e:
             raise e

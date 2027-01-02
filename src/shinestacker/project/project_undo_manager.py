@@ -17,8 +17,9 @@ class ProjectUndoManager(QObject):
             'description': description,
             'action_type': action_type if action_type else '',
             'old_position': old_position if old_position else (-1, -1, -1),
-            'new_position': new_position if new_position else (
-                old_position if old_position else (-1, -1, -1))
+            'new_position': new_position
+            if new_position
+            else (old_position if old_position else (-1, -1, -1)),
         }
         self._undo_buffer.append(entry)
         self.clear_redo()

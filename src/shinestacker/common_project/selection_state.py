@@ -43,7 +43,8 @@ class SelectionState:
 
     def copy_from(self, other_state):
         self.set_indices(
-            other_state.job_index, other_state.action_index, other_state.subaction_index)
+            other_state.job_index, other_state.action_index, other_state.subaction_index
+        )
 
     def get_indices(self):
         return (self.job_index, self.action_index, self.subaction_index)

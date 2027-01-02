@@ -11,12 +11,15 @@ class ImageViewer(QWidget):
         super().__init__(parent)
         self.status = ImageViewStatus()
         self._strategies = {
-            'overlaid':
-                OverlaidView(layer_collection, self.status, brush_tool, paint_area_manager, self),
-            'sidebyside':
-                SideBySideView(layer_collection, self.status, brush_tool, paint_area_manager, self),
-            'topbottom':
-                TopBottomView(layer_collection, self.status, brush_tool, paint_area_manager, self)
+            'overlaid': OverlaidView(
+                layer_collection, self.status, brush_tool, paint_area_manager, self
+            ),
+            'sidebyside': SideBySideView(
+                layer_collection, self.status, brush_tool, paint_area_manager, self
+            ),
+            'topbottom': TopBottomView(
+                layer_collection, self.status, brush_tool, paint_area_manager, self
+            ),
         }
         for strategy in self._strategies.values():
             strategy.hide()
@@ -131,10 +134,15 @@ class ImageViewer(QWidget):
             st.set_cursor_style(style)
 
     def connect_signals(
-            self, handle_temp_view, end_copy_brush_area,
-            handle_brush_size_change, handle_brush_hardness_change,
-            handle_brush_opacity_change, handle_brush_flow_change,
-            handle_needs_update):
+        self,
+        handle_temp_view,
+        end_copy_brush_area,
+        handle_brush_size_change,
+        handle_brush_hardness_change,
+        handle_brush_opacity_change,
+        handle_brush_flow_change,
+        handle_needs_update,
+    ):
         for st in self._strategies.values():
             st.temp_view_requested.connect(handle_temp_view)
             st.end_copy_brush_area_requested.connect(end_copy_brush_area)

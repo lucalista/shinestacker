@@ -2,10 +2,10 @@
 import os
 from PySide6.QtCore import Qt, QEvent, QSize, Signal
 from PySide6.QtWidgets import QListWidget, QListWidgetItem, QLabel, QSizePolicy
-from .. config.constants import constants
-from .. gui.colors import ColorPalette
-from .. gui.project_model import get_action_input_path, get_action_output_path
-from .. common_project.selection_state import SelectionState
+from ..config.constants import constants
+from ..gui.colors import ColorPalette
+from ..gui.project_model import get_action_input_path, get_action_output_path
+from ..common_project.selection_state import SelectionState
 
 
 class HandCursorListWidget(QListWidget):
@@ -44,6 +44,7 @@ class HandCursorListWidget(QListWidget):
             event.accept()
         else:
             super().keyPressEvent(event)
+
     # pylint: enable=C0103
 
 
@@ -104,10 +105,12 @@ class ListContainer:
         self.set_style_sheet(dark_theme)
 
     def set_style_sheet(self, dark_theme):
-        self._current_focused_style = self._focused_style_dark if dark_theme \
-            else self._focused_style_light
-        self._current_unfocused_style = self._unfocused_style_dark if dark_theme \
-            else self._unfocused_style_light
+        self._current_focused_style = (
+            self._focused_style_dark if dark_theme else self._focused_style_light
+        )
+        self._current_unfocused_style = (
+            self._unfocused_style_dark if dark_theme else self._unfocused_style_light
+        )
         self.update_focus_styles()
 
     def update_focus_styles(self):
@@ -200,9 +203,11 @@ class ListContainer:
             in_path = ".../" + os.path.basename(in_path)
         if os.path.isabs(out_path):
             out_path = ".../" + os.path.basename(out_path)
-        return f"{txt} [{ico}{action.type_name}]" + \
-               (f" - 📁 <i>{in_path}</i> → 📂 <i>{out_path}</i>"
-                if long_name and not is_sub_action else "")
+        return f"{txt} [{ico}{action.type_name}]" + (
+            f" - 📁 <i>{in_path}</i> → 📂 <i>{out_path}</i>"
+            if long_name and not is_sub_action
+            else ""
+        )
 
     def add_list_item(self, widget_list, action, is_sub_action, position=None):
         if action.type_name == constants.ACTION_JOB:
@@ -212,8 +217,8 @@ class ListContainer:
         item = QListWidgetItem()
         item.setText('')
         item.setToolTip(
-            "<b>Double-click:</b> configure parameters<br>"
-            "<b>Right-click:</b> show menu")
+            "<b>Double-click:</b> configure parameters<br><b>Right-click:</b> show menu"
+        )
         item.setData(Qt.ItemDataRole.UserRole, True)
         if position is None:
             widget_list.addItem(item)

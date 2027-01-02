@@ -40,9 +40,11 @@ def test_set_and_get():
 
 def test_loads_defaults():
     with tempfile.TemporaryDirectory() as temp_dir:
-        with patch('shinestacker.config.settings.QStandardPaths') as MockQStandardPaths, \
-             patch('shinestacker.config.constants.constants') as mock_constants, \
-             patch('shinestacker.config.gui_constants.gui_constants') as mock_gui_constants:
+        with (
+            patch('shinestacker.config.settings.QStandardPaths') as MockQStandardPaths,
+            patch('shinestacker.config.constants.constants') as mock_constants,
+            patch('shinestacker.config.gui_constants.gui_constants') as mock_gui_constants,
+        ):
             MockQStandardPaths.writableLocation.return_value = temp_dir
             mock_constants.DEFAULT_EXPERT_OPTIONS = True
             mock_constants.DEFAULT_VIEW_STRATEGY = "default_view"
@@ -60,8 +62,9 @@ def test_loads_defaults():
             assert instance.config == settings.settings
 
 
-@pytest.mark.parametrize("action_type", [constants.ACTION_FOCUSSTACK,
-                                         constants.ACTION_FOCUSSTACKBUNCH])
+@pytest.mark.parametrize(
+    "action_type", [constants.ACTION_FOCUSSTACK, constants.ACTION_FOCUSSTACKBUNCH]
+)
 def test_halo_defaults_for_new_actions(tmp_path, monkeypatch, action_type):
     monkeypatch.setattr(Settings, '_instance', None)
     monkeypatch.setattr(Settings, '_observers', [])

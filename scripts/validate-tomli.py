@@ -1,4 +1,5 @@
 import sys
+
 try:
     import tomllib
 except ImportError:

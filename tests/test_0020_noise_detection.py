@@ -1,5 +1,6 @@
 import os
 import matplotlib
+
 matplotlib.use('Agg')
 import logging
 from PIL import Image
@@ -14,8 +15,10 @@ def check_fail_size(extension, directory, ExepctionType, files):
     logger = logging.getLogger()
     shape_err = False
     try:
-        mean_image(["output/" + directory + f"/image{i}." + extension for i in files],
-                   message_callback=lambda i, path: logger.info(path))
+        mean_image(
+            ["output/" + directory + f"/image{i}." + extension for i in files],
+            message_callback=lambda i, path: logger.info(path),
+        )
     except ExepctionType:
         shape_err = True
     assert shape_err
@@ -33,7 +36,7 @@ def test_detect_fail_1():
     setup_logging(
         console_level=logging.DEBUG,
         file_level=logging.DEBUG,
-        log_file=f"logs/{constants.APP_STRING.lower()}.log"
+        log_file=f"logs/{constants.APP_STRING.lower()}.log",
     )
     os.makedirs('output/img-jpg-wrong-size', exist_ok=True)
     img1 = Image.new('RGB', (400, 600), color='black')
@@ -96,9 +99,13 @@ def test_detect_norm_rgb():
 def test_correct():
     try:
         job = StackJob("job", "examples/", input_path="input/img-jpg", callbacks='tqdm')
-        job.add_action(CombinedActions("noise",
-                                       [MaskNoise(noise_mask='noise-map/hot_pixels.png')],
-                                       output_path="output/img-noise-corr"))
+        job.add_action(
+            CombinedActions(
+                "noise",
+                [MaskNoise(noise_mask='noise-map/hot_pixels.png')],
+                output_path="output/img-noise-corr",
+            )
+        )
         job.run()
     except Exception:
         assert False
@@ -107,9 +114,13 @@ def test_correct():
 def test_invalid_input():
     try:
         job = StackJob("job", "examples/", input_path="input/xxx", callbacks='tqdm')
-        job.add_action(CombinedActions("noise",
-                                       [MaskNoise(noise_mask='noise-map/hot_pixels.png')],
-                                       output_path="output/img-noise-corr"))
+        job.add_action(
+            CombinedActions(
+                "noise",
+                [MaskNoise(noise_mask='noise-map/hot_pixels.png')],
+                output_path="output/img-noise-corr",
+            )
+        )
         job.run()
         assert False
     except Exception as e:

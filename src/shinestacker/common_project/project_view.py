@@ -5,13 +5,17 @@ import traceback
 from PySide6.QtCore import Signal, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QWidget, QMenu, QMessageBox
-from .. core.core_utils import running_under_windows, running_under_macos, external_process_env
-from .. config.app_config import AppConfig
-from .. config.constants import constants
-from .. gui.gui_logging import LogManager
-from .. gui.action_config_dialog import ActionConfigDialog
-from .. gui.project_model import (
-    get_retouch_path, get_action_working_path, get_action_input_path, get_action_output_path)
+from ..core.core_utils import running_under_windows, running_under_macos, external_process_env
+from ..config.app_config import AppConfig
+from ..config.constants import constants
+from ..gui.gui_logging import LogManager
+from ..gui.action_config_dialog import ActionConfigDialog
+from ..gui.project_model import (
+    get_retouch_path,
+    get_action_working_path,
+    get_action_input_path,
+    get_action_output_path,
+)
 from .project_handler import ProjectHandler
 
 
@@ -90,9 +94,7 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
                         )
                     except (OSError, FileNotFoundError) as e:
                         QMessageBox.warning(
-                            self,
-                            "Cannot Open Path",
-                            f"Failed to open '{p}' with '{cmd}'.\n\n{e}"
+                            self, "Cannot Open Path", f"Failed to open '{p}' with '{cmd}'.\n\n{e}"
                         )
 
     def browse_working_path(self):
@@ -115,17 +117,17 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
                     return current
                 current = current.parent()
             return None
+
         parent = find_parent(self, "mainWindow")
         if parent:
             if hasattr(parent, 'retouch_callback'):
                 parent.retouch_callback(retouch_path)
             else:
-                self._show_retouch_error(
-                    "Main window found but has no retouch_callback")
+                self._show_retouch_error("Main window found but has no retouch_callback")
         else:
             self._show_retouch_error(
-                "Cannot find main window. "
-                "Ensure MainWindow has objectName='mainWindow'")
+                "Cannot find main window. Ensure MainWindow has objectName='mainWindow'"
+            )
 
     def run_retouch_job(self, job):
         retouch_paths = get_retouch_path(job)
@@ -136,8 +138,9 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
         current_index = self.current_job_index()
         if current_index < 0:
             msg = "No Job Selected" if self.num_project_jobs() > 0 else "No Job Added"
-            QMessageBox.warning(self.parent() if self.parent() else self,
-                                msg, "Please select a job first.")
+            QMessageBox.warning(
+                self.parent() if self.parent() else self, msg, "Please select a job first."
+            )
             return False
         job = self.project_job(current_index)
         self.run_retouch_job(job)
@@ -166,8 +169,9 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
         pass
 
     def _show_retouch_error(self, message):
-        QMessageBox.warning(self, "Retouch Error",
-                            f"{message}\n\nRetouch functionality may not be available.")
+        QMessageBox.warning(
+            self, "Retouch Error", f"{message}\n\nRetouch functionality may not be available."
+        )
 
     def create_common_context_menu(self, current_action):
         menu = QMenu(self)
@@ -177,17 +181,19 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
         except Exception:
             traceback.print_exc()
             QMessageBox.warning(
-                self, "Missing Configuration",
+                self,
+                "Missing Configuration",
                 f"Job '{current_action.params.get('name', 'Unnamed')}' "
                 "has no working path specified.\n"
-                "Please edit the job configuration to set a working path."
+                "Please edit the job configuration to set a working path.",
             )
         return menu
 
     def _add_path_browsing_actions(self, menu, current_action):
         self.current_action_working_path, name = get_action_working_path(current_action)
-        if self.current_action_working_path != '' and \
-                os.path.exists(self.current_action_working_path):
+        if self.current_action_working_path != '' and os.path.exists(
+            self.current_action_working_path
+        ):
             action_name = "Browse Working Path" + (f" > {name}" if name != '' else '')
             self.browse_working_path_action = QAction(action_name)
             self.browse_working_path_action.triggered.connect(self.browse_working_path)
@@ -196,7 +202,8 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
         if ip != '':
             ips = ip.split(constants.PATH_SEPARATOR)
             self.current_action_input_path = constants.PATH_SEPARATOR.join(
-                [f"{self.current_action_working_path}/{ip}" for ip in ips])
+                [f"{self.current_action_working_path}/{ip}" for ip in ips]
+            )
             p_exists = False
             for p in self.current_action_input_path.split(constants.PATH_SEPARATOR):
                 if os.path.exists(p):
@@ -204,9 +211,10 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
                     break
             if p_exists:
                 action_name = "Browse Input Path" + (f" > {name}" if name != '' else '')
-                n_files = [f"{len(next(os.walk(p))[2])}"
-                           for p in
-                           self.current_action_input_path.split(constants.PATH_SEPARATOR)]
+                n_files = [
+                    f"{len(next(os.walk(p))[2])}"
+                    for p in self.current_action_input_path.split(constants.PATH_SEPARATOR)
+                ]
                 s = "" if len(n_files) == 1 and n_files[0] == 1 else "s"
                 action_name += " (" + ", ".join(n_files) + f" file{s})"
                 self.browse_input_path_action = QAction(action_name)
@@ -229,7 +237,8 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
                 menu.addSeparator()
                 self.job_retouch_path_action = QAction("Retouch Job Output")
                 self.job_retouch_path_action.triggered.connect(
-                    lambda: self.run_retouch_path(retouch_path))
+                    lambda: self.run_retouch_path(retouch_path)
+                )
                 menu.addAction(self.job_retouch_path_action)
 
     def action_config_dialog(self, action):
@@ -272,17 +281,14 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
                     path_counter[norm_path] = [action_idx]
         for path, indices in path_counter.items():
             if len(indices) > 1:
-                action_names = [job.sub_actions[idx].params.get(
-                    'name', f'Action {idx}') for idx in indices]
-                duplicates.append({
-                    'path': path,
-                    'indices': indices,
-                    'action_names': action_names
-                })
+                action_names = [
+                    job.sub_actions[idx].params.get('name', f'Action {idx}') for idx in indices
+                ]
+                duplicates.append({'path': path, 'indices': indices, 'action_names': action_names})
         return {
             'valid': len(duplicates) == 0,
             'job_name': job.params.get('name', 'Unnamed Job'),
-            'duplicates': duplicates
+            'duplicates': duplicates,
         }
 
     def validate_output_paths_for_project(self):
@@ -299,16 +305,20 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
         msg_box = QMessageBox(self.parent() if self.parent() else self)
         msg_box.setIcon(QMessageBox.Warning)
         if is_single_job:
-            msg_box.setWindowTitle(
-                f"Duplicate Output Paths in '{validation_result['job_name']}'")
-            msg_text = f"Job '{validation_result['job_name']}' has " \
-                       f"{len(validation_result['duplicates'])} duplicate output path(s)."
+            msg_box.setWindowTitle(f"Duplicate Output Paths in '{validation_result['job_name']}'")
+            msg_text = (
+                f"Job '{validation_result['job_name']}' has "
+                f"{len(validation_result['duplicates'])} duplicate output path(s)."
+            )
         else:
             msg_box.setWindowTitle("Duplicate Output Paths in Project")
-            msg_text = f"Project has {len(validation_result['duplicates'])} " \
-                       "duplicate output path(s)."
-        msg_box.setText(msg_text + "\n\nThis may cause data overwrites "
-                        "and progress tracking issues.\n\nDo you want to continue anyway?")
+            msg_text = (
+                f"Project has {len(validation_result['duplicates'])} duplicate output path(s)."
+            )
+        msg_box.setText(
+            msg_text + "\n\nThis may cause data overwrites "
+            "and progress tracking issues.\n\nDo you want to continue anyway?"
+        )
         details = "Duplicate output paths:\n"
         for dup in validation_result['duplicates']:
             if is_single_job:
@@ -341,7 +351,7 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
                 "Modifying the project requires stopping the current run.\n\n"
                 "Are you sure you want to stop the run and continue?",
                 QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No
+                QMessageBox.No,
             )
             if reply == QMessageBox.Yes:
                 self.stop()
@@ -356,8 +366,9 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
         current_index = self.current_job_index()
         if current_index < 0:
             msg = "No Job Selected" if self.num_project_jobs() > 0 else "No Job Added"
-            QMessageBox.warning(self.parent() if self.parent() else self,
-                                msg, "Please select a job first.")
+            QMessageBox.warning(
+                self.parent() if self.parent() else self, msg, "Please select a job first."
+            )
             return False
         job = self.project_job(current_index)
         validation_result = self.validate_output_paths_for_job(job)
@@ -366,9 +377,11 @@ class ProjectView(QWidget, LogManager, ProjectHandler):
             if not proceed:
                 return False
         if not job.enabled():
-            QMessageBox.warning(self.parent() if self.parent() else self,
-                                "Can't run Job",
-                                f"Job {job.params['name']} is disabled.")
+            QMessageBox.warning(
+                self.parent() if self.parent() else self,
+                "Can't run Job",
+                f"Job {job.params['name']} is disabled.",
+            )
             return False
         return self._start_job_worker(current_index, job)
 

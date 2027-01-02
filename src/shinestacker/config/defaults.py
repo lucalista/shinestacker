@@ -21,22 +21,14 @@ DEFAULTS = {
     'raw_formats': {
         'auto_bright': True,
         'auto_bright_thr': 1.0,  # %
-        'output_colorspace': 'sRGB',    # 'sRGB' | 'Rec2020' | 'ACES' | 'ProPhoto'
-        'output_gamma': 'sRGB',         # 'sRGB' | 'linear'
+        'output_colorspace': 'sRGB',  # 'sRGB' | 'Rec2020' | 'ACES' | 'ProPhoto'
+        'output_gamma': 'sRGB',  # 'sRGB' | 'linear'
         'demosaic_algorithm': 'AHD',
         # 'AHD' | 'DCB' | 'VNG' | 'PPG' | 'AAHC' | 'AFD' | 'VCD' | 'VCD+AHD' | 'LMMSE' | 'AMAZE'
     },
-    'sequential_task': {
-        'max_threads': 8,
-        'chunk_submit': True
-    },
-    'image_sequence_manager': {
-        'reverse_order': False,
-        'plots_path': 'plots'
-    },
-    'reference_frame_task': {
-        'step_process': True
-    },
+    'sequential_task': {'max_threads': 8, 'chunk_submit': True},
+    'image_sequence_manager': {'reverse_order': False, 'plots_path': 'plots'},
+    'reference_frame_task': {'step_process': True},
     'combined_actions_params': {
         'max_threads': int(min(os.cpu_count() or 4, 256)),
     },
@@ -85,7 +77,7 @@ DEFAULTS = {
         'corr_map': 'LINEAR',
         'channel': 'LUMI',
         'mask_size': 0,
-        'intensity_interval': {'min': 0, 'max': -1}
+        'intensity_interval': {'min': 0, 'max': -1},
     },
     'stacker': 'Pyramid',
     'focus_stack_params': {
@@ -98,7 +90,7 @@ DEFAULTS = {
         'denoise_amount': 0.0,
         'sharpen_amount_percent': 0.0,
         'sharpen_radius': 1.0,
-        'sharpen_threshold': 0.0
+        'sharpen_threshold': 0.0,
     },
     'focus_stack_bunch_params': {
         'memory_limit': 8,  # GB
@@ -107,9 +99,9 @@ DEFAULTS = {
         'overlap': 2,
         'prefix': "bunch_",
         'output_file_template': "{input_prefix}{input_min}-{input_max}_"
-                                "{input_count}frames_bunch-{bunch_index:03d}",
+        "{input_count}frames_bunch-{bunch_index:03d}",
         'naming_mode': 'PREFIX',  # or 'TEMPLATE' - user can change default
-        'plot_stack': True
+        'plot_stack': True,
     },
     'depth_map_params': {
         'mode': 'auto',
@@ -126,7 +118,7 @@ DEFAULTS = {
         'energy_gauss_sigma': 0.0,  # px, 0 = off
         'pyramid_smooth_size': 1,
         'temperature': 0.0,
-        'plot_depth_map': False
+        'plot_depth_map': False,
     },
     'pyramid_params': {
         'method': 'rgb',
@@ -142,7 +134,7 @@ DEFAULTS = {
         'min_n_tiled_layers': 1,
         'halo_reduction': False,
         'halo_min_level': 1,
-        'halo_smoothing': 8.0
+        'halo_smoothing': 8.0,
     },
     'noise_detection_params': {
         'method': 'norm_lab',
@@ -154,19 +146,13 @@ DEFAULTS = {
         'plot_histograms': False,
         'use_lab_space': True,
     },
-    'mask_noise_params': {
-        'kernel_size': 3,
-        'method': 'MEAN',
-        'max_noisy_pxls': 2000
-    },
+    'mask_noise_params': {'kernel_size': 3, 'method': 'MEAN', 'max_noisy_pxls': 2000},
     'vignetting_params': {
         'r_steps': 100,
         'black_threshold': 1.0,
         'max_correction': 1.0,
         'subsample': 0,
-        'fast_subsampling': False
+        'fast_subsampling': False,
     },
-    'multilayer_params': {
-        'file_reverse_order': True
-    }
+    'multilayer_params': {'file_reverse_order': True},
 }

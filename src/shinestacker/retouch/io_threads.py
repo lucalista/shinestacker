@@ -5,8 +5,8 @@ import os
 import traceback
 import cv2
 from PySide6.QtCore import QThread, Signal
-from .. algorithms.utils import read_img, validate_image, get_img_metadata
-from .. algorithms.multilayer import write_multilayer_tiff_from_images
+from ..algorithms.utils import read_img, validate_image, get_img_metadata
+from ..algorithms.multilayer import write_multilayer_tiff_from_images
 
 
 class FileMultilayerSaver(QThread):
@@ -21,8 +21,7 @@ class FileMultilayerSaver(QThread):
 
     def run(self):
         try:
-            write_multilayer_tiff_from_images(
-                self.images_dict, self.path, exif_path=self.exif_path)
+            write_multilayer_tiff_from_images(self.images_dict, self.path, exif_path=self.exif_path)
             self.finished.emit()
         except Exception as e:
             traceback.print_exc()

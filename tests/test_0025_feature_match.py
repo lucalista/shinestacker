@@ -5,13 +5,18 @@ import numpy as np
 import cv2
 from shinestacker.config.constants import constants
 from shinestacker.algorithms.feature_match import (
-    FeatureCache, FeatureMatcher, DEFAULT_FEATURE_CONFIG, DEFAULT_MATCHING_CONFIG)
+    FeatureCache,
+    FeatureMatcher,
+    DEFAULT_FEATURE_CONFIG,
+    DEFAULT_MATCHING_CONFIG,
+)
 
 
 def test_constructor_default():
     print("Testing FeatureMatcher constructor with default parameters...")
     matcher = FeatureMatcher(
-        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG)
+        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG
+    )
     assert matcher.feature_config == DEFAULT_FEATURE_CONFIG
     assert matcher.matching_config == DEFAULT_MATCHING_CONFIG
     assert matcher.callbacks == {}
@@ -24,12 +29,9 @@ def test_constructor_custom_config():
     print("Testing FeatureMatcher constructor with custom parameters...")
     custom_feature_config = {
         'detector': constants.DETECTOR_SIFT,
-        'descriptor': constants.DESCRIPTOR_SIFT
+        'descriptor': constants.DESCRIPTOR_SIFT,
     }
-    custom_matching_config = {
-        'match_method': constants.MATCHING_KNN,
-        'threshold': 0.7
-    }
+    custom_matching_config = {'match_method': constants.MATCHING_KNN, 'threshold': 0.7}
 
     def dummy_callback(msg):
         print(f"Callback: {msg}")
@@ -38,7 +40,7 @@ def test_constructor_custom_config():
     matcher = FeatureMatcher(
         feature_config=custom_feature_config,
         matching_config=custom_matching_config,
-        callbacks=callbacks
+        callbacks=callbacks,
     )
     assert matcher.feature_config['detector'] == constants.DETECTOR_SIFT
     assert matcher.feature_config['descriptor'] == constants.DESCRIPTOR_SIFT
@@ -54,11 +56,12 @@ def test_constructor_invalid_config():
     print("Testing FeatureMatcher constructor with invalid configuration...")
     invalid_feature_config = {
         'detector': constants.DETECTOR_SIFT,
-        'descriptor': constants.DESCRIPTOR_ORB  # Invalid combo
+        'descriptor': constants.DESCRIPTOR_ORB,  # Invalid combo
     }
     try:
         matcher = FeatureMatcher(
-            feature_config=invalid_feature_config, matching_config=DEFAULT_MATCHING_CONFIG)
+            feature_config=invalid_feature_config, matching_config=DEFAULT_MATCHING_CONFIG
+        )
         assert False, "Should have raised an exception for invalid config"
         assert matcher is not None
     except ValueError as e:
@@ -84,7 +87,8 @@ def test_detect_and_compute_basic():
     test_image[20:80, 20:40] = 255  # Vertical bar
     test_image[20:40, 20:80] = 255  # Horizontal bar
     matcher = FeatureMatcher(
-        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG)
+        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG
+    )
     kp, des = matcher.detect_and_compute(test_image)
     assert kp is not None, "Keypoints should not be None"
     if len(kp) > 0:
@@ -104,12 +108,12 @@ def test_detect_and_compute_different_detectors():
     ]
     for combo in combinations:
         try:
-            matcher = FeatureMatcher(
-                feature_config=combo, matching_config=DEFAULT_MATCHING_CONFIG)
+            matcher = FeatureMatcher(feature_config=combo, matching_config=DEFAULT_MATCHING_CONFIG)
             kp, des = matcher.detect_and_compute(test_image)
             assert kp is not None, f"Keypoints should not be None for {combo}"
-            assert des is None or des.shape[0] == len(kp), \
+            assert des is None or des.shape[0] == len(kp), (
                 f"Descriptor count should match keypoints for {combo}"
+            )
             print(f"✓ {combo['detector']}-{combo['descriptor']}: {len(kp)} keypoints: PASS")
         except Exception as e:
             print(f"✗ {combo['detector']}-{combo['descriptor']}: {e}")
@@ -121,7 +125,8 @@ def test_detect_and_compute_grayscale():
     test_image[20:80, 20:40] = 255  # Vertical bar
     test_image[20:40, 20:80] = 255  # Horizontal bar
     matcher = FeatureMatcher(
-        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG)
+        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG
+    )
     kp, des = matcher.detect_and_compute(test_image)
     assert kp is not None, "Should work with grayscale images"
     if len(kp) > 0:
@@ -137,7 +142,8 @@ def test_detect_and_compute_empty_image():
     print("Testing detect_and_compute with empty image...")
     test_image = np.zeros((50, 50, 3), dtype=np.uint8)  # All black
     matcher = FeatureMatcher(
-        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG)
+        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG
+    )
     kp, des = matcher.detect_and_compute(test_image)
     assert kp is not None, "Should handle empty image without crashing"
     assert len(kp) == 0, "Empty image should have 0 keypoints"
@@ -151,9 +157,10 @@ def test_detect_and_compute_with_real_image():
     for i in range(0, 100, 20):
         for j in range(0, 100, 20):
             if (i // 20 + j // 20) % 2 == 0:
-                test_image[i:i + 10, j:j + 10] = 255
+                test_image[i : i + 10, j : j + 10] = 255
     matcher = FeatureMatcher(
-        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG)
+        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG
+    )
     kp, des = matcher.detect_and_compute(test_image)
     assert kp is not None, "Keypoints should not be None"
     assert len(kp) > 0, "Chessboard pattern should produce keypoints"
@@ -169,7 +176,8 @@ def test_match_images_basic():
     cv2.rectangle(img1, (20, 20), (40, 40), (255, 255, 255), -1)
     cv2.rectangle(img2, (25, 25), (45, 45), (255, 255, 255), -1)
     matcher = FeatureMatcher(
-        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG)
+        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG
+    )
     match_result = matcher.match_images(img1, img2)
     assert match_result is not None
     assert hasattr(match_result, 'kp_0')
@@ -184,7 +192,8 @@ def test_match_images_no_features():
     img1 = np.zeros((100, 100, 3), dtype=np.uint8)
     img2 = np.zeros((100, 100, 3), dtype=np.uint8)
     matcher = FeatureMatcher(
-        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG)
+        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG
+    )
     match_result = matcher.match_images(img1, img2)
     assert match_result is not None
     assert match_result.n_good_matches() == 0
@@ -197,11 +206,10 @@ def test_match_features_knn():
     matcher = FeatureMatcher(
         feature_config={
             'detector': constants.DETECTOR_SIFT,
-            'descriptor': constants.DESCRIPTOR_SIFT
+            'descriptor': constants.DESCRIPTOR_SIFT,
         },
-        matching_config={
-            'match_method': constants.MATCHING_KNN
-        })
+        matching_config={'match_method': constants.MATCHING_KNN},
+    )
     des1 = np.random.random((10, 128)).astype(np.float32)
     des2 = np.random.random((10, 128)).astype(np.float32)
     good_matches = matcher.match_features(des1, des2)
@@ -213,7 +221,8 @@ def test_match_features_hamming():
     print("Testing match_features with Hamming method...")
     matcher = FeatureMatcher(
         feature_config=DEFAULT_FEATURE_CONFIG,
-        matching_config={'match_method': constants.MATCHING_NORM_HAMMING})
+        matching_config={'match_method': constants.MATCHING_NORM_HAMMING},
+    )
     des1 = np.random.randint(0, 255, (10, 32), dtype=np.uint8)
     des2 = np.random.randint(0, 255, (10, 32), dtype=np.uint8)
     good_matches = matcher.match_features(des1, des2)
@@ -224,7 +233,8 @@ def test_match_features_hamming():
 def test_match_features_empty_descriptors():
     print("Testing match_features with empty descriptors...")
     matcher = FeatureMatcher(
-        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG)
+        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG
+    )
     des1 = np.array([]).reshape(0, 128).astype(np.float32)
     des2 = np.random.random((10, 128)).astype(np.float32)
     good_matches = matcher.match_features(des1, des2)
@@ -239,7 +249,8 @@ def test_match_features_empty_descriptors():
 def test_match_features_different_sizes():
     print("Testing match_features with different descriptor sizes...")
     matcher = FeatureMatcher(
-        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG)
+        feature_config=DEFAULT_FEATURE_CONFIG, matching_config=DEFAULT_MATCHING_CONFIG
+    )
     des1 = np.random.random((5, 128)).astype(np.float32)
     des2 = np.random.random((8, 128)).astype(np.float32)
     good_matches = matcher.match_features(des1, des2)
@@ -292,8 +303,8 @@ def test_detect_and_compute_with_cache_key():
         kp_1, des_1 = matcher.detect_and_compute(img, (0, 1))
         kp_2, des_2 = matcher.detect_and_compute(img, (0, 1))
         assert spy.call_count == 1
-        matcher.detect_and_compute(img)                 # no key: not cached
-        matcher.detect_and_compute(img, (1, 1))         # another frame
+        matcher.detect_and_compute(img)  # no key: not cached
+        matcher.detect_and_compute(img, (1, 1))  # another frame
         assert spy.call_count == 3
     assert kp_2 is kp_1 and des_2 is des_1
     assert len(kp_1) == len(kp_ref)

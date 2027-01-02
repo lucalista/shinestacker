@@ -28,8 +28,7 @@ class ProgressSignalHandler(QObject):
 
     @Slot(int, str, str)
     def handle_step_counts(self, _run_id, module_name, total_steps):
-        self._call_on_widget(
-            module_name, lambda w: w.show_progress(total_steps))
+        self._call_on_widget(module_name, lambda w: w.show_progress(total_steps))
 
     @Slot(int, str, str)
     def handle_after_step(self, _run_id, module_name, current_step):
@@ -46,6 +45,7 @@ class ProgressSignalHandler(QObject):
                 widget.progress_bar.start(1)
                 widget.progress_bar.setVisible(True)
                 self.scroll_to_widget(widget)
+
         self._call_on_widget(module_name, begin_func)
 
     @Slot(int, str)
@@ -70,6 +70,7 @@ class ProgressSignalHandler(QObject):
             if hasattr(widget, 'add_status_box'):
                 widget.add_status_box(module_name)
                 self.scroll_to_widget(widget)
+
         self._call_on_widget(module_name, add_status_func)
 
     @Slot(int, str, str, int)
@@ -78,6 +79,7 @@ class ProgressSignalHandler(QObject):
             if hasattr(widget, 'add_frame'):
                 widget.add_frame(module_name, filename, total_actions)
                 self.scroll_to_widget(widget)
+
         self._call_on_widget(module_name, add_frame_func)
 
     @Slot(int, str, str, int)
@@ -86,14 +88,15 @@ class ProgressSignalHandler(QObject):
             if hasattr(widget, 'update_frame_status'):
                 widget.update_frame_status(module_name, filename, status_id)
                 self.scroll_to_widget(widget)
+
         self._call_on_widget(module_name, update_frame_func)
 
     @Slot(int, str, str, int)
     def handle_set_total_actions(self, module_name, filename, total_actions):
         def set_total_func(widget):
             if hasattr(widget, 'set_frame_total_actions'):
-                widget.set_frame_total_actions(
-                    module_name, filename, total_actions)
+                widget.set_frame_total_actions(module_name, filename, total_actions)
+
         self._call_on_widget(module_name, set_total_func)
 
     @Slot(int, str, str, str, str)

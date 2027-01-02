@@ -1,7 +1,7 @@
 # pylint: disable=W0718
 import traceback
 import cv2
-from .. config.gui_constants import gui_constants
+from ..config.gui_constants import gui_constants
 from .layer_collection import LayerCollectionHandler
 
 
@@ -29,13 +29,20 @@ class TransfromationManager(LayerCollectionHandler):
         self.editor.mark_as_modified()
 
     def rotate_90_cw(self, undoable=True):
-        self.transform(lambda img: cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE),
-                       gui_constants.ROTATE_90_CW_LABEL, undoable)
+        self.transform(
+            lambda img: cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE),
+            gui_constants.ROTATE_90_CW_LABEL,
+            undoable,
+        )
 
     def rotate_90_ccw(self, undoable=True):
-        self.transform(lambda img: cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE),
-                       gui_constants.ROTATE_90_CCW_LABEL, undoable)
+        self.transform(
+            lambda img: cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE),
+            gui_constants.ROTATE_90_CCW_LABEL,
+            undoable,
+        )
 
     def rotate_180(self, undoable=True):
-        self.transform(lambda img: cv2.rotate(img, cv2.ROTATE_180),
-                       gui_constants.ROTATE_180_LABEL, undoable)
+        self.transform(
+            lambda img: cv2.rotate(img, cv2.ROTATE_180), gui_constants.ROTATE_180_LABEL, undoable
+        )

@@ -7,7 +7,8 @@ from shinestacker.core.framework import Job, SequentialTask
 class MySequence(SequentialTask):
     def __init__(self, name, enabled=True, max_threads=4, chunk_submit=True):
         SequentialTask.__init__(
-            self, name, enabled, max_threads=max_threads, chunk_submit=chunk_submit)
+            self, name, enabled, max_threads=max_threads, chunk_submit=chunk_submit
+        )
 
     def begin(self):
         super().begin()

@@ -1,15 +1,14 @@
 excludedimports = [
     # Keep only these 5 modules actually used:
     # PySide6.QtCore
-    # PySide6.QtGui  
+    # PySide6.QtGui
     # PySide6.QtPdf
     # PySide6.QtPdfWidgets
     # PySide6.QtWidgets
-    
     # Exclude everything else:
     'PySide6.Qt3DAnimation',
     'PySide6.Qt3DCore',
-    'PySide6.Qt3DExtras', 
+    'PySide6.Qt3DExtras',
     'PySide6.Qt3DInput',
     'PySide6.Qt3DLogic',
     'PySide6.Qt3DRender',

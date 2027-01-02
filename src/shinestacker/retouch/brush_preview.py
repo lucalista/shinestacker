@@ -17,8 +17,8 @@ def brush_profile(r, hardness):
     elif h < 0:
         k = 1.0 / (1.0 + hardness)
         result = np.where(
-            r < 1.0,
-            0.5 * (1.0 - np.cos(np.pi * np.power(1.0 - np.where(r < 1.0, r, 1.0), k))), 0.0)
+            r < 1.0, 0.5 * (1.0 - np.cos(np.pi * np.power(1.0 - np.where(r < 1.0, r, 1.0), k))), 0.0
+        )
     else:
         result = np.zeros_like(r)
     return result
@@ -29,7 +29,7 @@ def create_brush_mask(size, hardness_percent, opacity_percent):
     center = (size - 1) / 2.0
     h, o = hardness_percent / 100.0, opacity_percent / 100.0
     y, x = np.ogrid[:size, :size]
-    r = np.sqrt((x - center)**2 + (y - center)**2) / radius
+    r = np.sqrt((x - center) ** 2 + (y - center) ** 2) / radius
     mask = np.clip(brush_profile(r, h), 0.0, 1.0) * o
     return mask
 
@@ -89,14 +89,17 @@ class BrushPreviewItem(QGraphicsPixmapItem, LayerCollectionHandler):
                 self.hide()
                 return
             layer_area = self.get_layer_area(
-                self.current_layer(), visible_x, visible_y, visible_w, visible_h)
+                self.current_layer(), visible_x, visible_y, visible_w, visible_h
+            )
             master_area = self.get_layer_area(
-                self.master_layer(), visible_x, visible_y, visible_w, visible_h)
+                self.master_layer(), visible_x, visible_y, visible_w, visible_h
+            )
             if layer_area is None or master_area is None:
                 self.hide()
                 return
-            full_mask = create_brush_mask(size=size, hardness_percent=self.brush.hardness,
-                                          opacity_percent=self.brush.opacity)[:, :, np.newaxis]
+            full_mask = create_brush_mask(
+                size=size, hardness_percent=self.brush.hardness, opacity_percent=self.brush.opacity
+            )[:, :, np.newaxis]
             mask_x_start = max(0, -x)
             mask_y_start = max(0, -y)
             mask_x_end = mask_x_start + visible_w
@@ -104,16 +107,19 @@ class BrushPreviewItem(QGraphicsPixmapItem, LayerCollectionHandler):
             mask_area = full_mask[mask_y_start:mask_y_end, mask_x_start:mask_x_end]
             if self.brush.luminosity != 0:
                 lumi_scale = 1.0 + float(self.brush.luminosity) / 100.0
-                area = np.clip((layer_area * mask_area * lumi_scale +
-                                master_area * (1 - mask_area)) * 255.0,
-                               0, 255)
+                area = np.clip(
+                    (layer_area * mask_area * lumi_scale + master_area * (1 - mask_area)) * 255.0,
+                    0,
+                    255,
+                )
             else:
-                area = np.clip((layer_area * mask_area +
-                                master_area * (1 - mask_area)) * 255.0,
-                               0, 255)
+                area = np.clip(
+                    (layer_area * mask_area + master_area * (1 - mask_area)) * 255.0, 0, 255
+                )
             area = area.astype(np.uint8)
-            qimage = QImage(area.data, area.shape[1], area.shape[0],
-                            area.strides[0], QImage.Format_RGB888)
+            qimage = QImage(
+                area.data, area.shape[1], area.shape[0], area.strides[0], QImage.Format_RGB888
+            )
             mask = QPixmap(visible_w, visible_h)
             mask.fill(Qt.transparent)
             painter = QPainter(mask)
@@ -122,7 +128,8 @@ class BrushPreviewItem(QGraphicsPixmapItem, LayerCollectionHandler):
             center_x_in_visible = x_center - visible_x
             center_y_in_visible = y_center - visible_y
             painter.drawEllipse(
-                center_x_in_visible - radius, center_y_in_visible - radius, size, size)
+                center_x_in_visible - radius, center_y_in_visible - radius, size, size
+            )
             painter.end()
             pixmap = QPixmap.fromImage(qimage)
             final_pixmap = QPixmap(visible_w, visible_h)

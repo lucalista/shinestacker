@@ -19,7 +19,7 @@ Arguments for the ```AlignFrames``` constructor are:
 feature_config = {
     'detector': constants.DETECTOR_SIFT,
     'descriptor': constants.DESCRIPTOR_SIFT,
-    'sift_backend': constants.SIFT_BACKEND_OPENCV
+    'sift_backend': constants.SIFT_BACKEND_OPENCV,
 }
 ```
 * ```name``` (optional, default: empty): only used in the GUI as identifier
@@ -81,7 +81,7 @@ alignment_config = {
     'fast_subsampling': False,
     'min_good_matches': 100,
     'phase_corr_fallback': False,
-    'abort_abnormal': False
+    'abort_abnormal': False,
 }
 ```
 * ```transform``` (optional, default: ```ALIGN_RIGID```): the transformation applied to register images. Possible values are:

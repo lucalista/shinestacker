@@ -12,9 +12,16 @@ class JobWidget(BaseWidget):
     retouch_clicked_signal = Signal(object)
     run_clicked_signal = Signal(object)
 
-    def __init__(self, job, dark_theme=False, horizontal_layout=False,
-                 vertical_subactions=False, handle_run_clicked=None,
-                 handle_retouch_clicked=None, parent=None):
+    def __init__(
+        self,
+        job,
+        dark_theme=False,
+        horizontal_layout=False,
+        vertical_subactions=False,
+        handle_run_clicked=None,
+        handle_retouch_clicked=None,
+        parent=None,
+    ):
         self.run_button = QPushButton()
         self.run_button.setToolTip("Run this job")
         self.run_button.clicked.connect(lambda: self.run_clicked_signal.emit(self))
@@ -87,8 +94,10 @@ class JobWidget(BaseWidget):
         if not hasattr(job, 'sub_actions'):
             return False
         for action in job.sub_actions:
-            if action.type_name in [constants.ACTION_COMBO,
-                                    constants.ACTION_FOCUSSTACK,
-                                    constants.ACTION_FOCUSSTACKBUNCH]:
+            if action.type_name in [
+                constants.ACTION_COMBO,
+                constants.ACTION_FOCUSSTACK,
+                constants.ACTION_FOCUSSTACKBUNCH,
+            ]:
                 return True
         return False

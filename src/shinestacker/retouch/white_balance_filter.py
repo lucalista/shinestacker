@@ -1,18 +1,28 @@
 # pylint: disable=W0221, R0913, R0914, R0917, R0902
 import numpy as np
-from PySide6.QtWidgets import (QHBoxLayout, QPushButton, QFrame, QVBoxLayout, QLabel, QDialog,
-                               QApplication, QDialogButtonBox, QLineEdit)
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QPushButton,
+    QFrame,
+    QVBoxLayout,
+    QLabel,
+    QDialog,
+    QApplication,
+    QDialogButtonBox,
+    QLineEdit,
+)
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCursor
-from .. algorithms.white_balance import white_balance_from_rgb
+from ..algorithms.white_balance import white_balance_from_rgb
 from .base_filter import BaseFilter
 from .reset_slider import ResetSlider
 
 
 class WhiteBalanceFilter(BaseFilter):
     def __init__(self, name, parent, image_viewer, layer_collection, undo_manager):
-        super().__init__(name, parent, image_viewer, layer_collection, undo_manager,
-                         preview_at_startup=True)
+        super().__init__(
+            name, parent, image_viewer, layer_collection, undo_manager, preview_at_startup=True
+        )
         self.max_range = 255
         self.initial_val = (128, 128, 128)
         self.sliders = {}
@@ -62,9 +72,8 @@ class WhiteBalanceFilter(BaseFilter):
         pick_button = QPushButton("Pick Color")
         layout.addWidget(pick_button)
         self.create_base_widgets(
-            layout,
-            QDialogButtonBox.Ok | QDialogButtonBox.Reset | QDialogButtonBox.Cancel,
-            200, dlg)
+            layout, QDialogButtonBox.Ok | QDialogButtonBox.Reset | QDialogButtonBox.Cancel, 200, dlg
+        )
         for slider in self.sliders.values():
             slider.valueChanged.connect(self.on_slider_change)
         self.preview_timer.timeout.connect(do_preview)
@@ -96,7 +105,7 @@ class WhiteBalanceFilter(BaseFilter):
         txt = self.rgb_hex.text()
         if len(txt) != 6:
             return
-        rgb = [int(txt[i:i + 2], 16) for i in range(0, 6, 2)]
+        rgb = [int(txt[i : i + 2], 16) for i in range(0, 6, 2)]
         for name, c in zip(("R", "G", "B"), rgb):
             self.sliders[name].blockSignals(True)
             self.sliders[name].setValue(c)
@@ -123,8 +132,7 @@ class WhiteBalanceFilter(BaseFilter):
     def pick_color_from_click(self, event):
         if event.button() == Qt.LeftButton:
             pos = event.pos()
-            bgr = self.get_pixel_color_at(
-                pos, radius=int(self.image_viewer.get_brush().size))
+            bgr = self.get_pixel_color_at(pos, radius=int(self.image_viewer.get_brush().size))
             rgb = (bgr[2], bgr[1], bgr[0])
             QApplication.restoreOverrideCursor()
             self.image_viewer.unsetCursor()
@@ -132,8 +140,12 @@ class WhiteBalanceFilter(BaseFilter):
             self.filter_gui_set_enabled_requested.emit(True)
             self.image_viewer.hide_brush_preview()
             new_filter = WhiteBalanceFilter(
-                self.name, self.parent(), self.image_viewer, self.layer_collection,
-                self.undo_manager)
+                self.name,
+                self.parent(),
+                self.image_viewer,
+                self.layer_collection,
+                self.undo_manager,
+            )
             new_filter.run_with_preview(init_val=rgb)
             self.image_viewer.set_cursor_style(self.original_cursor_style)
             self.image_viewer.show_brush_cursor()
@@ -154,19 +166,19 @@ class WhiteBalanceFilter(BaseFilter):
         x = int(item_pos.x())
         y = int(item_pos.y())
         master_layer = self.master_layer()
-        if (0 <= x < self.master_layer().shape[1]) and \
-           (0 <= y < self.master_layer().shape[0]):
+        if (0 <= x < self.master_layer().shape[1]) and (0 <= y < self.master_layer().shape[0]):
             if radius is None:
                 radius = int(self.brush.size)
             if radius > 0:
-                y_indices, x_indices = np.ogrid[-radius:radius + 1, -radius:radius + 1]
+                y_indices, x_indices = np.ogrid[-radius : radius + 1, -radius : radius + 1]
                 mask = x_indices**2 + y_indices**2 <= radius**2
                 x0 = max(0, x - radius)
                 x1 = min(master_layer.shape[1], x + radius + 1)
                 y0 = max(0, y - radius)
                 y1 = min(master_layer.shape[0], y + radius + 1)
-                mask = mask[radius - (y - y0): radius + (y1 - y),
-                            radius - (x - x0): radius + (x1 - x)]
+                mask = mask[
+                    radius - (y - y0) : radius + (y1 - y), radius - (x - x0) : radius + (x1 - x)
+                ]
                 region = master_layer[y0:y1, x0:x1]
                 if region.size == 0:
                     pixel = master_layer[y, x]

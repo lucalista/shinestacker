@@ -26,7 +26,7 @@ NO_COPY_TIFF_TAGS_ID = [
     ec.STRIPBYTECOUNTS,
     ec.TILEOFFSETS,
     ec.TILEBYTECOUNTS,
-    ec.GPSIFD
+    ec.GPSIFD,
 ]
 
 NO_COPY_TIFF_TAGS = ["Compression", "StripOffsets", "RowsPerStrip", "StripByteCounts"]
@@ -133,9 +133,7 @@ def exif_extra_tags_for_tif(exif):
     if ec.INTERCOLORPROFILE in exif:
         icc_profile = exif[ec.INTERCOLORPROFILE]
         if isinstance(icc_profile, bytes):
-            extra.append(
-                (ec.INTERCOLORPROFILE, 7, len(icc_profile), icc_profile, False)
-            )
+            extra.append((ec.INTERCOLORPROFILE, 7, len(icc_profile), icc_profile, False))
 
     for tag_id in special_handling_tags:
         if tag_id in exif:

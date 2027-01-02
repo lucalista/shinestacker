@@ -1,17 +1,27 @@
 # pylint: disable=W0221, R0902, R0913, R0917
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QSpinBox, QCheckBox, QLabel, QHBoxLayout, QSlider, QComboBox
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. algorithms.vignetting import correct_vignetting
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..algorithms.vignetting import correct_vignetting
 from .base_filter import OneSliderBaseFilter
 
 
 class VignettingFilter(OneSliderBaseFilter):
     def __init__(self, name, parent, image_viewer, layer_collection, undo_manager):
-        super().__init__(name, parent, image_viewer, layer_collection, undo_manager,
-                         0.0, 1.0, 0.90, "Vignetting correction",
-                         allow_partial_preview=False, preview_at_startup=False)
+        super().__init__(
+            name,
+            parent,
+            image_viewer,
+            layer_collection,
+            undo_manager,
+            0.0,
+            1.0,
+            0.90,
+            "Vignetting correction",
+            allow_partial_preview=False,
+            preview_at_startup=False,
+        )
         self.subsample_box = None
         self.fast_subsampling_check = None
         self.r_steps_box = None
@@ -24,15 +34,18 @@ class VignettingFilter(OneSliderBaseFilter):
 
     def get_subsample_factor(self):
         return constants.FIELD_SUBSAMPLE_VALUES[
-            constants.FIELD_SUBSAMPLE_OPTIONS.index(self.subsample_box.currentText())]
+            constants.FIELD_SUBSAMPLE_OPTIONS.index(self.subsample_box.currentText())
+        ]
 
     def apply(self, image, strength):
-        return correct_vignetting(image, max_correction=strength,
-                                  black_threshold=self.threshold_value(
-                                      self.threshold_slider.value()),
-                                  r_steps=self.r_steps_box.value(),
-                                  subsample=self.get_subsample_factor(),
-                                  fast_subsampling=True)
+        return correct_vignetting(
+            image,
+            max_correction=strength,
+            black_threshold=self.threshold_value(self.threshold_slider.value()),
+            r_steps=self.r_steps_box.value(),
+            subsample=self.get_subsample_factor(),
+            fast_subsampling=True,
+        )
 
     def add_widgets(self, layout, dlg):
         threshold_layout = QHBoxLayout()
@@ -40,8 +53,8 @@ class VignettingFilter(OneSliderBaseFilter):
         self.threshold_slider = QSlider(Qt.Horizontal)
         self.threshold_slider.setRange(0, self.threshold_max_range)
         self.threshold_slider.setValue(
-            int(self.threshold_initial_value /
-                self.threshold_max_value * self.threshold_max_range))
+            int(self.threshold_initial_value / self.threshold_max_value * self.threshold_max_range)
+        )
         self.threshold_slider.valueChanged.connect(self.threshold_changed)
         self.threshold_label = QLabel(self.threshold_format.format(self.threshold_initial_value))
         threshold_layout.addWidget(self.threshold_slider)

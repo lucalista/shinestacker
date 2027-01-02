@@ -9,22 +9,33 @@ from .utils import get_first_image_file, read_img
 
 
 class AlignFramesAuto(AlignFramesBase):
-    def __init__(self, name='', enabled=True, feature_config=None, matching_config=None,
-                 alignment_config=None, **kwargs):
-        self.mode = kwargs.pop(
-            'mode', DEFAULTS['align_frames_params']['align_mode'])
+    def __init__(
+        self,
+        name='',
+        enabled=True,
+        feature_config=None,
+        matching_config=None,
+        alignment_config=None,
+        **kwargs,
+    ):
+        self.mode = kwargs.pop('mode', DEFAULTS['align_frames_params']['align_mode'])
         self.memory_limit = kwargs.pop(
-            'memory_limit', DEFAULTS['align_frames_params']['memory_limit'])
-        self.max_threads = kwargs.pop(
-            'max_threads', DEFAULTS['align_frames_params']['max_threads'])
+            'memory_limit', DEFAULTS['align_frames_params']['memory_limit']
+        )
+        self.max_threads = kwargs.pop('max_threads', DEFAULTS['align_frames_params']['max_threads'])
         self.chunk_submit = kwargs.pop(
-            'chunk_submit', DEFAULTS['align_frames_params']['chunk_submit'])
-        self.bw_matching = kwargs.pop(
-            'bw_matching', DEFAULTS['align_frames_params']['bw_matching'])
+            'chunk_submit', DEFAULTS['align_frames_params']['chunk_submit']
+        )
+        self.bw_matching = kwargs.pop('bw_matching', DEFAULTS['align_frames_params']['bw_matching'])
         self.kwargs = kwargs
-        super().__init__(name=name, enabled=enabled, feature_config=feature_config,
-                         matching_config=matching_config, alignment_config=alignment_config,
-                         **kwargs)
+        super().__init__(
+            name=name,
+            enabled=enabled,
+            feature_config=feature_config,
+            matching_config=matching_config,
+            alignment_config=alignment_config,
+            **kwargs,
+        )
         available_cores = os.cpu_count() or 1
         self.num_threads = min(self.max_threads, available_cores)
         self._implementation = None
@@ -52,8 +63,10 @@ class AlignFramesAuto(AlignFramesBase):
                 else:
                     detector = default_detector
                     descriptor = default_descriptor
-                if detector in (constants.DETECTOR_SIFT, constants.DETECTOR_AKAZE) or \
-                        descriptor in (constants.DESCRIPTOR_SIFT, constants.DESCRIPTOR_AKAZE):
+                if detector in (
+                    constants.DETECTOR_SIFT,
+                    constants.DETECTOR_AKAZE,
+                ) or descriptor in (constants.DESCRIPTOR_SIFT, constants.DESCRIPTOR_AKAZE):
                     img = read_img(get_first_image_file(process.input_filepaths()))
                     mem_gb = img.nbytes * self.frames_per_thread_sift / constants.ONE_GIGA
                     num_threads = max(1, min(self.num_threads, int(self.memory_limit / mem_gb)))
@@ -63,13 +76,25 @@ class AlignFramesAuto(AlignFramesBase):
                     chunk_submit = self.chunk_submit
         if num_threads > 1:
             self._implementation = AlignFramesParallel(
-                self.name, self.enabled, self.feature_config, self.matching_config,
-                self.alignment_config, max_threads=num_threads, chunk_submit=chunk_submit,
-                bw_matching=self.bw_matching, **self.kwargs)
+                self.name,
+                self.enabled,
+                self.feature_config,
+                self.matching_config,
+                self.alignment_config,
+                max_threads=num_threads,
+                chunk_submit=chunk_submit,
+                bw_matching=self.bw_matching,
+                **self.kwargs,
+            )
         else:
             self._implementation = AlignFrames(
-                self.name, self.enabled, self.feature_config, self.matching_config,
-                self.alignment_config, **self.kwargs)
+                self.name,
+                self.enabled,
+                self.feature_config,
+                self.matching_config,
+                self.alignment_config,
+                **self.kwargs,
+            )
         self._implementation.begin(process)
 
     def align_images(self, idx, img_ref, img_0):

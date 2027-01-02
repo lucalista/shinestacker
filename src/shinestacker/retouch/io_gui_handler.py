@@ -4,13 +4,22 @@ import traceback
 import numpy as np
 import cv2
 from PySide6.QtWidgets import (
-    QMessageBox, QVBoxLayout, QLabel, QDialog, QRadioButton, QApplication, QProgressBar,
-    QPushButton, QButtonGroup, QHBoxLayout)
+    QMessageBox,
+    QVBoxLayout,
+    QLabel,
+    QDialog,
+    QRadioButton,
+    QApplication,
+    QProgressBar,
+    QPushButton,
+    QButtonGroup,
+    QHBoxLayout,
+)
 from PySide6.QtGui import QGuiApplication, QCursor
 from PySide6.QtCore import Qt, QObject, QTimer, Signal
-from .. config.app_config import AppConfig
-from .. algorithms.utils import EXTENSIONS_GUI_STR_IN, extension_tif, write_img
-from .. algorithms.exif import get_exif, write_image_with_exif_data
+from ..config.app_config import AppConfig
+from ..algorithms.utils import EXTENSIONS_GUI_STR_IN, extension_tif, write_img
+from ..algorithms.exif import get_exif, write_image_with_exif_data
 from ..gui.folder_file_selection import SessionFileDialog
 from .file_loader import FileLoader
 from .io_threads import FileMultilayerSaver, FrameImporter
@@ -63,8 +72,9 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
         self.exif_path = path
 
     def current_file_path(self):
-        return self.current_file_path_master if self.save_master_only \
-            else self.current_file_path_multi
+        return (
+            self.current_file_path_master if self.save_master_only else self.current_file_path_multi
+        )
 
     def setup_ui(self, display_manager, image_viewer):
         self.display_manager = display_manager
@@ -98,7 +108,8 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
         self.current_file_path_master = ''
         self.current_file_path_multi = ''
         self.status_message_requested.emit(
-            f"Error loading: {os.path.basename(self.current_file_path())}.")
+            f"Error loading: {os.path.basename(self.current_file_path())}."
+        )
 
     def on_frames_imported(self, stack, labels, master):
         QApplication.restoreOverrideCursor()
@@ -142,7 +153,8 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
         self.update_title_requested.emit()
         self.add_recent_file_requested.emit(self.current_file_path_multi)
         self.status_message_requested.emit(
-            f"Saved multilayer to: {os.path.basename(self.current_file_path_multi)}.")
+            f"Saved multilayer to: {os.path.basename(self.current_file_path_multi)}."
+        )
 
     def on_multilayer_save_error(self, error_msg):
         QApplication.restoreOverrideCursor()
@@ -156,8 +168,10 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
         if file_paths is None:
             current_file_path = os.path.dirname(self.current_file_path_master)
             file_paths, _ = self.file_dialog.open_files(
-                "Open Project", f"Images ({EXTENSIONS_GUI_STR_IN});;All Files (*)",
-                current_file_path)
+                "Open Project",
+                f"Images ({EXTENSIONS_GUI_STR_IN});;All Files (*)",
+                current_file_path,
+            )
         if not file_paths:
             return
         if self.loader_thread and self.loader_thread.isRunning():
@@ -192,27 +206,31 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
         except Exception as e:
             traceback.print_stack()
             traceback.print_exc()
-            self.exif_err_msg = "Can't read EXIF data from selected file " \
-                "due to the following error:\n\n" \
+            self.exif_err_msg = (
+                "Can't read EXIF data from selected file "
+                "due to the following error:\n\n"
                 f"{str(e)}.\n\nEXIF data not loaded."
+            )
             self.exif_data = None
 
     def import_frames(self):
         file_paths, _ = self.file_dialog.open_files(
-            "Select frames",
-            f"Images Images ({EXTENSIONS_GUI_STR_IN});;All Files (*)")
+            "Select frames", f"Images Images ({EXTENSIONS_GUI_STR_IN});;All Files (*)"
+        )
         if file_paths:
             self.import_frames_from_files(file_paths)
 
     def import_frames_from_files(self, file_paths):
         if len(file_paths) > 20:
             result = QMessageBox.warning(
-                None, "Warning",
+                None,
+                "Warning",
                 f"<b>Warning:</b> You selected {len(file_paths)} frames. "
                 "This operation requires significant system memory "
                 "and could freeze youd computer.<br><br>"
                 "Are you sure you want to proceed?",
-                QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel)
+                QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel,
+            )
             if result != QMessageBox.StandardButton.Ok:
                 return
         self.cleanup_old_threads()
@@ -268,9 +286,11 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
         save_type_group.addButton(master_only_radio)
         save_type_group.addButton(multilayer_radio)
         master_only_radio.setChecked(
-            self.save_master_only if self.save_master_only is not None else True)
+            self.save_master_only if self.save_master_only is not None else True
+        )
         multilayer_radio.setChecked(
-            not self.save_master_only if self.save_master_only is not None else False)
+            not self.save_master_only if self.save_master_only is not None else False
+        )
         layout.addWidget(master_only_radio)
         layout.addWidget(multilayer_radio)
         format_group = QVBoxLayout()
@@ -333,7 +353,8 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
                 warning_label.setText("")
             elif png_selected and bit16_selected:
                 warning_label.setText(
-                    "Note: Saving 16-bit PNG will result in loss of EXIF metadata.")
+                    "Note: Saving 16-bit PNG will result in loss of EXIF metadata."
+                )
             else:
                 warning_label.setText("")
 
@@ -348,8 +369,9 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
 
         def on_save():
             self.save_master_only = master_only_radio.isChecked()
-            self.selected_format = "tiff" \
-                if tiff_radio.isChecked() else "jpeg" if jpeg_radio.isChecked() else "png"
+            self.selected_format = (
+                "tiff" if tiff_radio.isChecked() else "jpeg" if jpeg_radio.isChecked() else "png"
+            )
             self.selected_bit_depth = 8 if bit8_radio.isChecked() else 16
             dialog.accept()
             if self.save_master_only:
@@ -370,21 +392,17 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
         filters = {
             "png": "PNG Files (*.png *.PNG);;All Files (*)",
             "tiff": "TIFF Files (*.tif *.tiff *.TIF *.TIFF);;All Files (*)",
-            "jpeg": "JPEG Files (*.jpg *.jpeg *.JPG *.JPEG);;All Files (*)"
+            "jpeg": "JPEG Files (*.jpg *.jpeg *.JPG *.JPEG);;All Files (*)",
         }
-        extensions = {
-            "png": [".png"],
-            "tiff": [".tif", ".tiff"],
-            "jpeg": [".jpg", ".jpeg"]
-        }
+        extensions = {"png": [".png"], "tiff": [".tif", ".tiff"], "jpeg": [".jpg", ".jpeg"]}
         root, ext = os.path.splitext(self.current_file_path_master)
         if ext.lower() in extensions[self.selected_format]:
             current_file_path = self.current_file_path_master
         else:
             current_file_path = root + "." + self.selected_format
         path, _selected_filter = self.file_dialog.save_file(
-            "Save Master Image", filters[self.selected_format],
-            current_file_path)
+            "Save Master Image", filters[self.selected_format], current_file_path
+        )
         if not path:
             return
         self.save_master_to_path(path)
@@ -402,7 +420,8 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
             self.update_title_requested.emit()
             self.add_recent_file_requested.emit(self.current_file_path_master)
             self.status_message_requested.emit(
-                f"Saved master layer to files: {os.path.basename(path)}.")
+                f"Saved master layer to files: {os.path.basename(path)}."
+            )
         except Exception as e:
             traceback.print_exc()
             msg = f"Could not save file: {str(e)}."
@@ -439,8 +458,8 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
         else:
             current_file_path = root + ".tif"
         path, _ = self.file_dialog.save_file(
-            "Save Image", "TIFF Files (*.tif *.tiff *.TIF *.TIFF);;All Files (*)",
-            current_file_path)
+            "Save Image", "TIFF Files (*.tif *.tiff *.TIF *.TIFF);;All Files (*)", current_file_path
+        )
         if path:
             if not extension_tif(path):
                 path += '.tif'
@@ -450,13 +469,11 @@ class IOGuiHandler(QObject, LayerCollectionHandler):
         self.cleanup_old_threads()
         try:
             master_layer = {'Master': self.master_layer().copy()}
-            individual_layers = dict(zip(
-                self.layer_labels(),
-                [layer.copy() for layer in self.layer_stack()]
-            ))
+            individual_layers = dict(
+                zip(self.layer_labels(), [layer.copy() for layer in self.layer_stack()])
+            )
             images_dict = {**master_layer, **individual_layers}
-            self.saver_thread = FileMultilayerSaver(
-                images_dict, path, exif_path=self.exif_path)
+            self.saver_thread = FileMultilayerSaver(images_dict, path, exif_path=self.exif_path)
             self.saver_thread.finished.connect(self.on_multilayer_saved)
             self.saver_thread.error.connect(self.on_multilayer_save_error)
             QGuiApplication.setOverrideCursor(QCursor(Qt.BusyCursor))

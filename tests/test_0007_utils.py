@@ -4,12 +4,30 @@ import tempfile
 import numpy as np
 import cv2
 from shinestacker.algorithms.utils import (
-    get_path_extension, extension_tif, extension_jpg, extension_png,
-    extension_tif_jpg, extension_tif_png, extension_jpg_png, extension_jpg_tif_png,
-    read_img, write_img, img_8bit, img_bw_8bit, img_bw,
-    get_first_image_file, get_img_metadata,
-    validate_image, read_and_validate_img, img_subsample,
-    bgr_to_hsv, hsv_to_bgr, bgr_to_hls, hls_to_bgr, bgr_to_lab, lab_to_bgr
+    get_path_extension,
+    extension_tif,
+    extension_jpg,
+    extension_png,
+    extension_tif_jpg,
+    extension_tif_png,
+    extension_jpg_png,
+    extension_jpg_tif_png,
+    read_img,
+    write_img,
+    img_8bit,
+    img_bw_8bit,
+    img_bw,
+    get_first_image_file,
+    get_img_metadata,
+    validate_image,
+    read_and_validate_img,
+    img_subsample,
+    bgr_to_hsv,
+    hsv_to_bgr,
+    bgr_to_hls,
+    hls_to_bgr,
+    bgr_to_lab,
+    lab_to_bgr,
 )
 
 
@@ -18,15 +36,16 @@ class TestUtils(unittest.TestCase):
         self.test_files = {
             'jpg': 'examples/input/img-jpg/0000.jpg',
             'tif': 'examples/input/img-tif/0000.tif',
-            'png': 'examples/input/img-png-16/0000.png'
+            'png': 'examples/input/img-png-16/0000.png',
         }
         self.test_color_img = np.zeros((100, 100, 3), dtype=np.uint8)
         self.test_color_img[0:50, 0:50, 2] = 255  # Red
         self.test_color_img[0:50, 50:100, 1] = 255  # Green
         self.test_color_img[50:100, 0:50, 0] = 255  # Blue
         self.test_color_img[50:100, 50:100, :] = 128  # Gray
-        self.test_color_img_16bit = (
-            self.test_color_img.astype(np.float32) * 65535 / 255).astype(np.uint16)
+        self.test_color_img_16bit = (self.test_color_img.astype(np.float32) * 65535 / 255).astype(
+            np.uint16
+        )
 
     def test_get_path_extension(self):
         self.assertEqual(get_path_extension('image.jpg'), 'jpg')
@@ -37,18 +56,42 @@ class TestUtils(unittest.TestCase):
 
     def test_extension_functions(self):
         test_cases = [
-            ('test.jpg', {
-                'jpg': True, 'tif': False, 'png': False,
-                'tif_jpg': True, 'tif_png': False, 'jpg_png': True, 'jpg_tif_png': True
-            }),
-            ('test.tif', {
-                'jpg': False, 'tif': True, 'png': False,
-                'tif_jpg': True, 'tif_png': True, 'jpg_png': False, 'jpg_tif_png': True
-            }),
-            ('test.png', {
-                'jpg': False, 'tif': False, 'png': True,
-                'tif_jpg': False, 'tif_png': True, 'jpg_png': True, 'jpg_tif_png': True
-            })
+            (
+                'test.jpg',
+                {
+                    'jpg': True,
+                    'tif': False,
+                    'png': False,
+                    'tif_jpg': True,
+                    'tif_png': False,
+                    'jpg_png': True,
+                    'jpg_tif_png': True,
+                },
+            ),
+            (
+                'test.tif',
+                {
+                    'jpg': False,
+                    'tif': True,
+                    'png': False,
+                    'tif_jpg': True,
+                    'tif_png': True,
+                    'jpg_png': False,
+                    'jpg_tif_png': True,
+                },
+            ),
+            (
+                'test.png',
+                {
+                    'jpg': False,
+                    'tif': False,
+                    'png': True,
+                    'tif_jpg': False,
+                    'tif_png': True,
+                    'jpg_png': True,
+                    'jpg_tif_png': True,
+                },
+            ),
         ]
         for filename, expected in test_cases:
             self.assertEqual(extension_jpg(filename), expected['jpg'])
@@ -166,22 +209,25 @@ class TestUtils(unittest.TestCase):
         bgr_back = hsv_to_bgr(hsv)
         self.assertEqual(bgr_back.shape, self.test_color_img_16bit.shape)
         self.assertEqual(bgr_back.dtype, np.uint16)
-        diff = np.max(np.abs(bgr_back.astype(np.float32) -
-                             self.test_color_img_16bit.astype(np.float32)))
+        diff = np.max(
+            np.abs(bgr_back.astype(np.float32) - self.test_color_img_16bit.astype(np.float32))
+        )
         self.assertLess(diff, 10, f"HSV round-trip diff too large: {diff}")
         hls = bgr_to_hls(self.test_color_img_16bit)
         bgr_back = hls_to_bgr(hls)
         self.assertEqual(bgr_back.shape, self.test_color_img_16bit.shape)
         self.assertEqual(bgr_back.dtype, np.uint16)
-        diff = np.max(np.abs(bgr_back.astype(np.float32) -
-                             self.test_color_img_16bit.astype(np.float32)))
+        diff = np.max(
+            np.abs(bgr_back.astype(np.float32) - self.test_color_img_16bit.astype(np.float32))
+        )
         self.assertLess(diff, 10, f"HLS round-trip diff too large: {diff}")
         lab = bgr_to_lab(self.test_color_img_16bit)
         bgr_back = lab_to_bgr(lab)
         self.assertEqual(bgr_back.shape, self.test_color_img_16bit.shape)
         self.assertEqual(bgr_back.dtype, np.uint16)
-        diff = np.max(np.abs(bgr_back.astype(np.float32) -
-                             self.test_color_img_16bit.astype(np.float32)))
+        diff = np.max(
+            np.abs(bgr_back.astype(np.float32) - self.test_color_img_16bit.astype(np.float32))
+        )
         self.assertLess(diff, 10, f"LAB round-trip diff too large: {diff}")
 
     def test_grayscale_color_conversions(self):
@@ -245,8 +291,11 @@ class TestUtils(unittest.TestCase):
     def test_color_conversions_16bit_unbiased(self):
         rng = np.random.default_rng(0)
         img = rng.integers(0, 65536, (64, 64, 3), dtype=np.uint16)
-        for to_space, to_bgr in ((bgr_to_hsv, hsv_to_bgr), (bgr_to_hls, hls_to_bgr),
-                                 (bgr_to_lab, lab_to_bgr)):
+        for to_space, to_bgr in (
+            (bgr_to_hsv, hsv_to_bgr),
+            (bgr_to_hls, hls_to_bgr),
+            (bgr_to_lab, lab_to_bgr),
+        ):
             diff = to_bgr(to_space(img)).astype(np.float64) - img
             self.assertLess(abs(diff.mean()), 0.1, f"{to_space.__name__} round trip is biased")
 

@@ -4,14 +4,25 @@ import traceback
 from functools import partial
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QShortcut, QKeySequence, QAction, QActionGroup, QGuiApplication
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFrame, QLabel, QMenu,
-                               QListWidget, QSlider, QMainWindow, QMessageBox, QDialog)
-from .. config.constants import constants
-from .. config.app_config import AppConfig
-from .. config.gui_constants import gui_constants
-from .. gui.recent_file_manager import RecentFileManager
-from .. algorithms.exif import get_exif
-from .. algorithms.utils import EXTENSIONS_GUI_STR_IN
+from PySide6.QtWidgets import (
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QFrame,
+    QLabel,
+    QMenu,
+    QListWidget,
+    QSlider,
+    QMainWindow,
+    QMessageBox,
+    QDialog,
+)
+from ..config.constants import constants
+from ..config.app_config import AppConfig
+from ..config.gui_constants import gui_constants
+from ..gui.recent_file_manager import RecentFileManager
+from ..algorithms.exif import get_exif
+from ..algorithms.utils import EXTENSIONS_GUI_STR_IN
 from .image_viewer import ImageViewer
 from .shortcuts_help import ShortcutsHelp
 from .brush import Brush
@@ -57,7 +68,8 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
         self.setCentralWidget(central_widget)
         layout = QHBoxLayout(central_widget)
         self.image_viewer = ImageViewer(
-            self.layer_collection, self.brush_tool, self.paint_area_manager)
+            self.layer_collection, self.brush_tool, self.paint_area_manager
+        )
         self.image_viewer.connect_signals(
             self.handle_temp_view,
             self.end_copy_brush_area,
@@ -65,7 +77,8 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
             self.handle_brush_hardness_change,
             self.handle_brush_opacity_change,
             self.handle_brush_flow_change,
-            self.handle_needs_update)
+            self.handle_needs_update,
+        )
         side_panel = QWidget()
         side_layout = QVBoxLayout(side_panel)
         side_layout.setContentsMargins(0, 0, 0, 0)
@@ -88,8 +101,9 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
                 return 0
             if size >= gui_constants.BRUSH_SIZES['max']:
                 return gui_constants.BRUSH_SIZE_SLIDER_MAX
-            normalized = ((size - gui_constants.BRUSH_SIZES['min']) /
-                          gui_constants.BRUSH_SIZES['max']) ** (1 / gui_constants.BRUSH_GAMMA)
+            normalized = (
+                (size - gui_constants.BRUSH_SIZES['min']) / gui_constants.BRUSH_SIZES['max']
+            ) ** (1 / gui_constants.BRUSH_GAMMA)
             return int(normalized * gui_constants.BRUSH_SIZE_SLIDER_MAX)
 
         self.size_slider.setValue(brush_size_to_slider(self.brush.size))
@@ -160,16 +174,17 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
         self.master_thumbnail_frame = QFrame()
         self.master_thumbnail_frame.setObjectName("thumbnailContainer")
         self.master_thumbnail_frame.setStyleSheet(
-            f"#thumbnailContainer{{ border: 2px solid {gui_constants.THUMB_MASTER_HI_COLOR}; }}")
+            f"#thumbnailContainer{{ border: 2px solid {gui_constants.THUMB_MASTER_HI_COLOR}; }}"
+        )
         self.master_thumbnail_frame.setFrameShape(QFrame.StyledPanel)
         master_thumbnail_layout = QVBoxLayout(self.master_thumbnail_frame)
         master_thumbnail_layout.setContentsMargins(8, 8, 8, 8)
         self.master_thumbnail_label = QLabel()
         self.master_thumbnail_label.setAlignment(Qt.AlignCenter)
-        self.master_thumbnail_label.setFixedWidth(
-            gui_constants.UI_SIZES['thumbnail_width'])
-        self.master_thumbnail_label.mousePressEvent = \
-            lambda e: self.display_manager.set_view_master()
+        self.master_thumbnail_label.setFixedWidth(gui_constants.UI_SIZES['thumbnail_width'])
+        self.master_thumbnail_label.mousePressEvent = lambda e: (
+            self.display_manager.set_view_master()
+        )
         self.master_thumbnail_label.setMouseTracking(True)
 
         def label_clicked(event):
@@ -245,23 +260,37 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(2)
         self.display_manager = DisplayManager(
-            self.layer_collection, self.image_viewer,
-            self.master_thumbnail_label, self.thumbnail_list, parent=self)
+            self.layer_collection,
+            self.image_viewer,
+            self.master_thumbnail_label,
+            self.thumbnail_list,
+            parent=self,
+        )
         self.filter_manager = FilterManager(self)
         self.io_gui_handler = IOGuiHandler(self.layer_collection, self.undo_manager, parent=self)
         self.display_manager.status_message_requested.connect(
-            lambda msg: self.show_status_message(msg, 4000))
+            lambda msg: self.show_status_message(msg, 4000)
+        )
         self.io_gui_handler.status_message_requested.connect(
-            lambda msg: self.show_status_message(msg, 4000))
+            lambda msg: self.show_status_message(msg, 4000)
+        )
         self.io_gui_handler.update_title_requested.connect(self.update_title)
         self.io_gui_handler.mark_as_modified_requested.connect(self.mark_as_modified)
         self.io_gui_handler.change_layer_requested.connect(self.change_layer)
         self.io_gui_handler.add_recent_file_requested.connect(self.add_recent_file)
         self.io_gui_handler.set_enabled_file_open_close_actions_requested.connect(
-            self.set_enabled_file_open_close_actions)
-        self.brush_tool.setup_ui(self.brush, self.brush_preview_widget, self.image_viewer,
-                                 self.size_slider, self.hardness_slider, self.opacity_slider,
-                                 self.flow_slider, self.luminosity_slider)
+            self.set_enabled_file_open_close_actions
+        )
+        self.brush_tool.setup_ui(
+            self.brush,
+            self.brush_preview_widget,
+            self.image_viewer,
+            self.size_slider,
+            self.hardness_slider,
+            self.opacity_slider,
+            self.flow_slider,
+            self.luminosity_slider,
+        )
 
         self.size_slider.valueChanged.connect(self.update_brush_size)
         self.hardness_slider.valueChanged.connect(self.update_brush_hardness)
@@ -377,7 +406,7 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
         self.view_mode_actions = {
             'overlaid': QAction("Overlaid", self),
             'sidebyside': QAction("Side by Side", self),
-            'topbottom': QAction("Top-Bottom", self)
+            'topbottom': QAction("Top-Bottom", self),
         }
         overlaid_mode = self.view_mode_actions['overlaid']
         overlaid_mode.setShortcut("Ctrl+1")
@@ -399,29 +428,30 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
         filter_handles = (
             self.display_manager.update_master_thumbnail,
             self.mark_as_modified,
-            self.view_strategy_menu.setEnabled
+            self.view_strategy_menu.setEnabled,
         )
         self.filter_manager.register_filter(
-            "Luminosity, Contrast", LumiContrastFilter, *filter_handles)
+            "Luminosity, Contrast", LumiContrastFilter, *filter_handles
+        )
         self.filter_manager.register_filter(
-            "Saturation, Vibrance", SaturationVibranceFilter, *filter_handles)
+            "Saturation, Vibrance", SaturationVibranceFilter, *filter_handles
+        )
+        self.filter_manager.register_filter("Denoise", DenoiseFilter, *filter_handles)
+        self.filter_manager.register_filter("Unsharp Mask", UnsharpMaskFilter, *filter_handles)
         self.filter_manager.register_filter(
-            "Denoise", DenoiseFilter, *filter_handles)
+            "Local Tonemapping", LocalTonemappingFilter, *filter_handles
+        )
+        self.filter_manager.register_filter("White Balance", WhiteBalanceFilter, *filter_handles)
         self.filter_manager.register_filter(
-            "Unsharp Mask", UnsharpMaskFilter, *filter_handles)
-        self.filter_manager.register_filter(
-            "Local Tonemapping", LocalTonemappingFilter, *filter_handles)
-        self.filter_manager.register_filter(
-            "White Balance", WhiteBalanceFilter, *filter_handles)
-        self.filter_manager.register_filter(
-            "Vignetting Correction", VignettingFilter, *filter_handles)
+            "Vignetting Correction", VignettingFilter, *filter_handles
+        )
 
         cursor_menu = view_menu.addMenu("Cursor Style")
 
         self.cursor_style_actions = {
             'brush': QAction("Simple Brush", self),
             'preview': QAction("Brush Preview", self),
-            'outline': QAction("Outline Only", self)
+            'outline': QAction("Outline Only", self),
         }
         brush_action = self.cursor_style_actions['brush']
         brush_action.setCheckable(True)
@@ -458,8 +488,9 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
         view_menu.addSeparator()
 
         zoom_in_action = QAction("Zoom In", self)
-        zoom_in_action.setShortcuts([QKeySequence("Ctrl++"), QKeySequence("+"),
-                                     QKeySequence("Ctrl+="), QKeySequence("=")])
+        zoom_in_action.setShortcuts(
+            [QKeySequence("Ctrl++"), QKeySequence("+"), QKeySequence("Ctrl+="), QKeySequence("=")]
+        )
         zoom_in_action.setProperty("requires_file", True)
         zoom_in_action.triggered.connect(self.image_viewer.zoom_in)
         view_menu.addAction(zoom_in_action)
@@ -499,7 +530,8 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
         self.toggle_view_master_individual_action.setShortcut("T")
         self.toggle_view_master_individual_action.setProperty("requires_file", True)
         self.toggle_view_master_individual_action.triggered.connect(
-            self.toggle_view_master_individual)
+            self.toggle_view_master_individual
+        )
         view_menu.addAction(self.toggle_view_master_individual_action)
         view_menu.addSeparator()
 
@@ -618,9 +650,10 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
     def check_unsaved_changes(self) -> bool:
         if self.modified:
             reply = QMessageBox.question(
-                self, "Unsaved Changes",
+                self,
+                "Unsaved Changes",
                 "The image stack has unsaved changes. Do you want to continue?",
-                QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel
+                QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
             )
             if reply == QMessageBox.Save:
                 self.io_gui_handler.save_file()
@@ -666,6 +699,7 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
             self.increase_brush_luminosity()
             return
         super().keyPressEvent(event)
+
     # pylint: enable=C0103
 
     def increase_brush_size(self, amount=5):
@@ -722,10 +756,12 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
 
         def slider_to_brush_size(slider_val):
             normalized = slider_val / gui_constants.BRUSH_SIZE_SLIDER_MAX
-            size = gui_constants.BRUSH_SIZES['min'] + \
-                gui_constants.BRUSH_SIZES['max'] * (normalized ** gui_constants.BRUSH_GAMMA)
-            return max(gui_constants.BRUSH_SIZES['min'],
-                       min(gui_constants.BRUSH_SIZES['max'], size))
+            size = gui_constants.BRUSH_SIZES['min'] + gui_constants.BRUSH_SIZES['max'] * (
+                normalized**gui_constants.BRUSH_GAMMA
+            )
+            return max(
+                gui_constants.BRUSH_SIZES['min'], min(gui_constants.BRUSH_SIZES['max'], size)
+            )
 
         self.brush.size = slider_to_brush_size(slider_val)
         self.size_label.setText(f"Size: {int(self.brush.size)}px")
@@ -787,7 +823,7 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
             "Confirm Copy",
             "Warning: the current master layer will be erased.\n\nDo you want to continue?",
             QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No
+            QMessageBox.No,
         )
         if reply == QMessageBox.Yes:
             self.set_master_layer(self.current_layer().copy())
@@ -795,7 +831,8 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
             self.display_manager.refresh_master_view()
             self.mark_as_modified()
             self.statusBar().showMessage(
-                f"Copied layer {self.current_layer_idx() + 1} to master", 4000)
+                f"Copied layer {self.current_layer_idx() + 1} to master", 4000
+            )
 
     def handle_needs_update(self):
         self.display_manager.needs_update = True
@@ -832,12 +869,14 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
         path, _ = self.io_gui_handler.file_dialog.open_file(
             "Select file with exif data",
             f"Images ({EXTENSIONS_GUI_STR_IN});;All Files (*)",
-            current_file_path)
+            current_file_path,
+        )
         if path:
             try:
                 temp_exif_data = get_exif(path)
-                self.exif_dialog = ExifData(temp_exif_data, "Import Selected EXIF Data",
-                                            self.parent(), show_buttons=True)
+                self.exif_dialog = ExifData(
+                    temp_exif_data, "Import Selected EXIF Data", self.parent(), show_buttons=True
+                )
                 result = self.exif_dialog.exec()
                 if result == QDialog.Accepted:
                     self.io_gui_handler.set_exif_data(temp_exif_data, path)
@@ -848,14 +887,17 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
             except Exception as e:
                 traceback.print_stack()
                 traceback.print_exc()
-                self.io_gui_handler.exif_err_msg = "Can't read EXIF data from selected file " \
-                    "due to the following error:\n\n" \
+                self.io_gui_handler.exif_err_msg = (
+                    "Can't read EXIF data from selected file "
+                    "due to the following error:\n\n"
                     f"{str(e)}.\n\nEXIF data not loaded."
+                )
                 QMessageBox.warning(self.parent(), "Warning", self.io_gui_handler.exif_err_msg)
 
     def show_exif_data(self):
-        self.exif_dialog = ExifData(self.io_gui_handler.exif_data, "EXIF Data",
-                                    self.parent(), show_buttons=False)
+        self.exif_dialog = ExifData(
+            self.io_gui_handler.exif_data, "EXIF Data", self.parent(), show_buttons=False
+        )
         self.exif_dialog.exec()
 
     def delete_exif_data(self):
@@ -864,7 +906,7 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
             "Confirm Delete",
             "Warning: the current EXIF data will be erased.\n\nDo you want to continue?",
             QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No
+            QMessageBox.No,
         )
         if reply == QMessageBox.Yes:
             self.io_gui_handler.exif_data = None
@@ -893,7 +935,8 @@ class ImageEditorUI(QMainWindow, LayerCollectionHandler):
 
     def highlight_master_thumbnail(self, color):
         self.master_thumbnail_frame.setStyleSheet(
-            f"#thumbnailContainer{{ border: 2px solid {color}; }}")
+            f"#thumbnailContainer{{ border: 2px solid {color}; }}"
+        )
 
     def save_actions_set_enabled(self, enabled):
         self.save_action.setEnabled(enabled)

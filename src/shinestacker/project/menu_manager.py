@@ -12,8 +12,9 @@ from ..gui.icon_manager import IconManager
 class MenuManager(QObject, IconManager):
     open_file_requested = Signal(str)
 
-    def __init__(self, menubar, actions, toggle_fullscreen, add_action, add_subaction,
-                 dark_theme, parent):
+    def __init__(
+        self, menubar, actions, toggle_fullscreen, add_action, add_subaction, dark_theme, parent
+    ):
         IconManager.__init__(self, dark_theme)
         QObject.__init__(self, parent)
         self._recent_file_manager = RecentFileManager("shinestacker-recent-project-files.txt")
@@ -57,7 +58,7 @@ class MenuManager(QObject, IconManager):
             "Run All Jobs": "Ctrl+Shift+R",
             "Stop": "Ctrl+.",
             "Clear Run Information": "Ctrl+Shift+L",
-            "Clear Project Outputs": "Ctrl+Shift+O"
+            "Clear Project Outputs": "Ctrl+Shift+O",
         }
         self.icons = {
             "Delete": "close-round-line-icon",
@@ -65,7 +66,7 @@ class MenuManager(QObject, IconManager):
             "Run Job": "play-button-round-icon",
             "Run All Jobs": "forward-button-icon",
             "Stop": "stop-button-round-icon",
-            "Retouch Job Output": "paint-round-icon"
+            "Retouch Job Output": "paint-round-icon",
         }
         self.tooltips = {
             "Delete": "Delete selected element",
@@ -73,7 +74,7 @@ class MenuManager(QObject, IconManager):
             "Run Job": "Run selected job",
             "Run All Jobs": "Run all jobs",
             "Stop": "Stop run",
-            "Retouch Job Output": "Retouch job output"
+            "Retouch Job Output": "Retouch job output",
         }
 
     def action(self, name, requires_file=False):
@@ -183,14 +184,16 @@ class MenuManager(QObject, IconManager):
         self.modern_horizontal_action.setCheckable(True)
         self.modern_horizontal_action.setShortcut("Ctrl+1")
         self.modern_horizontal_action.triggered.connect(
-            lambda: self.parent.set_view('modern_horizontal'))
+            lambda: self.parent.set_view('modern_horizontal')
+        )
         view_group.addAction(self.modern_horizontal_action)
         menu.addAction(self.modern_horizontal_action)
         self.modern_vertical_action = QAction("Modern Vertical", self.parent)
         self.modern_vertical_action.setCheckable(True)
         self.modern_vertical_action.setShortcut("Ctrl+2")
         self.modern_vertical_action.triggered.connect(
-            lambda: self.parent.set_view('modern_vertical'))
+            lambda: self.parent.set_view('modern_vertical')
+        )
         view_group.addAction(self.modern_vertical_action)
         menu.addAction(self.modern_vertical_action)
         self.classic_view_action = QAction("Classic View", self.parent)
@@ -219,7 +222,7 @@ class MenuManager(QObject, IconManager):
         actions = {
             'classic': self.classic_view_action,
             'modern_horizontal': self.modern_horizontal_action,
-            'modern_vertical': self.modern_vertical_action
+            'modern_vertical': self.modern_vertical_action,
         }
         for key, action in actions.items():
             is_current = key == mode
@@ -261,13 +264,15 @@ class MenuManager(QObject, IconManager):
         for action in constants.ACTION_TYPES:
             entry_action = QAction(action, self.parent)
             entry_action.setProperty("requires_file", True)
-            entry_action.triggered.connect({
-                constants.ACTION_COMBO: self.add_action_combined_actions,
-                constants.ACTION_NOISEDETECTION: self.add_action_noise_detection,
-                constants.ACTION_FOCUSSTACK: self.add_action_focus_stack,
-                constants.ACTION_FOCUSSTACKBUNCH: self.add_action_focus_stack_bunch,
-                constants.ACTION_MULTILAYER: self.add_action_multilayer
-            }[action])
+            entry_action.triggered.connect(
+                {
+                    constants.ACTION_COMBO: self.add_action_combined_actions,
+                    constants.ACTION_NOISEDETECTION: self.add_action_noise_detection,
+                    constants.ACTION_FOCUSSTACK: self.add_action_focus_stack,
+                    constants.ACTION_FOCUSSTACKBUNCH: self.add_action_focus_stack_bunch,
+                    constants.ACTION_MULTILAYER: self.add_action_multilayer,
+                }[action]
+            )
             add_action_menu.addAction(entry_action)
         menu.addMenu(add_action_menu)
         add_subaction_menu = QMenu("Add Sub Action", self.parent)
@@ -275,12 +280,14 @@ class MenuManager(QObject, IconManager):
         for action in constants.SUB_ACTION_TYPES:
             entry_action = QAction(action, self.parent)
             entry_action.setProperty("requires_file", True)
-            entry_action.triggered.connect({
-                constants.ACTION_MASKNOISE: self.add_subaction_make_noise,
-                constants.ACTION_VIGNETTING: self.add_subaction_vignetting,
-                constants.ACTION_ALIGNFRAMES: self.add_subaction_align_frames,
-                constants.ACTION_BALANCEFRAMES: self.add_subaction_balance_frames
-            }[action])
+            entry_action.triggered.connect(
+                {
+                    constants.ACTION_MASKNOISE: self.add_subaction_make_noise,
+                    constants.ACTION_VIGNETTING: self.add_subaction_vignetting,
+                    constants.ACTION_ALIGNFRAMES: self.add_subaction_align_frames,
+                    constants.ACTION_BALANCEFRAMES: self.add_subaction_balance_frames,
+                }[action]
+            )
             entry_action.setEnabled(False)
             self.subaction_menu_entries.append(entry_action)
             add_subaction_menu.addAction(entry_action)
@@ -364,8 +371,7 @@ class MenuManager(QObject, IconManager):
         self.action_selector.setEnabled(False)
         toolbar.addWidget(self.action_selector)
         self.add_action_entry_action = QAction("Add Action", self.parent)
-        self.add_action_entry_action.setIcon(
-            self.get_icon("plus-round-line-icon"))
+        self.add_action_entry_action.setIcon(self.get_icon("plus-round-line-icon"))
         self.add_action_entry_action.setToolTip("Add action")
         self.add_action_entry_action.triggered.connect(self.perform_add_action)
         self.add_action_entry_action.setEnabled(False)
@@ -375,8 +381,7 @@ class MenuManager(QObject, IconManager):
         self.subaction_selector.setEnabled(False)
         toolbar.addWidget(self.subaction_selector)
         self.add_subaction_entry_action = QAction("Add Sub Action", self.parent)
-        self.add_subaction_entry_action.setIcon(
-            self.get_icon("plus-round-line-icon"))
+        self.add_subaction_entry_action.setIcon(self.get_icon("plus-round-line-icon"))
         self.add_subaction_entry_action.setToolTip("Add sub action")
         self.add_subaction_entry_action.triggered.connect(self.perform_add_subaction)
         self.add_subaction_entry_action.setEnabled(False)

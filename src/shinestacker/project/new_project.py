@@ -2,19 +2,29 @@
 import os
 import traceback
 import numpy as np
-from PySide6.QtWidgets import (QHBoxLayout, QLabel, QCheckBox, QSpinBox, QDialog,
-                               QMessageBox, QGroupBox, QVBoxLayout, QFormLayout, QSizePolicy)
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QCheckBox,
+    QSpinBox,
+    QDialog,
+    QMessageBox,
+    QGroupBox,
+    QVBoxLayout,
+    QFormLayout,
+    QSizePolicy,
+)
 from PySide6.QtGui import QIcon
 from PySide6.QtCore import Qt, QTimer
-from .. config.gui_constants import gui_constants
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. config.app_config import AppConfig
-from .. algorithms.utils import read_img, extension_supported_input
-from .. algorithms.stack import get_bunches
-from .. gui.folder_file_selection import FolderFileSelectionWidget
-from .. gui.base_form_dialog import BaseFormDialog
-from .. gui.project_model import ActionConfig
+from ..config.gui_constants import gui_constants
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..config.app_config import AppConfig
+from ..algorithms.utils import read_img, extension_supported_input
+from ..algorithms.stack import get_bunches
+from ..gui.folder_file_selection import FolderFileSelectionWidget
+from ..gui.base_form_dialog import BaseFormDialog
+from ..gui.project_model import ActionConfig
 
 DEFAULT_NO_COUNT_LABEL = " - "
 
@@ -60,12 +70,12 @@ class NewProjectDialog(BaseFormDialog):
         self.input_widget = FolderFileSelectionWidget(AppConfig.get('input_folder_path'))
         self.input_widget.text_changed_connect(self.input_submitted)
         self.noise_detection = self.create_expert_widget(
-            QCheckBox(), "noise_detection",
-            checked=gui_constants.NEW_PROJECT_NOISE_DETECTION
+            QCheckBox(), "noise_detection", checked=gui_constants.NEW_PROJECT_NOISE_DETECTION
         )
         self.vignetting_correction = self.create_expert_widget(
-            QCheckBox(), "vignetting_correction",
-            checked=gui_constants.NEW_PROJECT_VIGNETTING_CORRECTION
+            QCheckBox(),
+            "vignetting_correction",
+            checked=gui_constants.NEW_PROJECT_VIGNETTING_CORRECTION,
         )
         self.align_frames = QCheckBox()
         self.align_frames.setChecked(gui_constants.NEW_PROJECT_ALIGN_FRAMES)
@@ -90,18 +100,19 @@ class NewProjectDialog(BaseFormDialog):
         self.focus_stack_pyramid = QCheckBox()
         self.focus_stack_pyramid.setChecked(gui_constants.NEW_PROJECT_FOCUS_STACK_PYRAMID)
         self.focus_stack_depth_map = self.create_expert_widget(
-            QCheckBox(), "focus_stack_depth_map",
-            checked=gui_constants.NEW_PROJECT_FOCUS_STACK_DEPTH_MAP
+            QCheckBox(),
+            "focus_stack_depth_map",
+            checked=gui_constants.NEW_PROJECT_FOCUS_STACK_DEPTH_MAP,
         )
         self.multi_layer = self.create_expert_widget(
-            QCheckBox(), "multi_layer",
-            checked=gui_constants.NEW_PROJECT_MULTI_LAYER
+            QCheckBox(), "multi_layer", checked=gui_constants.NEW_PROJECT_MULTI_LAYER
         )
         step1_group = QGroupBox("1) Select Input")
         step1_layout = QVBoxLayout()
         step1_layout.setContentsMargins(15, 0, 15, 15)
         step1_layout.addWidget(
-            QLabel("Select a folder containing all your images, or specific image files."))
+            QLabel("Select a folder containing all your images, or specific image files.")
+        )
         input_layout = QHBoxLayout()
         input_layout.setContentsMargins(0, 0, 0, 0)
         input_layout.setSpacing(10)
@@ -129,59 +140,55 @@ class NewProjectDialog(BaseFormDialog):
         step2_layout.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         step2_layout.setFormAlignment(Qt.AlignLeft)
         step2_layout.setLabelAlignment(Qt.AlignLeft)
-        for widget in [self.noise_detection, self.vignetting_correction, self.align_frames,
-                       self.balance_frames, self.bunch_stack, self.bunch_frames,
-                       self.bunch_overlap, self.focus_stack_pyramid,
-                       self.focus_stack_depth_map, self.multi_layer]:
+        for widget in [
+            self.noise_detection,
+            self.vignetting_correction,
+            self.align_frames,
+            self.balance_frames,
+            self.bunch_stack,
+            self.bunch_frames,
+            self.bunch_overlap,
+            self.focus_stack_pyramid,
+            self.focus_stack_depth_map,
+            self.multi_layer,
+        ]:
             widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         step2_layout.addRow(
             self.create_expert_label("Automatic noise detection:", "noise_detection"),
-            self.noise_detection
+            self.noise_detection,
         )
         step2_layout.addRow(
             self.create_expert_label("Vignetting correction:", "vignetting_correction"),
-            self.vignetting_correction
+            self.vignetting_correction,
         )
-        step2_layout.addRow(
-            QLabel("Align frames:"),
-            self.align_frames
-        )
-        step2_layout.addRow(
-            QLabel("Balance frames:"),
-            self.balance_frames
-        )
-        step2_layout.addRow(
-            QLabel("Create bunches:"),
-            self.bunch_stack
-        )
+        step2_layout.addRow(QLabel("Align frames:"), self.align_frames)
+        step2_layout.addRow(QLabel("Balance frames:"), self.balance_frames)
+        step2_layout.addRow(QLabel("Create bunches:"), self.bunch_stack)
         self.bunch_stack.setToolTip(
             "Combine multiple frames into fewer, "
-            "high-quality composite frames for easier retouching")
+            "high-quality composite frames for easier retouching"
+        )
         step2_layout.addRow("Frames per bunch:", self.bunch_frames)
         step2_layout.addRow("Overlap between bunches:", self.bunch_overlap)
         self.bunches_label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         step2_layout.addRow("Number of resulting bunches: ", self.bunches_label)
-        step2_layout.addRow(
-            QLabel("Focus stack (pyramid):"),
-            self.focus_stack_pyramid
-        )
+        step2_layout.addRow(QLabel("Focus stack (pyramid):"), self.focus_stack_pyramid)
         step2_layout.addRow(
             self.create_expert_label("Focus stack (depth map):", "focus_stack_depth_map"),
-            self.focus_stack_depth_map
+            self.focus_stack_depth_map,
         )
         step2_layout.addRow(
-            self.create_expert_label("Export as multilayer TIFF:", "multi_layer"),
-            self.multi_layer
+            self.create_expert_label("Export as multilayer TIFF:", "multi_layer"), self.multi_layer
         )
         step2_group.setLayout(step2_layout)
         self.form_layout.addRow(step2_group)
         step3_group = QGroupBox("3) Confirm")
         step3_layout = QVBoxLayout()
         step3_layout.setContentsMargins(15, 0, 15, 15)
+        step3_layout.addWidget(QLabel("Click 🆗 to create project with these settings."))
         step3_layout.addWidget(
-            QLabel("Click 🆗 to create project with these settings."))
-        step3_layout.addWidget(
-            QLabel("Toggle 'Show expert options' above for advanced configuration."))
+            QLabel("Toggle 'Show expert options' above for advanced configuration.")
+        )
         step3_group.setLayout(step3_layout)
         self.form_layout.addRow(step3_group)
         step4_group = QGroupBox("4) Execute")
@@ -256,8 +263,11 @@ class NewProjectDialog(BaseFormDialog):
                 if extension_supported_input(filename):
                     count += 1
             return count
-        if self.input_widget.get_selection_mode() == 'files' and \
-                self.input_widget.get_selected_files():
+
+        if (
+            self.input_widget.get_selection_mode() == 'files'
+            and self.input_widget.get_selected_files()
+        ):
             self.n_image_files = self.input_widget.num_selected_files()
             self.selected_filenames = self.input_widget.get_selected_filenames()
         else:
@@ -269,9 +279,11 @@ class NewProjectDialog(BaseFormDialog):
             return
         self.frames_label.setText(f"{self.n_image_files}")
         if self.bunch_stack.isChecked():
-            bunches = get_bunches(list(range(self.n_image_files)),
-                                  self.bunch_frames.value(),
-                                  self.bunch_overlap.value())
+            bunches = get_bunches(
+                list(range(self.n_image_files)),
+                self.bunch_frames.value(),
+                self.bunch_overlap.value(),
+            )
             self.bunches_label.setText(f"{max(1, len(bunches))}")
         else:
             self.bunches_label.setText(DEFAULT_NO_COUNT_LABEL)
@@ -295,19 +307,18 @@ class NewProjectDialog(BaseFormDialog):
                     file_path = full_path
                     break
         if file_path is None:
-            QMessageBox.warning(
-                self, "Invalid input", "Could not find images in the selected path")
+            QMessageBox.warning(self, "Invalid input", "Could not find images in the selected path")
             return 0, 0, 0, 0
         try:
             img = read_img(file_path)
         except Exception as e:
             traceback.print_exc()
             QMessageBox.warning(
-                self, "Invalid input", f"Invalid images file {file_path}:\n{str(e)}")
+                self, "Invalid input", f"Invalid images file {file_path}:\n{str(e)}"
+            )
             return 0, 0, 0, 0
         if img is None:
-            QMessageBox.warning(
-                self, "Invalid input", f"Could not read images file {file_path}")
+            QMessageBox.warning(self, "Invalid input", f"Could not read images file {file_path}")
             return 0, 0, 0, 0
         height, width = img.shape[:2]
         n_bytes = 1 if img.dtype == np.uint8 else 2
@@ -332,8 +343,9 @@ class NewProjectDialog(BaseFormDialog):
                 return
             for file_path in selected_files:
                 if not os.path.exists(file_path):
-                    QMessageBox.warning(self, "Invalid Path",
-                                        f"The file {file_path} does not exist")
+                    QMessageBox.warning(
+                        self, "Invalid Path", f"The file {file_path} does not exist"
+                    )
                     return
         else:
             if not os.path.exists(input_path):
@@ -371,14 +383,16 @@ class NewProjectDialog(BaseFormDialog):
                     f"with resolution {width}×{height} pixels, {n_bits} bits depth. "
                     "Processing may require a significant amount "
                     "of memory and temporary disk space.\n\n"
-                    "Continue anyway?")
+                    "Continue anyway?"
+                )
                 msg.setInformativeText(
                     '<b>For better performance, set a scratch disk folder '
                     'on a fast drive:</b><br>'
                     '➡️ Go to "ShineStacker" → "Settings" → "Scratch disk folder".<br>'
                     '💡 Using an SSD with ample free space will speed up processing.<br><br>'
                     '<b>Reduce processing load:</b><br>'
-                    '✅ Check "Create bunches" in the project wizard to combine frames.')
+                    '✅ Check "Create bunches" in the project wizard to combine frames.'
+                )
                 msg.setStandardButtons(QMessageBox.Ok | QMessageBox.Cancel)
                 msg.setDefaultButton(QMessageBox.Cancel)
                 if msg.exec_() != QMessageBox.Ok:
@@ -439,70 +453,83 @@ def fill_new_project(project, parent, initial_path=None):
         if dialog.get_noise_detection():
             job_noise = ActionConfig(
                 constants.ACTION_JOB,
-                {'name': 'noise-job', 'working_path': working_path,
-                 'input_path': input_path})
+                {'name': 'noise-job', 'working_path': working_path, 'input_path': input_path},
+            )
             noise_detection_name = 'detect-noise'
-            noise_detection = ActionConfig(constants.ACTION_NOISEDETECTION,
-                                           {'name': noise_detection_name})
+            noise_detection = ActionConfig(
+                constants.ACTION_NOISEDETECTION, {'name': noise_detection_name}
+            )
             job_noise.add_sub_action(noise_detection)
             jobs.append(job_noise)
         job_params = {
             'name': f'{base_name}-stack-job',
             'working_path': working_path,
-            'input_path': input_path
+            'input_path': input_path,
         }
         if len(selected_filenames) > 0:
             job_params['input_filepaths'] = selected_filenames
         job = ActionConfig(constants.ACTION_JOB, job_params)
         preprocess_name = ''
-        if dialog.get_noise_detection() or dialog.get_vignetting_correction() or \
-           dialog.get_align_frames() or dialog.get_balance_frames():
+        if (
+            dialog.get_noise_detection()
+            or dialog.get_vignetting_correction()
+            or dialog.get_align_frames()
+            or dialog.get_balance_frames()
+        ):
             preprocess_name = f'{base_name}-preprocess'
-            combo_action = ActionConfig(
-                constants.ACTION_COMBO, {'name': preprocess_name})
+            combo_action = ActionConfig(constants.ACTION_COMBO, {'name': preprocess_name})
             if dialog.get_noise_detection():
                 mask_noise = ActionConfig(
                     constants.ACTION_MASKNOISE,
-                    {'name': 'mask-noise',
-                     'noise_mask':
-                        os.path.join(noise_detection_name,
-                                     DEFAULTS['noise_detection_params']['noise_map_filename'])})
+                    {
+                        'name': 'mask-noise',
+                        'noise_mask': os.path.join(
+                            noise_detection_name,
+                            DEFAULTS['noise_detection_params']['noise_map_filename'],
+                        ),
+                    },
+                )
                 combo_action.add_sub_action(mask_noise)
             if dialog.get_vignetting_correction():
-                vignetting = ActionConfig(
-                    constants.ACTION_VIGNETTING, {'name': 'vignetting'})
+                vignetting = ActionConfig(constants.ACTION_VIGNETTING, {'name': 'vignetting'})
                 combo_action.add_sub_action(vignetting)
             if dialog.get_align_frames():
-                align = ActionConfig(
-                    constants.ACTION_ALIGNFRAMES, {'name': 'align'})
+                align = ActionConfig(constants.ACTION_ALIGNFRAMES, {'name': 'align'})
                 combo_action.add_sub_action(align)
             if dialog.get_balance_frames():
-                balance = ActionConfig(
-                    constants.ACTION_BALANCEFRAMES, {'name': 'balance'})
+                balance = ActionConfig(constants.ACTION_BALANCEFRAMES, {'name': 'balance'})
                 combo_action.add_sub_action(balance)
             job.add_sub_action(combo_action)
         if dialog.get_bunch_stack():
             bunch_stack_name = f'{base_name}-bunches'
             bunch_stack = ActionConfig(
                 constants.ACTION_FOCUSSTACKBUNCH,
-                {'name': bunch_stack_name, 'frames': dialog.get_bunch_frames(),
-                 'overlap': dialog.get_bunch_overlap()})
+                {
+                    'name': bunch_stack_name,
+                    'frames': dialog.get_bunch_frames(),
+                    'overlap': dialog.get_bunch_overlap(),
+                },
+            )
             job.add_sub_action(bunch_stack)
         stack_input_path = bunch_stack_name if dialog.get_bunch_stack() else preprocess_name
         if dialog.get_focus_stack_pyramid():
             focus_pyramid_name = f'{base_name}-focus-stack-pyramid'
-            focus_pyramid_params = {'name': focus_pyramid_name,
-                                    'stacker': constants.STACK_ALGO_PYRAMID,
-                                    'exif_path': input_path}
+            focus_pyramid_params = {
+                'name': focus_pyramid_name,
+                'stacker': constants.STACK_ALGO_PYRAMID,
+                'exif_path': input_path,
+            }
             if dialog.get_focus_stack_depth_map():
                 focus_pyramid_params['input_path'] = stack_input_path
             focus_pyramid = ActionConfig(constants.ACTION_FOCUSSTACK, focus_pyramid_params)
             job.add_sub_action(focus_pyramid)
         if dialog.get_focus_stack_depth_map():
             focus_depth_map_name = f'{base_name}-focus-stack-depth-map'
-            focus_depth_map_params = {'name': focus_depth_map_name,
-                                      'stacker': constants.STACK_ALGO_DEPTH_MAP,
-                                      'exif_path': input_path}
+            focus_depth_map_params = {
+                'name': focus_depth_map_name,
+                'stacker': constants.STACK_ALGO_DEPTH_MAP,
+                'exif_path': input_path,
+            }
             if dialog.get_focus_stack_pyramid():
                 focus_depth_map_params['input_path'] = stack_input_path
             focus_depth_map = ActionConfig(constants.ACTION_FOCUSSTACK, focus_depth_map_params)
@@ -519,8 +546,11 @@ def fill_new_project(project, parent, initial_path=None):
                 multi_input_path.append(preprocess_name)
             multi_layer = ActionConfig(
                 constants.ACTION_MULTILAYER,
-                {'name': f'{base_name}-multi-layer',
-                 'input_path': constants.PATH_SEPARATOR.join(multi_input_path)})
+                {
+                    'name': f'{base_name}-multi-layer',
+                    'input_path': constants.PATH_SEPARATOR.join(multi_input_path),
+                },
+            )
             job.add_sub_action(multi_layer)
         jobs.append(job)
         return True

@@ -4,13 +4,34 @@ import traceback
 from abc import ABC, abstractmethod
 import os.path
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QPushButton, QHBoxLayout, QFileDialog, QLabel, QComboBox,
-                               QMessageBox, QSizePolicy, QLineEdit, QSpinBox, QFrame,
-                               QDoubleSpinBox, QCheckBox, QTreeView, QAbstractItemView, QListView,
-                               QWidget, QScrollArea, QFormLayout, QDialog, QTabWidget)
-from .. config.constants import constants
-from .select_path_widget import (create_select_file_paths_widget, create_layout_widget_no_margins,
-                                 create_layout_widget_and_connect)
+from PySide6.QtWidgets import (
+    QPushButton,
+    QHBoxLayout,
+    QFileDialog,
+    QLabel,
+    QComboBox,
+    QMessageBox,
+    QSizePolicy,
+    QLineEdit,
+    QSpinBox,
+    QFrame,
+    QDoubleSpinBox,
+    QCheckBox,
+    QTreeView,
+    QAbstractItemView,
+    QListView,
+    QWidget,
+    QScrollArea,
+    QFormLayout,
+    QDialog,
+    QTabWidget,
+)
+from ..config.constants import constants
+from .select_path_widget import (
+    create_select_file_paths_widget,
+    create_layout_widget_no_margins,
+    create_layout_widget_and_connect,
+)
 
 FIELD_TEXT = 'text'
 FIELD_ABS_PATH = 'abs_path'
@@ -21,8 +42,16 @@ FIELD_REF_IDX = 'ref_idx'
 FIELD_INT_TUPLE = 'int_tuple'
 FIELD_BOOL = 'bool'
 FIELD_COMBO = 'combo'
-FIELD_TYPES = [FIELD_TEXT, FIELD_ABS_PATH, FIELD_REL_PATH, FIELD_FLOAT,
-               FIELD_INT, FIELD_INT_TUPLE, FIELD_BOOL, FIELD_COMBO]
+FIELD_TYPES = [
+    FIELD_TEXT,
+    FIELD_ABS_PATH,
+    FIELD_REL_PATH,
+    FIELD_FLOAT,
+    FIELD_INT,
+    FIELD_INT_TUPLE,
+    FIELD_BOOL,
+    FIELD_COMBO,
+]
 
 FIELD_REF_IDX_OPTIONS = ['Median frame', 'First frame', 'Last frame', 'Specify index']
 FIELD_REF_IDX_MAX = 1000
@@ -48,8 +77,9 @@ class FieldBuilder:
         self.current_wd = current_wd
         self.fields = {}
 
-    def add_field(self, tag, field_type, label,
-                  required=False, add_to_layout=None, do_add=True, **kwargs):
+    def add_field(
+        self, tag, field_type, label, required=False, add_to_layout=None, do_add=True, **kwargs
+    ):
         if field_type == FIELD_TEXT:
             widget = self.create_text_field(tag, **kwargs)
         elif field_type == FIELD_ABS_PATH:
@@ -89,15 +119,15 @@ class FieldBuilder:
                 default_value = kwargs.get('default', False)
             elif field_type == FIELD_COMBO:
                 default_value = kwargs.get(
-                    'default',
-                    kwargs.get('options', [''])[0] if 'options' in kwargs else '')
+                    'default', kwargs.get('options', [''])[0] if 'options' in kwargs else ''
+                )
         self.fields[tag] = {
             'widget': widget,
             'type': field_type,
             'label': label,
             'required': required,
             'default_value': default_value,
-            **kwargs
+            **kwargs,
         }
         if do_add:
             if add_to_layout is None:
@@ -107,8 +137,14 @@ class FieldBuilder:
 
     def reset_to_defaults(self):
         for tag, field in self.fields.items():
-            if tag not in ['name', 'working_path', 'input_path', 'output_path',
-                           'exif_path', 'plot_path']:
+            if tag not in [
+                'name',
+                'working_path',
+                'input_path',
+                'output_path',
+                'exif_path',
+                'plot_path',
+            ]:
                 default = field['default_value']
                 widget = field['widget']
                 if field['type'] == FIELD_TEXT:
@@ -151,17 +187,17 @@ class FieldBuilder:
 
     def update_params(self, params):
         has_relative_paths = any(
-            field['type'] == FIELD_REL_PATH
-            and not field.get('skip_working_path_check', False)
+            field['type'] == FIELD_REL_PATH and not field.get('skip_working_path_check', False)
             for field in self.fields.values()
         )
         if has_relative_paths:
             working_path = self.get_working_path()
             if not working_path:
                 QMessageBox.warning(
-                    None, "Error",
+                    None,
+                    "Error",
                     "This job contains relative paths but no working path is set. "
-                    "Please set a working path first."
+                    "Please set a working path first.",
                 )
                 return False
         for tag, field in self.fields.items():
@@ -187,8 +223,10 @@ class FieldBuilder:
                 else:
                     params[tag] = wl.itemAt(2).widget().value()
             elif field['type'] == FIELD_INT_TUPLE:
-                params[tag] = [field['widget'].layout().itemAt(1 + i * 2).widget().value()
-                               for i in range(field['size'])]
+                params[tag] = [
+                    field['widget'].layout().itemAt(1 + i * 2).widget().value()
+                    for i in range(field['size'])
+                ]
             elif field['type'] == FIELD_COMBO:
                 values = field.get('values', None)
                 options = field.get('options', None)
@@ -210,8 +248,9 @@ class FieldBuilder:
                     working_path = self.get_working_path()
                     if not working_path:
                         QMessageBox.warning(
-                            None, "Error",
-                            f"{field['label']} requires a valid working path to be set"
+                            None,
+                            "Error",
+                            f"{field['label']} requires a valid working path to be set",
                         )
                         return False
                     working_path_abs = os.path.isabs(working_path)
@@ -220,8 +259,10 @@ class FieldBuilder:
                     abs_path = os.path.normpath(os.path.join(working_path, params[tag]))
                     if not abs_path.startswith(os.path.normpath(working_path)):
                         QMessageBox.warning(
-                            None, "Invalid Path",
-                            f"{field['label']} must be a subdirectory of working path")
+                            None,
+                            "Invalid Path",
+                            f"{field['label']} must be a subdirectory of working path",
+                        )
                         return False
                     if field.get('must_exist', False):
                         paths = [abs_path]
@@ -230,8 +271,9 @@ class FieldBuilder:
                         for p in paths:
                             p = p.strip()
                             if not os.path.exists(p):
-                                QMessageBox.warning(None, "Invalid Path",
-                                                    f"{field['label']} {p} does not exist")
+                                QMessageBox.warning(
+                                    None, "Invalid Path", f"{field['label']} {p} does not exist"
+                                )
                                 return False
                 except Exception as e:
                     traceback.print_exc()
@@ -247,9 +289,7 @@ class FieldBuilder:
 
     def create_abs_path_field(self, tag, **kwargs):
         return create_select_file_paths_widget(
-            self.action.params.get(tag, ''),
-            kwargs.get('placeholder', ''),
-            tag.replace('_', ' ')
+            self.action.params.get(tag, ''), kwargs.get('placeholder', ''), tag.replace('_', ' ')
         )
 
     def create_rel_path_field(self, tag, **kwargs):
@@ -260,14 +300,16 @@ class FieldBuilder:
         path_type = kwargs.get('path_type', 'directory')
         label = kwargs.get('label', tag).replace('_', ' ')
         if kwargs.get('multiple_entries', False):
+
             def browse():
                 working_path = self.get_working_path()
                 if not working_path:
                     QMessageBox.warning(None, "Error", "Please set working path first")
                     return
                 if not os.path.exists(working_path):
-                    QMessageBox.warning(None, "Error",
-                                        f"Working path '{working_path}' does not exist.")
+                    QMessageBox.warning(
+                        None, "Error", f"Working path '{working_path}' does not exist."
+                    )
                     return
                 if path_type == 'directory':
                     dialog = QFileDialog()
@@ -292,14 +334,17 @@ class FieldBuilder:
                                 rel_path = os.path.relpath(path, working_path)
                                 if rel_path.startswith('..'):
                                     QMessageBox.warning(
-                                        None, "Invalid Path",
-                                        f"{label} must be a subdirectory of working path")
+                                        None,
+                                        "Invalid Path",
+                                        f"{label} must be a subdirectory of working path",
+                                    )
                                     return
                                 rel_paths.append(rel_path)
                             except ValueError:
                                 traceback.print_exc()
-                                QMessageBox.warning(None, "Error",
-                                                    "Could not compute relative path")
+                                QMessageBox.warning(
+                                    None, "Error", "Could not compute relative path"
+                                )
                                 return
                         if rel_paths:
                             edit.setText(constants.PATH_SEPARATOR.join(rel_paths))
@@ -311,27 +356,31 @@ class FieldBuilder:
                             try:
                                 rel_path = os.path.relpath(path, working_path)
                                 if rel_path.startswith('..'):
-                                    QMessageBox.warning(None, "Invalid Path",
-                                                        f"{label} must be within working path")
+                                    QMessageBox.warning(
+                                        None, "Invalid Path", f"{label} must be within working path"
+                                    )
                                     return
                                 rel_paths.append(rel_path)
                             except ValueError:
                                 traceback.print_exc()
-                                QMessageBox.warning(None, "Error",
-                                                    "Could not compute relative path")
+                                QMessageBox.warning(
+                                    None, "Error", "Could not compute relative path"
+                                )
                                 return
                             edit.setText(constants.PATH_SEPARATOR.join(rel_paths))
                 else:
                     raise ValueError("path_type must be 'directory' (default) or 'file'.")
         else:
+
             def browse():
                 working_path = self.get_working_path()
                 if not working_path:
                     QMessageBox.warning(None, "Error", "Please set working path first")
                     return
                 if not os.path.exists(working_path):
-                    QMessageBox.warning(None, "Error",
-                                        f"Working path '{working_path}' does not exist.")
+                    QMessageBox.warning(
+                        None, "Error", f"Working path '{working_path}' does not exist."
+                    )
                     return
                 if path_type == 'directory':
                     dialog = QFileDialog()
@@ -347,17 +396,20 @@ class FieldBuilder:
                     try:
                         rel_path = os.path.relpath(path, working_path)
                         if rel_path.startswith('..'):
-                            QMessageBox.warning(None, "Invalid Path",
-                                                f"{label} must be a subdirectory of working path")
+                            QMessageBox.warning(
+                                None,
+                                "Invalid Path",
+                                f"{label} must be a subdirectory of working path",
+                            )
                             return
                         edit.setText(rel_path)
                     except ValueError:
                         traceback.print_exc()
                         QMessageBox.warning(None, "Error", "Could not compute relative path")
+
         return create_layout_widget_and_connect(button, edit, browse)
 
-    def create_float_field(self, tag, default=0.0, min_val=0.0, max_val=1.0,
-                           step=0.1, decimals=2):
+    def create_float_field(self, tag, default=0.0, min_val=0.0, max_val=1.0, step=0.1, decimals=2):
         spin = QDoubleSpinBox()
         spin.setRange(min_val, max_val)
         spin.setValue(self.action.params.get(tag, default))
@@ -402,9 +454,9 @@ class FieldBuilder:
         layout.addWidget(spin)
         return create_layout_widget_no_margins(layout)
 
-    def create_int_tuple_field(self, tag, size=1,
-                               default=[0] * 100, min_val=[0] * 100, max_val=[100] * 100,
-                               **kwargs):
+    def create_int_tuple_field(
+        self, tag, size=1, default=[0] * 100, min_val=[0] * 100, max_val=[100] * 100, **kwargs
+    ):
         layout = QHBoxLayout()
         spins = [QSpinBox() for i in range(size)]
         labels = kwargs.get('labels', ('') * size)
@@ -480,8 +532,7 @@ class NoNameActionConfigurator(ActionConfigurator):
     def add_row(self, row):
         self.builder.main_layout.addRow(row)
 
-    def add_field(self, tag, field_type, label, required=False, add_to_layout=None,
-                  **kwargs):
+    def add_field(self, tag, field_type, label, required=False, add_to_layout=None, **kwargs):
         return self.builder.add_field(tag, field_type, label, required, add_to_layout, **kwargs)
 
     def labelled_widget(self, label, widget):
@@ -549,8 +600,9 @@ class DefaultActionConfigurator(NoNameActionConfigurator):
     def main_layout(self):
         return self.builder.main_layout
 
-    def add_field(self, tag, field_type, label, required=False, add_to_layout=None,
-                  expert=False, **kwargs):
+    def add_field(
+        self, tag, field_type, label, required=False, add_to_layout=None, expert=False, **kwargs
+    ):
         current_layout = add_to_layout if add_to_layout is not None else self.main_layout()
         widget = super().add_field(tag, field_type, label, required, add_to_layout, **kwargs)
         if expert:
@@ -560,8 +612,11 @@ class DefaultActionConfigurator(NoNameActionConfigurator):
             if label_widget is None:
                 for i in range(current_layout.rowCount()):
                     item = current_layout.itemAt(i, QFormLayout.LabelRole)
-                    if item and item.widget() and \
-                            current_layout.itemAt(i, QFormLayout.FieldRole).widget() == widget:
+                    if (
+                        item
+                        and item.widget()
+                        and current_layout.itemAt(i, QFormLayout.FieldRole).widget() == widget
+                    ):
                         label_widget = item.widget()
                         break
             self.expert_widgets.append((widget, label_widget))

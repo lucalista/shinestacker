@@ -3,9 +3,9 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QSizePolicy, QSpacerItem
 from .base_widget import ImgBaseWidget
 from .sub_action_widget import SubActionWidget
-from .. gui.project_model import get_action_input_path, get_action_output_path
-from .. gui.time_progress_bar import TimerProgressBar
-from .. common_project.processing_widget import MultiModuleStatusContainer
+from ..gui.project_model import get_action_input_path, get_action_output_path
+from ..gui.time_progress_bar import TimerProgressBar
+from ..common_project.processing_widget import MultiModuleStatusContainer
 
 
 class ActionWidget(ImgBaseWidget):
@@ -14,8 +14,9 @@ class ActionWidget(ImgBaseWidget):
         self._pending_frames_state = None
         self.progress_bar = TimerProgressBar()
         self.progress_bar.setVisible(False)
-        super().__init__(action, 50, dark_theme, not vertical_subactions, 1, parent,
-                         horizontal_images=True)
+        super().__init__(
+            action, 50, dark_theme, not vertical_subactions, 1, parent, horizontal_images=True
+        )
         self.vertical_subactions = vertical_subactions
         self.progress_container = QWidget()
         self.progress_layout = QVBoxLayout(self.progress_container)
@@ -40,12 +41,14 @@ class ActionWidget(ImgBaseWidget):
         self.main_layout.addWidget(self.progress_bar_container)
         in_path = get_action_input_path(action)[0]
         out_path = get_action_output_path(action)[0]
-        path_text = f"📁 <i>{self._format_path(in_path)}</i> → " \
-                    f"📂 <i>{self._format_path(out_path)}</i>"
+        path_text = (
+            f"📁 <i>{self._format_path(in_path)}</i> → 📂 <i>{self._format_path(out_path)}</i>"
+        )
         self._add_path_label(path_text)
         for sub_action in action.sub_actions:
             sub_action_widget = SubActionWidget(
-                sub_action, dark_theme, horizontal_images=vertical_subactions)
+                sub_action, dark_theme, horizontal_images=vertical_subactions
+            )
             self.add_child_widget(sub_action_widget, add_to_layout=True, can_update=False)
         if self._pending_frames_state is not None:
             self.frames_status_box.restore_widget_state(self._pending_frames_state)
@@ -74,8 +77,9 @@ class ActionWidget(ImgBaseWidget):
     def update_path_label(self):
         in_path = get_action_input_path(self.data_object)[0]
         out_path = get_action_output_path(self.data_object)[0]
-        path_text = f"📁 <i>{self._format_path(in_path)}</i> → " \
-            f"📂 <i>{self._format_path(out_path)}</i>"
+        path_text = (
+            f"📁 <i>{self._format_path(in_path)}</i> → 📂 <i>{self._format_path(out_path)}</i>"
+        )
         self._add_path_label(path_text)
 
     def show_progress(self, total_steps):

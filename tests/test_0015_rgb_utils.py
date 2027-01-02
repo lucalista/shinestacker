@@ -1,7 +1,13 @@
 import cv2
 import numpy as np
 from shinestacker.algorithms.utils import (
-    bgr_to_hsv, hsv_to_bgr, bgr_to_hls, hls_to_bgr, bgr_to_lab, lab_to_bgr)
+    bgr_to_hsv,
+    hsv_to_bgr,
+    bgr_to_hls,
+    hls_to_bgr,
+    bgr_to_lab,
+    lab_to_bgr,
+)
 
 
 def test_hsv_conversion():

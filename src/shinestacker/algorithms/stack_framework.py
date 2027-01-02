@@ -2,22 +2,28 @@
 # pylint: disable=R0917, R0913, R1702, R0912, E1111, E1121, W0613
 import logging
 import os
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. core.colors import color_str
-from .. core.framework import Job, SequentialTask
-from .. core.core_utils import check_path_exists
-from .. core.exceptions import RunStopException
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..core.colors import color_str
+from ..core.framework import Job, SequentialTask
+from ..core.core_utils import check_path_exists
+from ..core.exceptions import RunStopException
 from .utils import (
-    read_img, write_img, extension_supported_input, get_img_metadata, validate_image,
-    get_output_filename, read_icc_profile)
+    read_img,
+    write_img,
+    extension_supported_input,
+    get_img_metadata,
+    validate_image,
+    get_output_filename,
+    read_icc_profile,
+)
 from .plot_manager import DirectPlotManager
 
 
 class StackJob(Job):
     def __init__(
-            self, name, working_path, input_path='', input_filepaths=None, plot_manager=None,
-            **kwargs):
+        self, name, working_path, input_path='', input_filepaths=None, plot_manager=None, **kwargs
+    ):
         if input_filepaths is None:
             input_filepaths = []
         check_path_exists(working_path)
@@ -53,11 +59,19 @@ class StackJob(Job):
 
 
 class ImageSequenceManager:
-    def __init__(self, name, input_path='', output_path='', working_path='',
-                 plot_path=DEFAULTS['image_sequence_manager']['plots_path'],
-                 scratch_output_dir=True, delete_output_at_end=False,
-                 resample=1, reverse_order=DEFAULTS['image_sequence_manager']['reverse_order'],
-                 **_kwargs):
+    def __init__(
+        self,
+        name,
+        input_path='',
+        output_path='',
+        working_path='',
+        plot_path=DEFAULTS['image_sequence_manager']['plots_path'],
+        scratch_output_dir=True,
+        delete_output_at_end=False,
+        resample=1,
+        reverse_order=DEFAULTS['image_sequence_manager']['reverse_order'],
+        **_kwargs,
+    ):
         self.name = name
         self.working_path = working_path
         self.plot_path = plot_path
@@ -85,8 +99,9 @@ class ImageSequenceManager:
                 self._input_full_path = os.path.join(self.working_path, self.input_path)
                 check_path_exists(self._input_full_path)
             elif hasattr(self.input_path, "__len__"):
-                self._input_full_path = [os.path.join(self.working_path, path)
-                                         for path in self.input_path]
+                self._input_full_path = [
+                    os.path.join(self.working_path, path) for path in self.input_path
+                ]
                 for path in self._input_full_path:
                     check_path_exists(path)
         return self._input_full_path
@@ -99,25 +114,32 @@ class ImageSequenceManager:
             elif hasattr(input_full_path, "__len__"):
                 dirs = input_full_path
             else:
-                raise RuntimeError("input_full_path option must contain "
-                                   "a path or an array of paths")
+                raise RuntimeError(
+                    "input_full_path option must contain a path or an array of paths"
+                )
             files = []
             for d in dirs:
                 filelist = []
                 for _dirpath, _, filenames in os.walk(d):
-                    filelist = [os.path.join(_dirpath, name)
-                                for name in filenames
-                                if extension_supported_input(name) and not name.startswith('.')]
+                    filelist = [
+                        os.path.join(_dirpath, name)
+                        for name in filenames
+                        if extension_supported_input(name) and not name.startswith('.')
+                    ]
                     filelist.sort()
                     if self.reverse_order:
                         filelist.reverse()
                     if self._resample > 1:
-                        filelist = filelist[0::self._resample]
+                        filelist = filelist[0 :: self._resample]
                     files += filelist
                 if len(files) == 0:
-                    self.print_message(color_str(f"input folder {d} does not contain any image",
-                                                 constants.LOG_COLOR_WARNING),
-                                       level=logging.WARNING)
+                    self.print_message(
+                        color_str(
+                            f"input folder {d} does not contain any image",
+                            constants.LOG_COLOR_WARNING,
+                        ),
+                        level=logging.WARNING,
+                    )
             self._input_filepaths = files
         return self._input_filepaths
 
@@ -133,8 +155,11 @@ class ImageSequenceManager:
     def set_filelist(self):
         file_folder = os.path.relpath(self.input_full_path(), self.working_path)
         num_str = "no" if self.num_input_filepaths() == 0 else f"{self.num_input_filepaths()}"
-        self.print_message(color_str(f"{num_str} image files in folder: {file_folder}",
-                                     constants.LOG_COLOR_LEVEL_2))
+        self.print_message(
+            color_str(
+                f"{num_str} image files in folder: {file_folder}", constants.LOG_COLOR_LEVEL_2
+            )
+        )
         self.base_message = color_str(self.name, constants.LOG_COLOR_LEVEL_1, "bold")
 
     def scratch_outout_folder(self):
@@ -148,12 +173,14 @@ class ImageSequenceManager:
                     if os.path.isfile(file_path):
                         os.remove(file_path)
             self.print_message(
-                color_str(f"output directory {self.output_path} content erased",
-                          'yellow'))
+                color_str(f"output directory {self.output_path} content erased", 'yellow')
+            )
         else:
             self.print_message(
-                color_str(f"module disabled, output directory {self.output_path}"
-                          " not scratched", 'yellow'))
+                color_str(
+                    f"module disabled, output directory {self.output_path} not scratched", 'yellow'
+                )
+            )
 
     def init(self, job):
         if self.working_path == '':
@@ -170,8 +197,11 @@ class ImageSequenceManager:
                     self.print_message(
                         color_str(
                             f": output directory {self.output_path} not empty, "
-                            "files may be overwritten or merged with existing ones.", 'yellow'
-                        ), level=logging.WARNING)
+                            "files may be overwritten or merged with existing ones.",
+                            'yellow',
+                        ),
+                        level=logging.WARNING,
+                    )
         if self.plot_path == '':
             self.plot_path = os.path.join(self.working_path, self.plot_path)
             if not os.path.exists(self.plot_path):
@@ -197,15 +227,21 @@ class ImageSequenceManager:
     def folder_list_str(self):
         if isinstance(self.input_full_path(), list):
             file_list = ", ".join(
-                [path.replace(self.working_path, '').lstrip('/')
-                 for path in self.input_full_path()])
+                [path.replace(self.working_path, '').lstrip('/') for path in self.input_full_path()]
+            )
             return "folder" + ('s' if len(self.input_full_path()) > 1 else '') + f": {file_list}"
         return "folder: " + self.input_full_path().replace(self.working_path, '').lstrip('/')
 
 
 class ReferenceFrameTask(SequentialTask, ImageSequenceManager):
-    def __init__(self, name, enabled=True, reference_index=0,
-                 step_process=DEFAULTS['reference_frame_task']['step_process'], **kwargs):
+    def __init__(
+        self,
+        name,
+        enabled=True,
+        reference_index=0,
+        step_process=DEFAULTS['reference_frame_task']['step_process'],
+        **kwargs,
+    ):
         ImageSequenceManager.__init__(self, name, **kwargs)
         SequentialTask.__init__(self, name, enabled)
         self.ref_idx = reference_index
@@ -248,17 +284,24 @@ class ReferenceFrameTask(SequentialTask, ImageSequenceManager):
                 self.current_idx_step = +1
             idx, ref_idx = self.current_idx, self.current_ref_idx
             self.print_message_r(
-                color_str(f"step {action_count + 1}/{num_files}: process file: "
-                          f"{os.path.basename(self.input_filepath(idx))}, "
-                          f"reference: "
-                          f"{os.path.basename(self.input_filepath(self.current_ref_idx))}",
-                          constants.LOG_COLOR_LEVEL_2))
+                color_str(
+                    f"step {action_count + 1}/{num_files}: process file: "
+                    f"{os.path.basename(self.input_filepath(idx))}, "
+                    f"reference: "
+                    f"{os.path.basename(self.input_filepath(self.current_ref_idx))}",
+                    constants.LOG_COLOR_LEVEL_2,
+                )
+            )
         else:
             idx, ref_idx = action_count, -1
             self.print_message_r(
-                color_str(f"step {idx + 1}/{num_files}: process file: "
-                          f"{os.path.basename(self.input_filepath(idx))}, "
-                          "parallel thread", constants.LOG_COLOR_LEVEL_2))
+                color_str(
+                    f"step {idx + 1}/{num_files}: process file: "
+                    f"{os.path.basename(self.input_filepath(idx))}, "
+                    "parallel thread",
+                    constants.LOG_COLOR_LEVEL_2,
+                )
+            )
         self.base_message = color_str(self.name, constants.LOG_COLOR_LEVEL_1, "bold")
         img = self.run_frame(idx, ref_idx)
         if self.run_sequential():
@@ -306,9 +349,9 @@ class CombinedActions(ReferenceFrameTask):
             raise ValueError("No image files found in the selected path")
         for input_filename in filenames:
             output_path = os.path.join(
-                self.output_full_path(), os.path.basename(get_output_filename(input_filename)))
-            self.callback(
-                constants.CALLBACK_ADD_FRAME, self.output_path, output_path, n_actions)
+                self.output_full_path(), os.path.basename(get_output_filename(input_filename))
+            )
+            self.callback(constants.CALLBACK_ADD_FRAME, self.output_path, output_path, n_actions)
         ReferenceFrameTask.begin(self)
         for a in self._actions:
             if a.enabled:
@@ -320,16 +363,20 @@ class CombinedActions(ReferenceFrameTask):
             img = read_img(input_path)
             if img is None:
                 self.print_message(
-                    color_str(f"file {input_path} does not contain a valid image",
-                              constants.LOG_COLOR_ALERT),
-                    level=logging.ERROR)
+                    color_str(
+                        f"file {input_path} does not contain a valid image",
+                        constants.LOG_COLOR_ALERT,
+                    ),
+                    level=logging.ERROR,
+                )
             else:
                 self._metadata = get_img_metadata(img)
         except Exception as e:
             img = None
             self.print_message(
                 color_str(f"can't read file {input_path}: {str(e)}", constants.LOG_COLOR_ALERT),
-                level=logging.ERROR)
+                level=logging.ERROR,
+            )
         return img
 
     def saved_img_ref(self, idx):
@@ -339,16 +386,20 @@ class CombinedActions(ReferenceFrameTask):
             img = read_img(saved_filename)
             if img is None:
                 self.print_message(
-                    color_str(f"file {input_filename} does not contain a valid image",
-                              constants.LOG_COLOR_ALERT),
-                    level=logging.ERROR)
+                    color_str(
+                        f"file {input_filename} does not contain a valid image",
+                        constants.LOG_COLOR_ALERT,
+                    ),
+                    level=logging.ERROR,
+                )
             else:
                 self._metadata = get_img_metadata(img)
         except Exception as e:
             img = None
             self.print_message(
                 color_str(f"can't read file {input_filename}: {str(e)}", constants.LOG_COLOR_ALERT),
-                level=logging.ERROR)
+                level=logging.ERROR,
+            )
         return img
 
     def frame_str(self, idx=-1):
@@ -360,57 +411,78 @@ class CombinedActions(ReferenceFrameTask):
         input_path = self.input_filepath(idx)
         input_filename = os.path.basename(input_path)
         output_path = os.path.join(
-            self.output_full_path(), os.path.basename(get_output_filename(input_filename)))
+            self.output_full_path(), os.path.basename(get_output_filename(input_filename))
+        )
         self.print_message(
-            color_str(color_str(f'read input {self.frame_str(idx)}, '
-                      f'{os.path.basename(input_path)}'), constants.LOG_COLOR_LEVEL_3))
+            color_str(
+                color_str(f'read input {self.frame_str(idx)}, {os.path.basename(input_path)}'),
+                constants.LOG_COLOR_LEVEL_3,
+            )
+        )
         try:
             img = read_img(input_path)
             if img is None:
-                self.print_message(color_str(f"Invalid file: {os.path.basename(input_path)}",
-                                             constants.LOG_COLOR_ALERT),
-                                   level=logging.ERROR)
+                self.print_message(
+                    color_str(
+                        f"Invalid file: {os.path.basename(input_path)}", constants.LOG_COLOR_ALERT
+                    ),
+                    level=logging.ERROR,
+                )
             else:
                 validate_image(img, *(self._metadata))
         except Exception as e:
             img = None
-            self.print_message(color_str(f"can't read file {input_path}: {str(e)}",
-                                         constants.LOG_COLOR_ALERT),
-                               level=logging.ERROR)
+            self.print_message(
+                color_str(f"can't read file {input_path}: {str(e)}", constants.LOG_COLOR_ALERT),
+                level=logging.ERROR,
+            )
         if len(self._actions) == 0:
-            self.sub_message(color_str(": no actions specified", constants.LOG_COLOR_ALERT),
-                             level=logging.WARNING)
+            self.sub_message(
+                color_str(": no actions specified", constants.LOG_COLOR_ALERT),
+                level=logging.WARNING,
+            )
         for a_idx, a in enumerate(self._actions):
             if not a.enabled:
-                self.get_logger().warning(color_str(f"{self.base_message}: sub-action disabled",
-                                                    constants.LOG_COLOR_ALERT))
+                self.get_logger().warning(
+                    color_str(
+                        f"{self.base_message}: sub-action disabled", constants.LOG_COLOR_ALERT
+                    )
+                )
             else:
                 if self.callback(constants.CALLBACK_CHECK_RUNNING, self.id, self.name) is False:
                     raise RunStopException(self.name)
-                self.callback(constants.CALLBACK_UPDATE_FRAME_STATUS, self.output_path,
-                              output_path, a_idx + 1)
+                self.callback(
+                    constants.CALLBACK_UPDATE_FRAME_STATUS, self.output_path, output_path, a_idx + 1
+                )
                 if img is not None:
                     img = a.run_frame(idx, ref_idx, img)
                 else:
                     self.print_message(
-                        color_str("null input received, action skipped",
-                                  constants.LOG_COLOR_ALERT),
-                        level=logging.ERROR)
+                        color_str("null input received, action skipped", constants.LOG_COLOR_ALERT),
+                        level=logging.ERROR,
+                    )
         if img is not None:
             self.print_message(
-                color_str(f'write output {self.frame_str(idx)}, '
-                          f'{os.path.basename(output_path)}', constants.LOG_COLOR_LEVEL_3))
+                color_str(
+                    f'write output {self.frame_str(idx)}, {os.path.basename(output_path)}',
+                    constants.LOG_COLOR_LEVEL_3,
+                )
+            )
             # the intermediate frame keeps the colour profile of its input, so that a
             # later job (e.g. stacking the aligned frames) can pass it on
             write_img(output_path, img, icc_profile=read_icc_profile(input_path))
             self.callback(
-                constants.CALLBACK_UPDATE_FRAME_STATUS, self.output_path, output_path, 1000)
+                constants.CALLBACK_UPDATE_FRAME_STATUS, self.output_path, output_path, 1000
+            )
             return img
-        self.print_message(color_str(
-            f"no output resulted from processing input file: {os.path.basename(input_path)}",
-            constants.LOG_COLOR_ALERT), level=logging.ERROR)
-        self.callback(
-            constants.CALLBACK_UPDATE_FRAME_STATUS, self.output_path, output_path, 1001)
+        self.print_message(
+            color_str(
+                f"no output resulted from processing input file: {os.path.basename(input_path)}",
+                constants.LOG_COLOR_ALERT,
+            ),
+            level=logging.ERROR,
+        )
+        self.callback(constants.CALLBACK_UPDATE_FRAME_STATUS, self.output_path, output_path, 1001)
         return None
 
     def end(self):

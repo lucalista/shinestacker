@@ -5,12 +5,19 @@ import ssl
 from urllib.request import urlopen, Request
 from urllib.error import URLError
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox, QCheckBox)
+    QDialog,
+    QVBoxLayout,
+    QHBoxLayout,
+    QPushButton,
+    QLabel,
+    QMessageBox,
+    QCheckBox,
+)
 from PySide6.QtCore import Qt
 from .. import __version__
-from .. retouch.icon_container import icon_container
-from .. config.constants import constants
-from .. config.settings import Settings
+from ..retouch.icon_container import icon_container
+from ..config.constants import constants
+from ..config.settings import Settings
 
 
 class AboutDialog(QDialog):
@@ -100,6 +107,7 @@ def compare_versions(current, latest):
             except ValueError:
                 result.append(part)
         return result
+
     current_parts = parse_version(current)
     latest_parts = parse_version(latest)
     for i in range(max(len(current_parts), len(latest_parts))):
@@ -159,7 +167,7 @@ def show_about_dialog(parent):
                 Update available! Latest version: {latest_version}
                 <br><a href="https://github.com/lucalista/shinestacker/releases/latest">Download here</a>
             </p>
-            """ # noqa E501
+            """  # noqa E501
         else:
             update_text = """
             <p style="color: green; font-weight: bold;">

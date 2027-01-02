@@ -31,7 +31,7 @@ PNG_TAG_MAP = {
     'EXIF_WhiteBalance': ec.WHITEBALANCE,
     'EXIF_ExposureMode': ec.EXPOSUREMODE,
     'EXIF_SceneCaptureType': ec.SCENECAPTURETYPE,
-    'EXIF_DateTimeOriginal': ec.DATETIMEORIGINAL
+    'EXIF_DateTimeOriginal': ec.DATETIMEORIGINAL,
 }
 
 
@@ -236,32 +236,36 @@ def create_xmp_from_exif(exif_data):
                 processed_value = config['processor'](value) if config['processor'] else value
                 if config['type'] == 'simple':
                     xmp_elements.append(
-                        f'<{config["format"]}>{processed_value}</{config["format"]}>')
+                        f'<{config["format"]}>{processed_value}</{config["format"]}>'
+                    )
                 elif config['type'] == 'rdf_alt':
                     xmp_elements.append(
                         f'<{config["format"]}><rdf:Alt>'
                         f'<rdf:li xml:lang="x-default">{processed_value}</rdf:li>'
-                        f'</rdf:Alt></{config["format"]}>')
+                        f'</rdf:Alt></{config["format"]}>'
+                    )
                 elif config['type'] == 'rdf_seq':
                     xmp_elements.append(
                         f'<{config["format"]}><rdf:Seq>'
                         f'<rdf:li>{processed_value}</rdf:li>'
-                        f'</rdf:Seq></{config["format"]}>')
+                        f'</rdf:Seq></{config["format"]}>'
+                    )
                 elif config['type'] == 'datetime':
                     if ':' in processed_value:
                         processed_value = processed_value.replace(':', '-', 2).replace(' ', 'T')
                     xmp_elements.append(
-                        f'<{config["format"]}>{processed_value}</{config["format"]}>')
+                        f'<{config["format"]}>{processed_value}</{config["format"]}>'
+                    )
                 elif config['type'] == 'rational':
-                    float_value = float(value) \
-                        if hasattr(value, 'numerator') \
+                    float_value = (
+                        float(value)
+                        if hasattr(value, 'numerator')
                         else (float(value) if value else 0)
-                    xmp_elements.append(
-                        f'<{config["format"]}>{float_value}</{config["format"]}>')
+                    )
+                    xmp_elements.append(f'<{config["format"]}>{float_value}</{config["format"]}>')
                 elif config['type'] == 'mapped':
                     mapped_value = config['map'].get(value, str(value))
-                    xmp_elements.append(
-                        f'<{config["format"]}>{mapped_value}</{config["format"]}>')
+                    xmp_elements.append(f'<{config["format"]}>{mapped_value}</{config["format"]}>')
     if xmp_elements:
         xmp_content = '\n    '.join(xmp_elements)
         return ec.XMP_TEMPLATE.format(content=xmp_content)

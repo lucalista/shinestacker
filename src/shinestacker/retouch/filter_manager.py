@@ -7,13 +7,16 @@ class FilterManager:
         self.undo_manager = editor.undo_manager
         self.filters = {}
 
-    def register_filter(self, name, filter_class,
-                        update_master_thumbnail, mark_as_modified, filter_gui_set_enabled):
+    def register_filter(
+        self, name, filter_class, update_master_thumbnail, mark_as_modified, filter_gui_set_enabled
+    ):
         filter_obj = filter_class(
-            name, self.editor, self.image_viewer, self.layer_collection, self.undo_manager)
+            name, self.editor, self.image_viewer, self.layer_collection, self.undo_manager
+        )
         self.filters[name] = filter_obj
         filter_obj.connect_signals(
-            update_master_thumbnail, mark_as_modified, filter_gui_set_enabled)
+            update_master_thumbnail, mark_as_modified, filter_gui_set_enabled
+        )
 
     def apply(self, name, **kwargs):
         if name in self.filters:

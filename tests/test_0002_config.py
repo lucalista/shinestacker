@@ -20,11 +20,7 @@ class TestConfig:
 
     def test_init_method_valid_keys(self):
         test_config = _Config()
-        test_config.init(
-            DISABLE_TQDM=True,
-            COMBINED_APP=True,
-            DONT_USE_NATIVE_MENU=False
-        )
+        test_config.init(DISABLE_TQDM=True, COMBINED_APP=True, DONT_USE_NATIVE_MENU=False)
         assert test_config.DISABLE_TQDM is True
         assert test_config.COMBINED_APP is True
         assert test_config.DONT_USE_NATIVE_MENU is False

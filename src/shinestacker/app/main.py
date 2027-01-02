@@ -4,12 +4,25 @@ import sys
 import argparse
 import matplotlib
 import matplotlib.backends.backend_pdf
+
 matplotlib.use('agg')
-from PySide6.QtWidgets import (QApplication, QMainWindow, QVBoxLayout, QHBoxLayout, QStackedWidget,
-                               QMenu, QMessageBox, QDialog, QLabel, QListWidget, QPushButton)
+from PySide6.QtWidgets import (
+    QApplication,
+    QMainWindow,
+    QVBoxLayout,
+    QHBoxLayout,
+    QStackedWidget,
+    QMenu,
+    QMessageBox,
+    QDialog,
+    QLabel,
+    QListWidget,
+    QPushButton,
+)
 from PySide6.QtGui import QAction, QGuiApplication, QCursor
 from PySide6.QtCore import QEvent, QTimer, Signal
 from shinestacker.config.config import config
+
 config.init(DISABLE_TQDM=True, COMBINED_APP=True, DONT_USE_NATIVE_MENU=True)
 from shinestacker.config.constants import constants
 from shinestacker.config.app_config import AppConfig
@@ -19,8 +32,12 @@ from shinestacker.app.gui_utils import fill_app_menu
 from shinestacker.app.help_menu import add_help_action
 from shinestacker.app.open_frames import open_frames
 from shinestacker.app.args_parser_opts import (
-    add_project_arguments, add_retouch_arguments, extract_positional_filename,
-    setup_filename_argument, process_filename_argument, get_bunch_params
+    add_project_arguments,
+    add_retouch_arguments,
+    extract_positional_filename,
+    setup_filename_argument,
+    process_filename_argument,
+    get_bunch_params,
 )
 from shinestacker.app.gui_utils import make_app
 from shinestacker.app.about_dialog import show_update_dialog
@@ -107,9 +124,11 @@ class MainApp(QMainWindow):
         self.stacked_widget.addWidget(self.retouch_window)
         self.app_menu = self.create_menu()
         self.project_window.menuBar().insertMenu(
-            self.project_window.menuBar().actions()[0], self.app_menu)
+            self.project_window.menuBar().actions()[0], self.app_menu
+        )
         self.retouch_window.menuBar().insertMenu(
-            self.retouch_window.menuBar().actions()[0], self.app_menu)
+            self.retouch_window.menuBar().actions()[0], self.app_menu
+        )
         add_help_action(self.project_window)
         add_help_action(self.retouch_window)
         file_menu = None
@@ -158,9 +177,9 @@ class MainApp(QMainWindow):
         app_menu.addAction(self.switch_to_project_action)
         app_menu.addAction(self.switch_to_retouch_action)
         app_menu.addSeparator()
-        fill_app_menu(self, app_menu,
-                      self.project_window.handle_config,
-                      self.retouch_window.handle_config)
+        fill_app_menu(
+            self, app_menu, self.project_window.handle_config, self.retouch_window.handle_config
+        )
         return app_menu
 
     def quit(self):
@@ -185,13 +204,16 @@ class MainApp(QMainWindow):
     def import_from_project(self):
         project = self.project_window.project()
         if project is None:
-            QMessageBox.warning(self.parent(),
-                                "No Active Project", "No project has been created or opened.")
+            QMessageBox.warning(
+                self.parent(), "No Active Project", "No project has been created or opened."
+            )
             return
         if len(project.jobs) == 0:
-            QMessageBox.warning(self.parent(),
-                                "No Jobs In Project", "The current project has no job. "
-                                "Create and run a job first.")
+            QMessageBox.warning(
+                self.parent(),
+                "No Jobs In Project",
+                "The current project has no job. Create and run a job first.",
+            )
             return
         job_paths = {}
         for job in project.jobs:
@@ -200,9 +222,7 @@ class MainApp(QMainWindow):
                 job_paths[job.params['name']] = retouch_path
         if len(job_paths) > 1:
             job_name = SelectionDialog.get_selection(
-                "Job Selection",
-                "Please select one of the active jobs:",
-                job_paths.keys()
+                "Job Selection", "Please select one of the active jobs:", job_paths.keys()
             )
         else:
             job_name = list(job_paths.keys())[0]
@@ -226,15 +246,26 @@ def main():
     parser = argparse.ArgumentParser(
         prog=f'{constants.APP_STRING.lower()}',
         description='Focus stacking App.',
-        epilog=f'This app is part of the {constants.APP_STRING} package.')
+        epilog=f'This app is part of the {constants.APP_STRING} package.',
+    )
     setup_filename_argument(parser)
     app_group = parser.add_mutually_exclusive_group()
-    app_group.add_argument('-j', '--project', action='store_true', help='''
+    app_group.add_argument(
+        '-j',
+        '--project',
+        action='store_true',
+        help='''
 open project window at startup instead of project window (default).
-''')
-    app_group.add_argument('-r', '--retouch', action='store_true', help='''
+''',
+    )
+    app_group.add_argument(
+        '-r',
+        '--retouch',
+        action='store_true',
+        help='''
 open retouch window at startup instead of project window.
-''')
+''',
+    )
     add_project_arguments(parser)
     add_retouch_arguments(parser)
     args = parser.parse_args(filtered_args)
@@ -252,8 +283,10 @@ open retouch window at startup instead of project window.
         sys.exit(1)
     bunch_params = get_bunch_params(args)
     if bunch_params is not None and not (args.path and args.start):
-        print("--bunches, --bunch-frames and --bunch-overlap require --path and --start",
-              file=sys.stderr)
+        print(
+            "--bunches, --bunch-frames and --bunch-overlap require --path and --start",
+            file=sys.stderr,
+        )
         sys.exit(1)
     app = make_app(Application)
     main_app = MainApp()
@@ -288,11 +321,11 @@ open retouch window at startup instead of project window.
         main_app.switch_to_project()
         if args.start:
             QTimer.singleShot(
-                100, lambda: main_app.project_window.new_project_silent_and_run(
-                    args.path, bunch_params))
+                100,
+                lambda: main_app.project_window.new_project_silent_and_run(args.path, bunch_params),
+            )
         else:
-            QTimer.singleShot(
-                100, lambda: main_app.project_window.new_project(args.path))
+            QTimer.singleShot(100, lambda: main_app.project_window.new_project(args.path))
     elif args.image_folder:
         main_app.switch_to_retouch()
         open_frames(main_app.retouch_window, filename, args.image_folder)

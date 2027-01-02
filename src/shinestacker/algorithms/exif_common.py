@@ -96,8 +96,11 @@ def write_tiff_with_metadata(filename, image, exif, exif_extra_tags):
     description = exif.get(ec.IMAGEDESCRIPTION) if hasattr(exif, 'get') else None
     if isinstance(description, bytes):
         description = description.decode('utf-8', errors='ignore')
-    if not isinstance(description, str) or not description.strip() \
-            or _is_tifffile_shape_json(description):
+    if (
+        not isinstance(description, str)
+        or not description.strip()
+        or _is_tifffile_shape_json(description)
+    ):
         description = image_description()
     extra_tags, exif_tags = exif_extra_tags(exif)
     # tifffile writes the description itself; avoid a duplicate tag 270
@@ -159,8 +162,17 @@ def write_tiff_with_exif(filename, image, extra_tags, **kwargs):
         info = tifftools.read_tiff(plain)
         info["ifds"][0]["tags"][tifftools.Tag.EXIFIFD.value] = {
             "datatype": tifftools.Datatype.IFD,
-            "ifds": [[{"tags": {tag_id: _tifftools_entry(dtype, value)
-                                for tag_id, dtype, _count, value, _ in exif_tags}}]]}
+            "ifds": [
+                [
+                    {
+                        "tags": {
+                            tag_id: _tifftools_entry(dtype, value)
+                            for tag_id, dtype, _count, value, _ in exif_tags
+                        }
+                    }
+                ]
+            ],
+        }
         tifftools.write_tiff(info, filename, allowExisting=True)
     finally:
         os.remove(plain)

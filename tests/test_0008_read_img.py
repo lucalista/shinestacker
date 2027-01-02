@@ -92,8 +92,10 @@ class TestReadImgRaw(unittest.TestCase):
             path = os.path.join(tmp_dir, 'test.ARW')
             with open(path, 'wb') as f:
                 f.write(b'')
-            with patch('shinestacker.algorithms.utils.AppConfig.get', return_value=raw_cfg), \
-                    patch('rawpy.imread', return_value=fake_raw):
+            with (
+                patch('shinestacker.algorithms.utils.AppConfig.get', return_value=raw_cfg),
+                patch('rawpy.imread', return_value=fake_raw),
+            ):
                 return read_img(path)
 
     def test_raw_gamma_srgb(self):

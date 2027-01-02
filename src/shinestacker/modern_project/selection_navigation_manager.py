@@ -1,6 +1,6 @@
 # pylint: disable=R0912
 from PySide6.QtCore import QObject
-from .. common_project.project_handler import ProjectHandler
+from ..common_project.project_handler import ProjectHandler
 
 
 class SelectionNavigationManager(ProjectHandler, QObject):
@@ -32,33 +32,53 @@ class SelectionNavigationManager(ProjectHandler, QObject):
             if self._get_action_count(self.selection_state.job_index) > 0:
                 self.select('action', self.selection_state.job_index, 0)
         elif self.selection_state.is_action_selected():
-            if self._get_subaction_count(self.selection_state.job_index,
-                                         self.selection_state.action_index) > 0:
-                self.select('subaction', self.selection_state.job_index,
-                            self.selection_state.action_index, 0)
+            if (
+                self._get_subaction_count(
+                    self.selection_state.job_index, self.selection_state.action_index
+                )
+                > 0
+            ):
+                self.select(
+                    'subaction',
+                    self.selection_state.job_index,
+                    self.selection_state.action_index,
+                    0,
+                )
             else:
                 if self.selection_state.action_index + 1 < self._get_action_count(
-                        self.selection_state.job_index):
-                    self.select('action', self.selection_state.job_index,
-                                self.selection_state.action_index + 1)
+                    self.selection_state.job_index
+                ):
+                    self.select(
+                        'action',
+                        self.selection_state.job_index,
+                        self.selection_state.action_index + 1,
+                    )
                 else:
                     if self.selection_state.job_index + 1 < self.num_project_jobs():
                         next_job_index = self.selection_state.job_index + 1
                         self.select('job', next_job_index)
         elif self.selection_state.is_subaction_selected():
             if self.selection_state.subaction_index + 1 < self._get_subaction_count(
-                    self.selection_state.job_index, self.selection_state.action_index):
-                self.select('subaction', self.selection_state.job_index,
-                            self.selection_state.action_index,
-                            self.selection_state.subaction_index + 1)
+                self.selection_state.job_index, self.selection_state.action_index
+            ):
+                self.select(
+                    'subaction',
+                    self.selection_state.job_index,
+                    self.selection_state.action_index,
+                    self.selection_state.subaction_index + 1,
+                )
             else:
                 if self.selection_state.action_index + 1 < self._get_action_count(
-                        self.selection_state.job_index):
+                    self.selection_state.job_index
+                ):
                     next_action_index = self.selection_state.action_index + 1
-                    if self._get_subaction_count(self.selection_state.job_index,
-                                                 next_action_index) > 0:
-                        self.select('subaction', self.selection_state.job_index,
-                                    next_action_index, 0)
+                    if (
+                        self._get_subaction_count(self.selection_state.job_index, next_action_index)
+                        > 0
+                    ):
+                        self.select(
+                            'subaction', self.selection_state.job_index, next_action_index, 0
+                        )
                     else:
                         self.select('action', self.selection_state.job_index, next_action_index)
                 else:
@@ -69,29 +89,34 @@ class SelectionNavigationManager(ProjectHandler, QObject):
     def select_previous_widget(self):
         if self.selection_state.is_subaction_selected():
             if self.selection_state.subaction_index > 0:
-                self.select('subaction',
-                            self.selection_state.job_index,
-                            self.selection_state.action_index,
-                            self.selection_state.subaction_index - 1)
+                self.select(
+                    'subaction',
+                    self.selection_state.job_index,
+                    self.selection_state.action_index,
+                    self.selection_state.subaction_index - 1,
+                )
             else:
-                self.select('action',
-                            self.selection_state.job_index,
-                            self.selection_state.action_index)
+                self.select(
+                    'action', self.selection_state.job_index, self.selection_state.action_index
+                )
         elif self.selection_state.is_action_selected():
             if self.selection_state.action_index > 0:
                 prev_action_index = self.selection_state.action_index - 1
                 if self._has_subactions_in_action(
-                        self.selection_state.job_index, prev_action_index):
-                    last_subaction_index = self._get_subaction_count(
-                        self.selection_state.job_index, prev_action_index) - 1
-                    self.select('subaction',
-                                self.selection_state.job_index,
-                                prev_action_index,
-                                last_subaction_index)
+                    self.selection_state.job_index, prev_action_index
+                ):
+                    last_subaction_index = (
+                        self._get_subaction_count(self.selection_state.job_index, prev_action_index)
+                        - 1
+                    )
+                    self.select(
+                        'subaction',
+                        self.selection_state.job_index,
+                        prev_action_index,
+                        last_subaction_index,
+                    )
                 else:
-                    self.select('action',
-                                self.selection_state.job_index,
-                                prev_action_index)
+                    self.select('action', self.selection_state.job_index, prev_action_index)
             else:
                 self.select('job', self.selection_state.job_index)
         elif self.selection_state.is_job_selected():
@@ -100,16 +125,14 @@ class SelectionNavigationManager(ProjectHandler, QObject):
                 if self._has_actions_in_job(prev_job_index):
                     last_action_index = self._get_action_count(prev_job_index) - 1
                     if self._has_subactions_in_action(prev_job_index, last_action_index):
-                        last_subaction_index = self._get_subaction_count(
-                            prev_job_index, last_action_index) - 1
-                        self.select('subaction',
-                                    prev_job_index,
-                                    last_action_index,
-                                    last_subaction_index)
+                        last_subaction_index = (
+                            self._get_subaction_count(prev_job_index, last_action_index) - 1
+                        )
+                        self.select(
+                            'subaction', prev_job_index, last_action_index, last_subaction_index
+                        )
                     else:
-                        self.select('action',
-                                    prev_job_index,
-                                    last_action_index)
+                        self.select('action', prev_job_index, last_action_index)
                 else:
                     self.select('job', prev_job_index)
 

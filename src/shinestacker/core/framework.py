@@ -3,9 +3,9 @@ import time
 import logging
 import traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from .. config.constants import constants
-from .. config.config import config
-from .. config.defaults import DEFAULTS
+from ..config.constants import constants
+from ..config.config import config
+from ..config.defaults import DEFAULTS
 from .colors import color_str
 from .logging import setup_logging
 from .core_utils import make_tqdm_bar, make_chunks
@@ -22,7 +22,7 @@ class TqdmCallbacks:
         'step_counts': lambda id, name, counts: TqdmCallbacks.instance().step_counts(name, counts),
         'begin_steps': lambda id, name: TqdmCallbacks.instance().begin_steps(name),
         'end_steps': lambda id, name: TqdmCallbacks.instance().end_steps(),
-        'after_step': lambda id, name, steps: TqdmCallbacks.instance().after_step()
+        'after_step': lambda id, name, steps: TqdmCallbacks.instance().after_step(),
     }
 
     def __init__(self):
@@ -92,14 +92,16 @@ class TaskBase:
     def run(self):
         self._t0 = time.time()
         if not self.enabled:
-            self.get_logger().warning(color_str(self.name + ": entire job disabled",
-                                                constants.LOG_COLOR_ALERT))
+            self.get_logger().warning(
+                color_str(self.name + ": entire job disabled", constants.LOG_COLOR_ALERT)
+            )
         self.callback(constants.CALLBACK_BEFORE_ACTION, self.id, self.name)
         result = self.run_core()
         self.callback(constants.CALLBACK_AFTER_ACTION, self.id, self.name)
         msg_name = color_str(self.name + ":", constants.LOG_COLOR_LEVEL_JOB, "bold")
-        msg_time = color_str(f"elapsed time: {elapsed_time_str(self._t0)}",
-                             constants.LOG_COLOR_LEVEL_JOB)
+        msg_time = color_str(
+            f"elapsed time: {elapsed_time_str(self._t0)}", constants.LOG_COLOR_LEVEL_JOB
+        )
         if result:
             msg_completed = color_str("completed", constants.LOG_COLOR_LEVEL_JOB)
         else:
@@ -126,13 +128,10 @@ class TaskBase:
             tqdm = False
         self.base_message = color_str(self.name, constants.LOG_COLOR_LEVEL_1, "bold")
         if msg != '':
-            self.base_message += (': ' + msg)
+            self.base_message += ': ' + msg
         self.set_terminator(tqdm, end)
         col_str = color_str(self.base_message, constants.LOG_COLOR_LEVEL_1, "bold")
-        self.get_logger(tqdm).log(
-            level=level,
-            msg=f"{begin}{col_str}{TRAILING_SPACES}"
-        )
+        self.get_logger(tqdm).log(level=level, msg=f"{begin}{col_str}{TRAILING_SPACES}")
         self.set_terminator(tqdm)
 
     def sub_message(self, msg, level=logging.INFO, end=None, begin='', tqdm=False):
@@ -140,8 +139,7 @@ class TaskBase:
             tqdm = False
         self.set_terminator(tqdm, end)
         self.get_logger(tqdm).log(
-            level=level,
-            msg=f"{begin}{self.base_message}{msg}{TRAILING_SPACES}"
+            level=level, msg=f"{begin}{self.base_message}{msg}{TRAILING_SPACES}"
         )
         self.set_terminator(tqdm)
 
@@ -190,11 +188,11 @@ class Job(TaskBase):
                 if not self.enabled:
                     z.append("job")
                 msg = " and ".join(z)
-                self.get_logger().warning(color_str(a.name + f": {msg} disabled",
-                                                    constants.LOG_COLOR_ALERT))
+                self.get_logger().warning(
+                    color_str(a.name + f": {msg} disabled", constants.LOG_COLOR_ALERT)
+                )
             else:
-                if self.callback(constants.CALLBACK_CHECK_RUNNING,
-                                 self.id, self.name) is False:
+                if self.callback(constants.CALLBACK_CHECK_RUNNING, self.id, self.name) is False:
                     raise RunStopException(self.name)
                 result = a.run()
                 if not result:
@@ -216,8 +214,7 @@ class SequentialTask(TaskBase):
 
     def set_counts(self, counts):
         self.total_action_counts = counts
-        self.callback(constants.CALLBACK_STEP_COUNTS,
-                      self.id, self.name, self.total_action_counts)
+        self.callback(constants.CALLBACK_STEP_COUNTS, self.id, self.name, self.total_action_counts)
 
     def add_begin_steps(self, steps):
         self.begin_steps += steps
@@ -232,8 +229,7 @@ class SequentialTask(TaskBase):
         return True
 
     def check_running(self):
-        if self.callback(constants.CALLBACK_CHECK_RUNNING,
-                         self.id, self.name) is False:
+        if self.callback(constants.CALLBACK_CHECK_RUNNING, self.id, self.name) is False:
             raise RunStopException(self.name)
 
     def after_step(self, step=-1):
@@ -244,13 +240,19 @@ class SequentialTask(TaskBase):
     def check_step_status(self, idx, result):
         if result:
             self.fail = False
-            self.print_message_r(color_str(
-                f"completed processing step: {self.idx_tot_str(idx)}",
-                constants.LOG_COLOR_LEVEL_1))
+            self.print_message_r(
+                color_str(
+                    f"completed processing step: {self.idx_tot_str(idx)}",
+                    constants.LOG_COLOR_LEVEL_1,
+                )
+            )
         else:
-            self.print_message_r(color_str(
-                f"failed processing step: {self.idx_tot_str(idx)}",
-                constants.LOG_COLOR_ALERT), level=logging.ERROR)
+            self.print_message_r(
+                color_str(
+                    f"failed processing step: {self.idx_tot_str(idx)}", constants.LOG_COLOR_ALERT
+                ),
+                level=logging.ERROR,
+            )
 
     def run_core_serial(self):
         self.current_action_count = 0
@@ -268,9 +270,12 @@ class SequentialTask(TaskBase):
         with ThreadPoolExecutor(max_workers=self.max_threads) as executor:
             future_to_index = {}
             for idx in idx_chunk:
-                self.print_message(color_str(
-                    f"submit processing step: {self.idx_tot_str(idx)}",
-                    constants.LOG_COLOR_LEVEL_1))
+                self.print_message(
+                    color_str(
+                        f"submit processing step: {self.idx_tot_str(idx)}",
+                        constants.LOG_COLOR_LEVEL_1,
+                    )
+                )
                 future = executor.submit(self.run_step, idx)
                 future_to_index[future] = idx
                 self.check_running()
@@ -286,9 +291,12 @@ class SequentialTask(TaskBase):
                     raise e
                 except Exception as e:
                     traceback.print_exc()
-                    self.print_message(color_str(
-                        f"failed processing step: {idx + 1}: {str(e)}",
-                        constants.LOG_COLOR_ALERT))
+                    self.print_message(
+                        color_str(
+                            f"failed processing step: {idx + 1}: {str(e)}",
+                            constants.LOG_COLOR_ALERT,
+                        )
+                    )
 
     def run_core_parallel(self):
         self.current_action_count = 0

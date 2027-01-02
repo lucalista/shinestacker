@@ -6,8 +6,8 @@ import cv2
 import tifffile
 import rawpy
 from PIL import Image
-from .. core.exceptions import ShapeError, BitDepthError, PathTooLong, InvalidWinPath
-from .. config.app_config import AppConfig
+from ..core.exceptions import ShapeError, BitDepthError, PathTooLong, InvalidWinPath
+from ..config.app_config import AppConfig
 
 
 def get_path_extension(path):
@@ -26,9 +26,11 @@ def check_windows_path(path):
         try:
             # pylint: disable=C0415, E0401
             import winreg  # Windows only
+
             # pylint: enable=C0415, E0401
-            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
-                                r"SYSTEM\CurrentControlSet\Control\FileSystem") as key:
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\FileSystem"
+            ) as key:
                 if winreg.QueryValueEx(key, "LongPathsEnabled")[0] == 0:
                     raise PathTooLong(abs_path)
         except Exception as e:
@@ -134,11 +136,11 @@ def read_img(file_path):
                 output_bps=16,
                 output_color=colorspace_map[raw_cfg['output_colorspace']],
                 gamma=gamma_map[raw_cfg['output_gamma']],
-                demosaic_algorithm=getattr(rawpy.DemosaicAlgorithm,
-                                           raw_cfg['demosaic_algorithm']),
+                demosaic_algorithm=getattr(rawpy.DemosaicAlgorithm, raw_cfg['demosaic_algorithm']),
                 use_camera_wb=True,
                 no_auto_bright=not raw_cfg['auto_bright'],
-                auto_bright_thr=raw_cfg['auto_bright_thr'] / 100.0)
+                auto_bright_thr=raw_cfg['auto_bright_thr'] / 100.0,
+            )
             img = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
     elif extension_jpg(file_path):
         img = cv2.imread(file_path)
@@ -180,19 +182,35 @@ def write_img(file_path, img, icc_profile=None):
         cv2.imwrite(file_path, img, [int(cv2.IMWRITE_JPEG_QUALITY), 100])
     elif extension_tif(file_path):
         if img.ndim == 3 and img.shape[2] == 4:
-            tifffile.imwrite(file_path, img, photometric='rgb', compression='lzw',
-                             extrasamples=['UNASSALPHA'], iccprofile=icc_profile)
+            tifffile.imwrite(
+                file_path,
+                img,
+                photometric='rgb',
+                compression='lzw',
+                extrasamples=['UNASSALPHA'],
+                iccprofile=icc_profile,
+            )
         elif icc_profile is not None:
             rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB) if img.ndim == 3 else img
-            tifffile.imwrite(file_path, rgb, photometric='rgb' if img.ndim == 3 else 'minisblack',
-                             iccprofile=icc_profile)
+            tifffile.imwrite(
+                file_path,
+                rgb,
+                photometric='rgb' if img.ndim == 3 else 'minisblack',
+                iccprofile=icc_profile,
+            )
         else:
             cv2.imwrite(file_path, img, [int(cv2.IMWRITE_TIFF_COMPRESSION), 1])
     elif extension_png(file_path):
-        cv2.imwrite(file_path, img, [
-            int(cv2.IMWRITE_PNG_COMPRESSION), 9,
-            int(cv2.IMWRITE_PNG_STRATEGY), cv2.IMWRITE_PNG_STRATEGY_HUFFMAN_ONLY
-        ])
+        cv2.imwrite(
+            file_path,
+            img,
+            [
+                int(cv2.IMWRITE_PNG_COMPRESSION),
+                9,
+                int(cv2.IMWRITE_PNG_STRATEGY),
+                cv2.IMWRITE_PNG_STRATEGY_HUFFMAN_ONLY,
+            ],
+        )
     else:
         raise RuntimeError(f"Invalid extension for file: {file_path}")
 
@@ -276,9 +294,9 @@ def img_subsample(img, subsample, fast=True):
     if fast:
         img_sub = img[::subsample, ::subsample]
     else:
-        img_sub = cv2.resize(img, (0, 0),
-                             fx=1 / subsample, fy=1 / subsample,
-                             interpolation=cv2.INTER_AREA)
+        img_sub = cv2.resize(
+            img, (0, 0), fx=1 / subsample, fy=1 / subsample, interpolation=cv2.INTER_AREA
+        )
     return img_sub
 
 
@@ -426,7 +444,7 @@ def bgr_to_lab(bgr_img):
 
     def f_xyz_to_lab(t):
         delta = 6.0 / 29.0
-        delta_cubed = delta ** 3
+        delta_cubed = delta**3
         result = np.empty_like(t)
         mask = t > delta_cubed
         result[mask] = t[mask] ** (1.0 / 3.0)

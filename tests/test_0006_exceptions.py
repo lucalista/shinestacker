@@ -7,7 +7,7 @@ from shinestacker.core.exceptions import (
     AlignmentError,
     BitDepthError,
     ShapeError,
-    RunStopException
+    RunStopException,
 )
 
 

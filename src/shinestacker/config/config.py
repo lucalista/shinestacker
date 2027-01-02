@@ -29,7 +29,6 @@ class _ConfigBase:
 
 
 class _Config(_ConfigBase):
-
     def __new__(cls):
         return _ConfigBase.__new__(cls)
 
@@ -38,7 +37,7 @@ class _Config(_ConfigBase):
         self._COMBINED_APP = False
         self._DONT_USE_NATIVE_MENU = True
         try:
-            __IPYTHON__ # noqa
+            __IPYTHON__  # noqa
             self._JUPYTER_NOTEBOOK = True
         except Exception:
             self._JUPYTER_NOTEBOOK = False

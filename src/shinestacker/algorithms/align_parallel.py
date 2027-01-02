@@ -8,12 +8,12 @@ import threading
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import numpy as np
-from .. config.constants import constants
-from .. config.defaults import DEFAULTS
-from .. config.app_config import AppConfig
-from .. core.exceptions import RunStopException
-from .. core.colors import color_str
-from .. core.core_utils import make_chunks
+from ..config.constants import constants
+from ..config.defaults import DEFAULTS
+from ..config.app_config import AppConfig
+from ..core.exceptions import RunStopException
+from ..core.colors import color_str
+from ..core.core_utils import make_chunks
 from .utils import read_img, img_bw, get_output_filename
 from .align import AlignFramesBase
 from .feature_match import FeatureCache
@@ -32,18 +32,30 @@ def compose_transforms(t1, t2, transform_type):
 
 
 class AlignFramesParallel(AlignFramesBase):
-    def __init__(self, name='', enabled=True, feature_config=None, matching_config=None,
-                 alignment_config=None, **kwargs):
-        super().__init__(name, enabled, feature_config, matching_config,
-                         alignment_config, use_large_thresholds=False, **kwargs)
-        self.max_threads = kwargs.get(
-            'max_threads', DEFAULTS['align_frames_params']['max_threads'])
+    def __init__(
+        self,
+        name='',
+        enabled=True,
+        feature_config=None,
+        matching_config=None,
+        alignment_config=None,
+        **kwargs,
+    ):
+        super().__init__(
+            name,
+            enabled,
+            feature_config,
+            matching_config,
+            alignment_config,
+            use_large_thresholds=False,
+            **kwargs,
+        )
+        self.max_threads = kwargs.get('max_threads', DEFAULTS['align_frames_params']['max_threads'])
         self.chunk_submit = kwargs.get(
-            'chunk_submit', DEFAULTS['align_frames_params']['chunk_submit'])
-        self.bw_matching = kwargs.get(
-            'bw_matching', DEFAULTS['align_frames_params']['bw_matching'])
-        self.delta_max = kwargs.get(
-            'delta_max', DEFAULTS['align_frames_params']['delta_max'])
+            'chunk_submit', DEFAULTS['align_frames_params']['chunk_submit']
+        )
+        self.bw_matching = kwargs.get('bw_matching', DEFAULTS['align_frames_params']['bw_matching'])
+        self.delta_max = kwargs.get('delta_max', DEFAULTS['align_frames_params']['delta_max'])
         self._img_cache = None
         self._img_shapes = None
         self._img_locks = None
@@ -80,20 +92,21 @@ class AlignFramesParallel(AlignFramesBase):
         with ThreadPoolExecutor(max_workers=len(imgs)) as executor:
             future_to_index = {}
             for idx in idxs:
-                self.print_message(
-                    f"submit alignment matches, {self.image_str(idx)}")
+                self.print_message(f"submit alignment matches, {self.image_str(idx)}")
                 future = executor.submit(self.find_transform, idx)
                 future_to_index[future] = idx
                 filename = self.frame_status_name(self.process.input_filepath(idx))
-                self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                      self.process.output_path, filename, 100)
+                self.process.callback(
+                    constants.CALLBACK_UPDATE_FRAME_STATUS, self.process.output_path, filename, 100
+                )
             for future in as_completed(future_to_index):
                 idx = future_to_index[future]
                 filename = self.frame_status_name(self.process.input_filepath(idx))
                 try:
                     info_messages, warning_messages = future.result()
-                    message = f"{self.image_str(idx)}: " \
-                              f"good matches found: {self._n_good_matches[idx]}"
+                    message = (
+                        f"{self.image_str(idx)}: good matches found: {self._n_good_matches[idx]}"
+                    )
                     if len(info_messages) > 0:
                         message += ", " + ", ".join(info_messages)
                     color = constants.LOG_COLOR_LEVEL_3
@@ -105,27 +118,42 @@ class AlignFramesParallel(AlignFramesBase):
                     self.print_message(message, color=color, level=level)
                     self.step_counter += 1
                     self.process.after_step(self.step_counter)
-                    self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                          self.process.output_path, filename, 101)
+                    self.process.callback(
+                        constants.CALLBACK_UPDATE_FRAME_STATUS,
+                        self.process.output_path,
+                        filename,
+                        101,
+                    )
                     self.process.check_running()
                 except RunStopException as e:
-                    self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                          self.process.output_path, filename, 1001)
+                    self.process.callback(
+                        constants.CALLBACK_UPDATE_FRAME_STATUS,
+                        self.process.output_path,
+                        filename,
+                        1001,
+                    )
                     raise e
                 except Exception as e:
                     traceback.print_exc()
-                    self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                                          self.process.output_path, filename, 1001)
+                    self.process.callback(
+                        constants.CALLBACK_UPDATE_FRAME_STATUS,
+                        self.process.output_path,
+                        filename,
+                        1001,
+                    )
                     self.print_message(
-                        color_str(f"failed processing {self.image_str(idx)}: {str(e)}",
-                                  constants.LOG_COLOR_WARNING),
-                        level=logging.WARNING)
+                        color_str(
+                            f"failed processing {self.image_str(idx)}: {str(e)}",
+                            constants.LOG_COLOR_WARNING,
+                        ),
+                        level=logging.WARNING,
+                    )
             for i in range(self.process.num_input_filepaths()):
                 if self._img_locks[i] >= 2:
                     self._img_cache[i] = None
                     self._img_locks[i] = 0
                     if self._feature_cache is not None:
-                        self._feature_cache.drop(i)     # all workers of this batch have finished
+                        self._feature_cache.drop(i)  # all workers of this batch have finished
         gc.collect()
 
     def begin(self, process):
@@ -134,8 +162,9 @@ class AlignFramesParallel(AlignFramesBase):
         if n_frames < 2:
             return
         self.print_message(f"preprocess {n_frames} images in parallel, cores: {self.max_threads}")
-        self.process.callback(constants.CALLBACK_STEP_COUNTS,
-                              self.process.id, self.process.name, 2 * n_frames)
+        self.process.callback(
+            constants.CALLBACK_STEP_COUNTS, self.process.id, self.process.name, 2 * n_frames
+        )
         input_filepaths = self.process.input_filepaths()
         self._img_cache = [None] * n_frames
         self._img_shapes = [None] * n_frames
@@ -154,8 +183,9 @@ class AlignFramesParallel(AlignFramesBase):
         ref_filepath = input_filepaths[ref_idx]
         sub_img_filepaths.remove(ref_filepath)
         filename = self.frame_status_name(ref_filepath)
-        self.process.callback(constants.CALLBACK_UPDATE_FRAME_STATUS,
-                              self.process.output_path, filename, 101)
+        self.process.callback(
+            constants.CALLBACK_UPDATE_FRAME_STATUS, self.process.output_path, filename, 101
+        )
         self.step_counter = 0
         # a frame is matched with both its neighbours: its features are computed once
         self._feature_cache = FeatureCache()
@@ -181,8 +211,7 @@ class AlignFramesParallel(AlignFramesBase):
         self.print_message("combining transformations")
         transform_type = self.alignment_config['transform']
         if transform_type == constants.ALIGN_RIGID:
-            identity = np.array([[1.0, 0.0, 0.0],
-                                 [0.0, 1.0, 0.0]], dtype=np.float64)
+            identity = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=np.float64)
         else:
             identity = np.eye(3, dtype=np.float64)
         self._cumulative_transforms[ref_idx] = identity
@@ -195,12 +224,15 @@ class AlignFramesParallel(AlignFramesBase):
             target_idx = self._target_indices[i]
             if target_idx is not None and self._cumulative_transforms[target_idx] is not None:
                 self._cumulative_transforms[i] = compose_transforms(
-                    self._transforms[i], self._cumulative_transforms[target_idx], transform_type)
+                    self._transforms[i], self._cumulative_transforms[target_idx], transform_type
+                )
             else:
                 self._cumulative_transforms[i] = None
                 self.print_message(
                     f"warning: no cumulative transform for {self.image_str(i)}",
-                    color=constants.LOG_COLOR_WARNING, level=logging.WARNING)
+                    color=constants.LOG_COLOR_WARNING,
+                    level=logging.WARNING,
+                )
         for idx in range(n_frames):
             self._transforms[idx] = None
         gc.collect()
@@ -210,14 +242,16 @@ class AlignFramesParallel(AlignFramesBase):
             if self._cumulative_transforms[i] is not None:
                 self._cumulative_transforms[i] = self._cumulative_transforms[i].astype(np.float32)
                 is_valid, reason, result = check_transform(
-                    self._cumulative_transforms[i], self._img_shapes[i],
-                    transform_type, *thresholds)
+                    self._cumulative_transforms[i], self._img_shapes[i], transform_type, *thresholds
+                )
                 if is_valid:
                     self.save_transform_result(i, result)
                 else:
                     self.print_message(
                         f"invalid cumulative transform for {self.image_str(i)}",
-                        color=constants.LOG_COLOR_WARNING, level=logging.WARNING)
+                        color=constants.LOG_COLOR_WARNING,
+                        level=logging.WARNING,
+                    )
                 if self.alignment_config['abort_abnormal']:
                     self._cumulative_transforms[i] = None
                     raise RuntimeError(f"invalid cumulative transformation: {reason}")
@@ -225,8 +259,9 @@ class AlignFramesParallel(AlignFramesBase):
                 missing_transforms += 1
         msg = "feature extaction completed"
         if missing_transforms > 0:
-            msg += ", " + color_str(f"images not matched: {missing_transforms}",
-                                    constants.LOG_COLOR_WARNING)
+            msg += ", " + color_str(
+                f"images not matched: {missing_transforms}", constants.LOG_COLOR_WARNING
+            )
         self.print_message(msg)
         self.process.add_begin_steps(n_frames)
 
@@ -266,17 +301,24 @@ class AlignFramesParallel(AlignFramesBase):
             plot_path = os.path.join(
                 self.process.working_path,
                 self.process.plot_path,
-                f"{self.process.name}-matches-{idx_str}.{plots_ext}")
+                f"{self.process.name}-matches-{idx_str}.{plots_ext}",
+            )
         else:
             plot_path = None
         save_plot_name = self.process.output_path if self.name == '' else self.name
         callbacks = {
             'save_plot': lambda plot_path, tag="_default": self.process.callback(
-                constants.CALLBACK_SAVE_PLOT, self.process.id, save_plot_name,
-                f"{self.process.name}: matches\nframe {idx_str}", plot_path, tag),
+                constants.CALLBACK_SAVE_PLOT,
+                self.process.id,
+                save_plot_name,
+                f"{self.process.name}: matches\nframe {idx_str}",
+                plot_path,
+                tag,
+            ),
         }
         m, phase_corr_called, _quality, n_good_matches = self.compute_transformation(
-            idx, img_ref, img_0, callbacks, plot_path, frame_keys=(target_idx, idx))
+            idx, img_ref, img_0, callbacks, plot_path, frame_keys=(target_idx, idx)
+        )
         self._n_good_matches[idx] = n_good_matches
         if m is None:
             if phase_corr_called:
@@ -291,16 +333,18 @@ class AlignFramesParallel(AlignFramesBase):
         if m is None:
             self.print_message(
                 f"no transformation for {self.image_str(idx)}, image skipped",
-                color=constants.LOG_COLOR_WARNING, level=logging.WARNING)
+                color=constants.LOG_COLOR_WARNING,
+                level=logging.WARNING,
+            )
             return None
         callbacks = {
-            'estimation_message':
-                lambda: self.print_message(f'{self.image_str(idx)}: apply image alignment'),
-            'blur_message':
-                lambda: self.print_message(f'{self.image_str(idx)}: blur borders'),
-            'warning':
-                lambda msg: self.print_message(color_str(
-                    f'{self.image_str(idx)}: {msg}', constants.LOG_COLOR_WARNING),
-                    level=logging.WARNING)
+            'estimation_message': lambda: self.print_message(
+                f'{self.image_str(idx)}: apply image alignment'
+            ),
+            'blur_message': lambda: self.print_message(f'{self.image_str(idx)}: blur borders'),
+            'warning': lambda msg: self.print_message(
+                color_str(f'{self.image_str(idx)}: {msg}', constants.LOG_COLOR_WARNING),
+                level=logging.WARNING,
+            ),
         }
         return self.transformation_extractor.apply_alignment_transform(img_0, img_ref, m, callbacks)

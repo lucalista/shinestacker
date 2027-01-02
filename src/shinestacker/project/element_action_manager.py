@@ -65,8 +65,9 @@ class ElementActionManager(ProjectHandler, QObject):
         self.current_file_path = os.path.abspath(path)
         os.chdir(self.current_file_directory())
 
-    def add_undo(self, item, description='', action_type=None,
-                 old_position=None, new_position=None):
+    def add_undo(
+        self, item, description='', action_type=None, old_position=None, new_position=None
+    ):
         self._undo_manager.add(item, description, action_type, old_position, new_position)
 
     def pop_undo(self):
@@ -82,7 +83,7 @@ class ElementActionManager(ProjectHandler, QObject):
             'description': entry['description'],
             'action_type': entry.get('action_type', ''),
             'old_position': entry.get('new_position', (-1, -1, -1)),
-            'new_position': entry.get('old_position', (-1, -1, -1))
+            'new_position': entry.get('old_position', (-1, -1, -1)),
         }
         if 'modern_widget_state' in entry:
             swapped['modern_widget_state'] = entry['modern_widget_state']
@@ -114,13 +115,14 @@ class ElementActionManager(ProjectHandler, QObject):
             return self._swap_positions(entry)
         return None
 
-    def save_undo_state(self, description='', action_type='',
-                        old_position=None, new_position=None):
-        self.save_prev_undo_state(self.project().clone(), description, action_type,
-                                  old_position, new_position)
+    def save_undo_state(self, description='', action_type='', old_position=None, new_position=None):
+        self.save_prev_undo_state(
+            self.project().clone(), description, action_type, old_position, new_position
+        )
 
-    def save_prev_undo_state(self, pre_state, description='', action_type='',
-                             old_position=None, new_position=None):
+    def save_prev_undo_state(
+        self, pre_state, description='', action_type='', old_position=None, new_position=None
+    ):
         self.mark_as_modified()
         self.add_undo(pre_state, description, action_type, old_position, new_position)
         self.project_modified_signal.emit(True)
@@ -160,11 +162,15 @@ class ElementActionManager(ProjectHandler, QObject):
         return self.selection_state.is_subaction_selected()
 
     def confirm_delete_message(self, type_name, element_name):
-        return QMessageBox.question(
-            self.parent(), "Confirm Delete",
-            f"Are you sure you want to delete {type_name} '{element_name}'?",
-            QMessageBox.Yes | QMessageBox.No
-        ) == QMessageBox.Yes
+        return (
+            QMessageBox.question(
+                self.parent(),
+                "Confirm Delete",
+                f"Are you sure you want to delete {type_name} '{element_name}'?",
+                QMessageBox.Yes | QMessageBox.No,
+            )
+            == QMessageBox.Yes
+        )
 
     def copy_element(self):
         if self.selection_state and self.selection_state.is_valid():
@@ -222,8 +228,8 @@ class ElementActionManager(ProjectHandler, QObject):
             clone_position[0] = old_position[0] + 1
         new_position = tuple(clone_position)
         self.save_undo_state(
-            f"Duplicate {self.selection_state.type().title()}",
-            "clone", old_position, new_position)
+            f"Duplicate {self.selection_state.type().title()}", "clone", old_position, new_position
+        )
         container = self.project_container(*idx)
         container.insert(s + 1, element.clone(name_postfix=constants.CLONE_POSTFIX))
         self.selection_state.from_tuple(new_position)
@@ -238,12 +244,12 @@ class ElementActionManager(ProjectHandler, QObject):
             return False
         element_type = self.selection_state.type()
         if confirm and not self.confirm_delete_message(
-                element_type, element.params.get('name', '')):
+            element_type, element.params.get('name', '')
+        ):
             return False
         new_selection = self.new_state_after_delete(self.selection_state)
         new_position = new_selection.to_tuple()
-        self.save_undo_state(
-            f"Delete {element_type.title()}", "delete", old_position, new_position)
+        self.save_undo_state(f"Delete {element_type.title()}", "delete", old_position, new_position)
         deleted_element = None
         idx, s = get_position_stack(old_position)
         if len(idx) == 0:
@@ -279,8 +285,12 @@ class ElementActionManager(ProjectHandler, QObject):
                 new_position[1] = new_index
             else:
                 new_position[0] = new_index
-            self.save_undo_state(f"Move {self.selection_state.type().title()} {direction}",
-                                 "move", old_position, tuple(new_position))
+            self.save_undo_state(
+                f"Move {self.selection_state.type().title()} {direction}",
+                "move",
+                old_position,
+                tuple(new_position),
+            )
             container.insert(new_index, container.pop(current_index))
             self.selection_state.from_tuple(new_position)
             return True
@@ -315,7 +325,8 @@ class ElementActionManager(ProjectHandler, QObject):
         if dialog.exec() == QDialog.Accepted:
             position = selection.to_tuple()
             self.save_prev_undo_state(
-                pre_edit_project, f"Edit {selection.type().title()}", "edit", position, position)
+                pre_edit_project, f"Edit {selection.type().title()}", "edit", position, position
+            )
             return True
         return False
 
@@ -361,8 +372,7 @@ class ElementActionManager(ProjectHandler, QObject):
         self.action_dialog = self.action_config_dialog(job_action)
         if self.action_dialog.exec() != QDialog.Accepted:
             return False
-        new_job_index = 0 if self.num_project_jobs() == 0 \
-            else self.selection_state.job_index + 1
+        new_job_index = 0 if self.num_project_jobs() == 0 else self.selection_state.job_index + 1
         old_position = self.selection_state.to_tuple()
         new_position = (new_job_index, -1, -1)
         self.save_undo_state("Add Job", "add", old_position, new_position)
@@ -417,8 +427,7 @@ class ElementActionManager(ProjectHandler, QObject):
         new_selection = self.new_state_after_insert(self.selection_state)
         old_position = self.selection_state.to_tuple()
         new_position = new_selection.to_tuple()
-        self.save_undo_state(
-            "Add Sub-action", "add", old_position, new_position)
+        self.save_undo_state("Add Sub-action", "add", old_position, new_position)
         action.sub_actions.insert(new_selection.subaction_index, sub_action)
         self.selection_state.from_tuple(new_position)
         return True
