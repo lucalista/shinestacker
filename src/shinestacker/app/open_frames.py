@@ -4,6 +4,19 @@ from PySide6.QtWidgets import QMessageBox, QApplication
 from ..algorithms.utils import extension_supported_input
 
 
+def _warn_missing_images(message):
+    app = QApplication.instance()
+    if not app:
+        return False
+    QMessageBox.warning(
+        app.activeWindow(),
+        "File Not Found",
+        message,
+        QMessageBox.StandardButton.Ok,
+    )
+    return True
+
+
 def open_files(editor, filenames):
     if len(filenames) == 1:
         QTimer.singleShot(100, lambda: editor.io_gui_handler.open_file(filenames[0]))
@@ -25,15 +38,7 @@ def open_files(editor, filenames):
             ),
         )
         return True
-    app = QApplication.instance()
-    if app:
-        parent_widget = app.activeWindow()
-        QMessageBox.warning(
-            parent_widget,
-            "File Not Found",
-            "Can't find processed images to retouch",
-            QMessageBox.StandardButton.Ok,
-        )
+    _warn_missing_images("Can't find processed images to retouch")
     return False
 
 
@@ -52,15 +57,6 @@ def open_frames(editor, filename, path_list):
             )
             full_paths = [os.path.join(path, f) for f in files if extension_supported_input(f)]
             filenames += full_paths
-        else:
-            app = QApplication.instance()
-            if app:
-                parent_widget = app.activeWindow()
-                QMessageBox.warning(
-                    parent_widget,
-                    "File Not Found",
-                    "Can't find processed images",
-                    QMessageBox.StandardButton.Ok,
-                )
-                return False
+        elif _warn_missing_images("Can't find processed images"):
+            return False
     return open_files(editor, filenames)
