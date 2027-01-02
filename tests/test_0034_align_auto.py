@@ -16,8 +16,9 @@ class TestAlignFramesAuto(unittest.TestCase):
         self.assertEqual(align_auto.max_threads, DEFAULTS['align_frames_params']['max_threads'])
         self.assertEqual(align_auto.chunk_submit, DEFAULTS['align_frames_params']['chunk_submit'])
         self.assertEqual(align_auto.bw_matching, DEFAULTS['align_frames_params']['bw_matching'])
-        self.assertEqual(align_auto.num_threads,
-                         min(DEFAULTS['align_frames_params']['max_threads'], 8))
+        self.assertEqual(
+            align_auto.num_threads, min(DEFAULTS['align_frames_params']['max_threads'], 8)
+        )
         self.assertIsNone(align_auto._implementation)
 
     @patch('shinestacker.algorithms.align_auto.os.cpu_count')
@@ -29,7 +30,7 @@ class TestAlignFramesAuto(unittest.TestCase):
             max_threads=16,
             chunk_submit=True,
             bw_matching=True,
-            custom_arg='test'
+            custom_arg='test',
         )
         self.assertEqual(align_auto.mode, 'parallel')
         self.assertEqual(align_auto.memory_limit, 8)
@@ -80,9 +81,8 @@ class TestAlignFramesAuto(unittest.TestCase):
     @patch('shinestacker.algorithms.align_auto.AlignFramesParallel')
     @patch('shinestacker.algorithms.align_auto.os.cpu_count')
     def test_begin_auto_mode_memory_intensive(
-            self, mock_cpu_count, mock_align_parallel,
-            mock_read_img,
-            mock_get_first_image):
+        self, mock_cpu_count, mock_align_parallel, mock_read_img, mock_get_first_image
+    ):
         mock_cpu_count.return_value = 8
         mock_process = Mock()
         mock_process.input_filepaths.return_value = ['test.jpg']
@@ -93,9 +93,9 @@ class TestAlignFramesAuto(unittest.TestCase):
             mode='auto',
             feature_config={
                 'detector': constants.DETECTOR_SIFT,
-                'descriptor': constants.DESCRIPTOR_SIFT
+                'descriptor': constants.DESCRIPTOR_SIFT,
             },
-            matching_config={'match_method': constants.MATCHING_KNN}
+            matching_config={'match_method': constants.MATCHING_KNN},
         )
         align_auto.begin(mock_process)
         mock_align_parallel.assert_called_once()
@@ -103,16 +103,15 @@ class TestAlignFramesAuto(unittest.TestCase):
 
     @patch('shinestacker.algorithms.align_auto.AlignFramesParallel')
     @patch('shinestacker.algorithms.align_auto.os.cpu_count')
-    def test_begin_auto_mode_non_memory_intensive(
-            self, mock_cpu_count, mock_align_parallel):
+    def test_begin_auto_mode_non_memory_intensive(self, mock_cpu_count, mock_align_parallel):
         mock_cpu_count.return_value = 8
         mock_process = Mock()
         align_auto = AlignFramesAuto(
             mode='auto',
             feature_config={
                 'detector': DEFAULTS['align_frames_params']['detector'],
-                'descriptor': DEFAULTS['align_frames_params']['descriptor']
-            }
+                'descriptor': DEFAULTS['align_frames_params']['descriptor'],
+            },
         )
         align_auto.begin(mock_process)
         mock_align_parallel.assert_called_once()
@@ -139,9 +138,8 @@ class TestAlignFramesAuto(unittest.TestCase):
     @patch('shinestacker.algorithms.align_auto.AlignFramesParallel')
     @patch('shinestacker.algorithms.align_auto.os.cpu_count')
     def test_begin_auto_mode_memory_intensive_akaze(
-            self, mock_cpu_count, mock_align_parallel,
-            mock_read_img,
-            mock_get_first_image):
+        self, mock_cpu_count, mock_align_parallel, mock_read_img, mock_get_first_image
+    ):
         mock_cpu_count.return_value = 8
         mock_process = Mock()
         mock_process.input_filepaths.return_value = ['test.jpg']
@@ -152,8 +150,8 @@ class TestAlignFramesAuto(unittest.TestCase):
             mode='auto',
             feature_config={
                 'detector': constants.DETECTOR_AKAZE,
-                'descriptor': constants.DESCRIPTOR_AKAZE
-            }
+                'descriptor': constants.DESCRIPTOR_AKAZE,
+            },
         )
         align_auto.begin(mock_process)
         mock_align_parallel.assert_called_once()
@@ -164,9 +162,8 @@ class TestAlignFramesAuto(unittest.TestCase):
     @patch('shinestacker.algorithms.align_auto.AlignFramesParallel')
     @patch('shinestacker.algorithms.align_auto.os.cpu_count')
     def test_begin_auto_mode_memory_calculation(
-            self, mock_cpu_count, mock_align_parallel,
-            mock_read_img,
-            mock_get_first_image):
+        self, mock_cpu_count, mock_align_parallel, mock_read_img, mock_get_first_image
+    ):
         mock_cpu_count.return_value = 8
         mock_process = Mock()
         mock_process.input_filepaths.return_value = ['test.jpg']
@@ -178,9 +175,9 @@ class TestAlignFramesAuto(unittest.TestCase):
             memory_limit=4,  # enough for more than one SIFT thread on 4 MP 16-bit
             feature_config={
                 'detector': constants.DETECTOR_SIFT,
-                'descriptor': constants.DESCRIPTOR_SIFT
+                'descriptor': constants.DESCRIPTOR_SIFT,
             },
-            matching_config={'match_method': constants.MATCHING_KNN}
+            matching_config={'match_method': constants.MATCHING_KNN},
         )
         align_auto.begin(mock_process)
         mock_align_parallel.assert_called_once()
@@ -206,7 +203,7 @@ class TestAlignFramesAuto(unittest.TestCase):
             feature_config={'detector': 'ORB'},
             matching_config={'method': 'FLANN'},
             alignment_config={'method': 'homography'},
-            custom_setting='test_value'
+            custom_setting='test_value',
         )
         align_auto.begin(mock_process)
         mock_align_parallel.assert_called_once()
@@ -274,23 +271,27 @@ if __name__ == '__main__':
 
 
 class TestAlignFramesAutoSiftThreads(unittest.TestCase):
-    """SIFT used to be estimated at 0.1 GB per megapixel and byte (6.6 GB for a
-    33 MP 16-bit frame), which forced one thread with the default memory limit."""
-
     def _threads(self, memory_limit, shape=(4680, 7020, 3)):
-        with patch('shinestacker.algorithms.align_auto.os.cpu_count', return_value=16), \
-                patch('shinestacker.algorithms.align_auto.get_first_image_file',
-                      return_value='a.tif'), \
-                patch('shinestacker.algorithms.align_auto.read_img',
-                      return_value=np.zeros(shape, dtype=np.uint16)), \
-                patch('shinestacker.algorithms.align_auto.AlignFramesParallel') as parallel, \
-                patch('shinestacker.algorithms.align_auto.AlignFrames') as sequential:
+        with (
+            patch('shinestacker.algorithms.align_auto.os.cpu_count', return_value=16),
+            patch('shinestacker.algorithms.align_auto.get_first_image_file', return_value='a.tif'),
+            patch(
+                'shinestacker.algorithms.align_auto.read_img',
+                return_value=np.zeros(shape, dtype=np.uint16),
+            ),
+            patch('shinestacker.algorithms.align_auto.AlignFramesParallel') as parallel,
+            patch('shinestacker.algorithms.align_auto.AlignFrames') as sequential,
+        ):
             process = Mock()
             process.input_filepaths.return_value = ['a.tif']
-            align_auto = AlignFramesAuto(mode='auto', memory_limit=memory_limit, max_threads=16,
-                                         detector=constants.DETECTOR_SIFT,
-                                         descriptor=constants.DESCRIPTOR_SIFT,
-                                         match_method=constants.MATCHING_KNN)
+            align_auto = AlignFramesAuto(
+                mode='auto',
+                memory_limit=memory_limit,
+                max_threads=16,
+                detector=constants.DETECTOR_SIFT,
+                descriptor=constants.DESCRIPTOR_SIFT,
+                match_method=constants.MATCHING_KNN,
+            )
             align_auto.begin(process)
             if sequential.called:
                 return 1
@@ -300,5 +301,5 @@ class TestAlignFramesAutoSiftThreads(unittest.TestCase):
         self.assertEqual(self._threads(8), 16)
 
     def test_sift_threads_bounded_by_memory(self):
-        self.assertEqual(self._threads(0.5), 2)        # 0.197 GB per frame
+        self.assertEqual(self._threads(0.5), 2)  # 0.197 GB per frame
         self.assertEqual(self._threads(0.1), 1)

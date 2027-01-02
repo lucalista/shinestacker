@@ -5,12 +5,19 @@ from unittest.mock import MagicMock
 import numpy as np
 from shinestacker.config import constants
 from shinestacker.algorithms.align import (
-    DEFAULT_FEATURE_CONFIG, DEFAULT_MATCHING_CONFIG,
-    DEFAULT_ALIGNMENT_CONFIG, AlignFramesBase, AlignFrames
+    DEFAULT_FEATURE_CONFIG,
+    DEFAULT_MATCHING_CONFIG,
+    DEFAULT_ALIGNMENT_CONFIG,
+    AlignFramesBase,
+    AlignFrames,
 )
 from shinestacker.algorithms.transform_estimate import (
-    decompose_affine_matrix, check_affine_matrix, check_homography_distortion, check_transform,
-    AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    decompose_affine_matrix,
+    check_affine_matrix,
+    check_homography_distortion,
+    check_transform,
+    AFFINE_THRESHOLDS,
+    HOMOGRAPHY_THRESHOLDS,
 )
 
 
@@ -103,7 +110,8 @@ def test_check_homography_distortion_valid():
     m = np.eye(3, dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_homography_distortion(
-        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS
+    )
     assert is_valid
     assert "within acceptable limits" in reason
 
@@ -112,7 +120,8 @@ def test_check_homography_distortion_invalid_area():
     m = np.array([[2.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_homography_distortion(
-        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "area change too large" in reason
 
@@ -121,7 +130,8 @@ def test_check_homography_distortion_invalid_aspect():
     m = np.array([[2.0, 0.0, 0.0], [0.0, 0.5, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_homography_distortion(
-        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "aspect ratio change too large" in reason
 
@@ -130,7 +140,8 @@ def test_check_homography_distortion_skew():
     m = np.array([[1.0, 0.5, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_homography_distortion(
-        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "angle distortion too large" in reason
 
@@ -174,8 +185,9 @@ def test_check_affine_matrix_combined_valid():
     angle_rad = math.radians(3.0)
     cos_a = math.cos(angle_rad)
     sin_a = math.sin(angle_rad)
-    m = np.array([[0.95 * cos_a, 0.95 * sin_a, 4.0],
-                  [-0.95 * sin_a, 1.05 * cos_a, -3.0]], dtype=np.float64)
+    m = np.array(
+        [[0.95 * cos_a, 0.95 * sin_a, 4.0], [-0.95 * sin_a, 1.05 * cos_a, -3.0]], dtype=np.float64
+    )
     img_shape = (100, 100)
     is_valid, reason, result = check_affine_matrix(m, img_shape, AFFINE_THRESHOLDS)
     assert is_valid
@@ -186,7 +198,8 @@ def test_check_homography_distortion_valid_scale():
     m = np.array([[1.2, 0.0, 0.0], [0.0, 1.2, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_homography_distortion(
-        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS
+    )
     assert is_valid
     assert "within acceptable limits" in reason
 
@@ -195,7 +208,8 @@ def test_check_homography_distortion_valid_aspect():
     m = np.array([[1.5, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_homography_distortion(
-        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS
+    )
     assert is_valid
     assert "within acceptable limits" in reason
 
@@ -204,7 +218,8 @@ def test_check_homography_distortion_valid_skew():
     m = np.array([[1.0, 0.1, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_homography_distortion(
-        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS
+    )
     assert is_valid
     assert "within acceptable limits" in reason
 
@@ -213,8 +228,9 @@ def test_check_affine_matrix_combined_invalid():
     angle_rad = math.radians(15.0)
     cos_a = math.cos(angle_rad)
     sin_a = math.sin(angle_rad)
-    m = np.array([[0.8 * cos_a, 0.8 * sin_a, 20.0],
-                  [-0.8 * sin_a, 1.2 * cos_a, 15.0]], dtype=np.float64)
+    m = np.array(
+        [[0.8 * cos_a, 0.8 * sin_a, 20.0], [-0.8 * sin_a, 1.2 * cos_a, 15.0]], dtype=np.float64
+    )
     img_shape = (100, 100)
     is_valid, reason, result = check_affine_matrix(m, img_shape, AFFINE_THRESHOLDS)
     assert not is_valid
@@ -228,7 +244,8 @@ def test_check_transform_rigid_valid():
     m = np.array([[1.0, 0.0, 5.0], [0.0, 1.0, 5.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_transform(
-        m, img_shape, constants.ALIGN_RIGID, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, constants.ALIGN_RIGID, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    )
     assert is_valid
     assert "within acceptable limits" in reason
 
@@ -237,7 +254,8 @@ def test_check_transform_homography_valid():
     m = np.eye(3, dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_transform(
-        m, img_shape, constants.ALIGN_HOMOGRAPHY, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, constants.ALIGN_HOMOGRAPHY, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    )
     assert is_valid
     assert "within acceptable limits" in reason
 
@@ -246,7 +264,8 @@ def test_check_transform_homography_invalid_area():
     m = np.array([[2.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_transform(
-        m, img_shape, constants.ALIGN_HOMOGRAPHY, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, constants.ALIGN_HOMOGRAPHY, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "area change too large" in reason
 
@@ -255,7 +274,8 @@ def test_check_transform_homography_invalid_aspect():
     m = np.array([[2.0, 0.0, 0.0], [0.0, 0.5, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_transform(
-        m, img_shape, constants.ALIGN_HOMOGRAPHY, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, constants.ALIGN_HOMOGRAPHY, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "aspect ratio change too large" in reason
 
@@ -264,7 +284,8 @@ def test_check_transform_invalid_type():
     m = np.eye(3, dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_transform(
-        m, img_shape, 'invalid_type', AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, 'invalid_type', AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "invalid transfrom option" in reason
 
@@ -276,7 +297,8 @@ def test_check_transform_rigid_invalid_rotation():
     m = np.array([[cos_a, sin_a, 0], [-sin_a, cos_a, 0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_transform(
-        m, img_shape, constants.ALIGN_RIGID, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, constants.ALIGN_RIGID, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "rotation too large" in reason
 
@@ -285,7 +307,8 @@ def test_check_transform_rigid_invalid_translation():
     m = np.array([[1.0, 0.0, 20.0], [0.0, 1.0, 15.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_transform(
-        m, img_shape, constants.ALIGN_RIGID, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, constants.ALIGN_RIGID, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "translation too large" in reason
 
@@ -294,7 +317,8 @@ def test_check_transform_rigid_invalid_scale():
     m = np.array([[0.8, 0.0, 0.0], [0.0, 1.2, 0.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_transform(
-        m, img_shape, constants.ALIGN_RIGID, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, constants.ALIGN_RIGID, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "x-scale out of range" in reason
 
@@ -303,7 +327,8 @@ def test_check_transform_homography_invalid_skew():
     m = np.array([[1.0, 0.5, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_transform(
-        m, img_shape, constants.ALIGN_HOMOGRAPHY, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, constants.ALIGN_HOMOGRAPHY, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "angle distortion too large" in reason
 
@@ -312,11 +337,13 @@ def test_check_transform_rigid_combined_invalid():
     angle_rad = math.radians(15.0)
     cos_a = math.cos(angle_rad)
     sin_a = math.sin(angle_rad)
-    m = np.array([[0.8 * cos_a, 0.8 * sin_a, 20.0],
-                  [-0.8 * sin_a, 1.2 * cos_a, 15.0]], dtype=np.float64)
+    m = np.array(
+        [[0.8 * cos_a, 0.8 * sin_a, 20.0], [-0.8 * sin_a, 1.2 * cos_a, 15.0]], dtype=np.float64
+    )
     img_shape = (100, 100)
     is_valid, reason, result = check_transform(
-        m, img_shape, constants.ALIGN_RIGID, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, constants.ALIGN_RIGID, AFFINE_THRESHOLDS, HOMOGRAPHY_THRESHOLDS
+    )
     assert not is_valid
     assert "rotation too large" in reason
     assert "x-scale out of range" in reason
@@ -355,8 +382,9 @@ def test_decompose_affine_matrix_combined():
     angle_rad = math.radians(30.0)
     cos_a = math.cos(angle_rad)
     sin_a = math.sin(angle_rad)
-    m = np.array([[1.5 * cos_a, 1.5 * sin_a, 25.0],
-                  [-0.8 * sin_a, 0.8 * cos_a, -15.0]], dtype=np.float64)
+    m = np.array(
+        [[1.5 * cos_a, 1.5 * sin_a, 25.0], [-0.8 * sin_a, 0.8 * cos_a, -15.0]], dtype=np.float64
+    )
     scales, rotation, shear, translation = decompose_affine_matrix(m)
     assert math.isclose(scales[0], 1.5, abs_tol=1e-6)
     assert math.isclose(scales[1], 0.8, abs_tol=1e-6)
@@ -379,7 +407,8 @@ def test_check_homography_distortion_identity():
     m = np.eye(3, dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_homography_distortion(
-        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS
+    )
     assert is_valid
     assert "within acceptable limits" in reason
     area_ratio, aspect_ratio, max_angle_dev = result
@@ -392,7 +421,8 @@ def test_check_homography_distortion_translation():
     m = np.array([[1.0, 0.0, 10.0], [0.0, 1.0, 5.0], [0.0, 0.0, 1.0]], dtype=np.float64)
     img_shape = (100, 100)
     is_valid, reason, result = check_homography_distortion(
-        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS
+    )
     assert is_valid
     assert "within acceptable limits" in reason
     area_ratio, aspect_ratio, max_angle_dev = result
@@ -407,14 +437,14 @@ def test_check_homography_distortion_rotation_scale():
     angle_rad = math.radians(angle)
     cos_a = math.cos(angle_rad)
     sin_a = math.sin(angle_rad)
-    m = np.array([
-        [scale * cos_a, -scale * sin_a, 0],
-        [scale * sin_a, scale * cos_a, 0],
-        [0, 0, 1]
-    ], dtype=np.float64)
+    m = np.array(
+        [[scale * cos_a, -scale * sin_a, 0], [scale * sin_a, scale * cos_a, 0], [0, 0, 1]],
+        dtype=np.float64,
+    )
     img_shape = (100, 100)
     is_valid, reason, result = check_homography_distortion(
-        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS)
+        m, img_shape, homography_thresholds=HOMOGRAPHY_THRESHOLDS
+    )
     assert is_valid
     assert "within acceptable limits" in reason
     area_ratio, aspect_ratio, max_angle_dev = result
@@ -440,7 +470,7 @@ def test_align_frames_base_custom_initialization():
         enabled=False,
         feature_config=custom_feature,
         matching_config=custom_matching,
-        alignment_config=custom_alignment
+        alignment_config=custom_alignment,
     )
     assert not align_base.enabled
     assert align_base.feature_config['detector'] == 'ORB'
@@ -551,8 +581,9 @@ def test_align_frames_run_frame_align_images_exception():
             return np.ones((10, 10, 3))
 
     align_frames.process = MockProcess()
-    align_frames.align_images = lambda idx, img_ref, img_0: \
-        (_ for _ in ()).throw(Exception("Test exception"))
+    align_frames.align_images = lambda idx, img_ref, img_0: (_ for _ in ()).throw(
+        Exception("Test exception")
+    )
     test_image = np.ones((10, 10, 3))
     try:
         align_frames.run_frame(1, 0, test_image)
@@ -609,12 +640,14 @@ def test_align_frames_end_no_plot_summary():
 
 def test_align_frames_end_with_plot_summary_rigid():
     align_frames = AlignFrames(
-        plot_summary=True, alignment_config={
+        plot_summary=True,
+        alignment_config={
             'transform': constants.ALIGN_RIGID,
             'rans_inlier_fraction_threshold': 0.5,
             'rans_avg_error_threshold': 1.0,
-            'rans_max_error_threshold': 2.0
-        })
+            'rans_max_error_threshold': 2.0,
+        },
+    )
 
     class MockProcess:
         ref_idx = 2
@@ -652,12 +685,14 @@ def test_align_frames_end_with_plot_summary_rigid():
 
 def test_align_frames_end_with_plot_summary_homography():
     align_frames = AlignFrames(
-        plot_summary=True, alignment_config={
+        plot_summary=True,
+        alignment_config={
             'transform': constants.ALIGN_HOMOGRAPHY,
             'rans_inlier_fraction_threshold': 0.5,
             'rans_avg_error_threshold': 1.0,
-            'rans_max_error_threshold': 2.0
-        })
+            'rans_max_error_threshold': 2.0,
+        },
+    )
 
     class MockProcess:
         ref_idx = 1
