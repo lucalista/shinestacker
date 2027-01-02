@@ -1,40 +1,80 @@
 import os
 import logging
+import traceback
+import shutil
 import numpy as np
 import cv2
 import pytest
+import tifffile
 from PIL import Image
 from PIL.ExifTags import TAGS
 from PIL.PngImagePlugin import PngInfo
+from PIL.TiffImagePlugin import IFDRational
 from shinestacker.core.logging import setup_logging
 from shinestacker.algorithms.utils import read_img
 from shinestacker.algorithms.exif import (
-    get_exif, copy_exif_from_file_to_file, print_exif, write_image_with_exif_data,
-    save_exif_data, exif_dict, IFDRational)
-from shinestacker.algorithms.exif_common import _parse_xmp_value, parse_xmp_to_exif
+    get_exif,
+    copy_exif_from_file_to_file,
+    print_exif,
+    write_image_with_exif_data,
+    save_exif_data,
+    exif_dict,
+)
+from shinestacker.algorithms.exif_common import (
+    _parse_xmp_value,
+    parse_xmp_to_exif,
+    image_description,
+)
 from shinestacker.algorithms.exif_tiff import (
-    clean_data_for_tiff, _process_tiff_data_safe, write_image_with_exif_data_tif,
-    exif_extra_tags_for_tif, NO_COPY_TIFF_TAGS_ID)
+    clean_data_for_tiff,
+    _process_tiff_data_safe,
+    write_image_with_exif_data_tif,
+    exif_extra_tags_for_tif,
+    NO_COPY_TIFF_TAGS_ID,
+)
+
 from shinestacker.algorithms.exif_jpeg import (
-    add_exif_data_to_jpg_file, _insert_xmp_into_jpeg, extract_enclosed_data_for_jpg,
-    extract_icc_from_jpeg, get_exif_from_jpg)
+    add_exif_data_to_jpg_file,
+    _insert_xmp_into_jpeg,
+    extract_enclosed_data_for_jpg,
+    extract_icc_from_jpeg,
+    get_exif_from_jpg,
+)
 from shinestacker.algorithms import exif_constants as ec
 from shinestacker.algorithms.exif_png import (
-    write_image_with_exif_data_png, get_enhanced_exif_from_png, get_exif_from_png,
-    parse_typed_png_text)
+    write_image_with_exif_data_png,
+    get_enhanced_exif_from_png,
+    get_exif_from_png,
+    parse_typed_png_text,
+)
 from shinestacker.algorithms.exif_constants import safe_decode_bytes
 
 NO_TEST_TIFF_TAGS = [
-    "XMLPacket", "Compression", "StripOffsets", "RowsPerStrip", "StripByteCounts",
-    "ImageResources", "ExifOffset", 34665, "IPTCNAA", 33723, "InterColorProfile"]
+    "XMLPacket",
+    "Compression",
+    "StripOffsets",
+    "RowsPerStrip",
+    "StripByteCounts",
+    "ImageResources",
+    "ExifOffset",
+    34665,
+    "IPTCNAA",
+    33723,
+    "InterColorProfile",
+]
 
 NO_TEST_JPG_TAGS = [34665]
 
 
 @pytest.mark.parametrize(
     "data",
-    [b'not a jpeg', b'\xff\xe2\x00\x20short', b'\xff\xda\x00\x02',
-     b'\xff\xd9\x00\x02', b'\xff\xe1\x00\x04xx\xff\xda\x00\x02'],
+    [
+        b'not a jpeg',
+        b'\xff\xe2\x00\x20short',
+        b'\xff\xda\x00\x02',
+        b'\xff\xd9\x00\x02',
+        b'\xff\xe1\x00\x04xx\xff\xda\x00\x02',
+    ],
 )
 def test_extract_icc_without_complete_profile(data):
     assert extract_icc_from_jpeg(data) is None
@@ -66,9 +106,13 @@ def test_write_jpeg_converts_tags_and_preserves_source_icc(tmp_path):
     source, dest = tmp_path / 'source.jpg', tmp_path / 'dest.jpg'
     profile = b'p' * 128
     Image.new('RGB', (8, 8)).save(source, icc_profile=profile)
-    exif = {ec.ORIENTATION: 3.0, ec.BITSPERSAMPLE: (16, 16, 16),
-            ec.XRESOLUTION: (72, 1), ec.EXIFVERSION: '0231',
-            ec.ARTIST: {'unsupported': 'value'}}
+    exif = {
+        ec.ORIENTATION: 3.0,
+        ec.BITSPERSAMPLE: (16, 16, 16),
+        ec.XRESOLUTION: (72, 1),
+        ec.EXIFVERSION: '0231',
+        ec.ARTIST: {'unsupported': 'value'},
+    }
     add_exif_data_to_jpg_file(exif, str(source), str(dest), verbose=True)
     with Image.open(dest) as image:
         saved = image.getexif()
@@ -122,8 +166,11 @@ def test_exif_jpg():
         logger.info("======== Testing JPG EXIF ======== ")
         logger.info("*** Source JPG EXIF ***")
         exif = copy_exif_from_file_to_file(
-            "examples/input/img-jpg/0000.jpg", "examples/input/img-jpg/0001.jpg",
-            out_filename=out_filename, verbose=True)
+            "examples/input/img-jpg/0000.jpg",
+            "examples/input/img-jpg/0001.jpg",
+            out_filename=out_filename,
+            verbose=True,
+        )
         exif_copy = get_exif(out_filename)
         logger.info("*** Copy JPG EXIF ***")
         print_exif(exif_copy)
@@ -148,10 +195,12 @@ def test_exif_jpg():
                         )
                 elif data_orig is not None:
                     mismatches.append(
-                        f"Tag {tag} missing in copy (ICC profile: {len(data_orig)} bytes)")
+                        f"Tag {tag} missing in copy (ICC profile: {len(data_orig)} bytes)"
+                    )
                 else:
                     mismatches.append(
-                        f"Tag {tag} added in copy (ICC profile: {len(data_copy)} bytes)")
+                        f"Tag {tag} added in copy (ICC profile: {len(data_copy)} bytes)"
+                    )
                 continue
             if isinstance(data_orig, bytes):
                 data_orig = safe_decode_bytes(data_orig)
@@ -170,7 +219,6 @@ def test_exif_jpg():
             assert False, f"Found {len(mismatches)} EXIF mismatches"
     except Exception as e:
         logger.error(f"JPG EXIF test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -193,8 +241,11 @@ def test_exif_tiff():
         logger.info("======== Testing TIFF EXIF ========")
         logging.getLogger(__name__).info("*** Source TIFF EXIF ***")
         exif = copy_exif_from_file_to_file(
-            "examples/input/img-tif/0000.tif", "examples/input/img-tif/0001.tif",
-            out_filename=out_filename, verbose=True)
+            "examples/input/img-tif/0000.tif",
+            "examples/input/img-tif/0001.tif",
+            out_filename=out_filename,
+            verbose=True,
+        )
         image = Image.open(out_filename)
         exif_copy = image.tag_v2 if hasattr(image, 'tag_v2') else image.getexif()
         logging.getLogger(__name__).info("*** Copy TIFF EXIF ***")
@@ -215,7 +266,7 @@ def test_exif_tiff():
             if isinstance(data_copy, bytes) and tag_copy != "InterColorProfile":
                 data_copy = data_copy.decode()
             meta[tag], meta_copy[tag_copy] = data, data_copy
-        for (tag, data, data_copy) in list(common_entries(meta, meta_copy)):
+        for tag, data, data_copy in list(common_entries(meta, meta_copy)):
             if tag not in NO_TEST_TIFF_TAGS and not data == data_copy:
                 if tag in ["XResolution", "YResolution"]:
                     try:
@@ -247,7 +298,8 @@ def test_exif_png():
             image = Image.open(png_file)
             image_array = np.array(image)
             write_image_with_exif_data(
-                exif, image_array, out_filename, verbose=True, color_order='rgb')
+                exif, image_array, out_filename, verbose=True, color_order='rgb'
+            )
             logger.info("*** Written PNG EXIF ***")
             exif_copy = get_exif(out_filename)
             print_exif(exif_copy)
@@ -326,7 +378,8 @@ def test_write_image_with_exif_data_jpg():
                 if original_data != written_data:
                     logger.error(
                         f"JPG EXIF data don't match for tag {tag_id}: "
-                        f"{original_data} != {written_data}")
+                        f"{original_data} != {written_data}"
+                    )
                     assert False
         logger.info("JPG write test passed successfully")
     except Exception as e:
@@ -350,21 +403,21 @@ def test_write_image_with_exif_data_tiff():
         image = read_img("examples/input/img-tif/0001.tif")
         write_image_with_exif_data(exif, image, tiff_out_filename, verbose=True)
         written_image = Image.open(tiff_out_filename)
-        written_exif = written_image.tag_v2 \
-            if hasattr(written_image, 'tag_v2') else \
-            written_image.getexif()
+        written_exif = (
+            written_image.tag_v2 if hasattr(written_image, 'tag_v2') else written_image.getexif()
+        )
         logger.info("*** Written TIFF EXIF ***")
         print_exif(written_exif)
         TIFF_SKIP_TAGS = [
-            258,    # BitsPerSample
-            259,    # Compression
-            273,    # StripOffsets
-            278,    # RowsPerStrip
-            279,    # StripByteCounts
-            282,    # XResolution
-            283,    # YResolution
-            296,    # ResolutionUnit
-            305,    # Software - changed to constants.APP_TITLE
+            258,  # BitsPerSample
+            259,  # Compression
+            273,  # StripOffsets
+            278,  # RowsPerStrip
+            279,  # StripByteCounts
+            282,  # XResolution
+            283,  # YResolution
+            296,  # ResolutionUnit
+            305,  # Software - changed to constants.APP_TITLE
             IMAGERESOURCES,
             INTERCOLORPROFILE,
             XMLPACKET,
@@ -391,7 +444,8 @@ def test_write_image_with_exif_data_tiff():
                     if float(original_data) != float(written_data):
                         logger.error(
                             f"TIFF EXIF data don't match for tag {tag_id}: "
-                            f"{original_data} != {written_data}")
+                            f"{original_data} != {written_data}"
+                        )
                         assert False
                     continue
                 elif hasattr(original_data, 'numerator') or hasattr(written_data, 'numerator'):
@@ -399,18 +453,21 @@ def test_write_image_with_exif_data_tiff():
                         if float(original_data) != float(written_data):
                             logger.error(
                                 f"TIFF EXIF data don't match for tag {tag_id}: "
-                                f"{original_data} != {written_data}")
+                                f"{original_data} != {written_data}"
+                            )
                             assert False
                         continue
                     except (TypeError, ValueError):
                         logger.error(
                             f"TIFF EXIF type mismatch for tag {tag_id}: "
-                            f"{type(original_data)} != {type(written_data)}")
+                            f"{type(original_data)} != {type(written_data)}"
+                        )
                         assert False
                 if not values_equal(original_data, written_data):
                     logger.error(
                         f"TIFF EXIF data don't match for tag {tag_id}: "
-                        f"{original_data} != {written_data}")
+                        f"{original_data} != {written_data}"
+                    )
                     assert False
         logger.info("Skipped tags comparison for:")
         for tag_id in TIFF_SKIP_TAGS:
@@ -469,7 +526,6 @@ def test_write_image_with_exif_data_png():
         logger.info("PNG write test completed successfully")
     except Exception as e:
         logger.error(f"PNG write test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -497,7 +553,6 @@ def test_get_exif_from_png_with_metadata():
         logger.info("✓ PNG metadata extraction test passed")
     except Exception as e:
         logger.error(f"PNG metadata test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -507,8 +562,10 @@ def test_extract_enclosed_data_for_jpg():
         setup_logging()
         logger = logging.getLogger(__name__)
         logger.info("======== Testing extract_enclosed_data_for_jpg ========")
-        test_data = b'Some header data <?xpacket begin="test"?>' \
-                    b'XMP content here<?xpacket end="w"?> trailer data'
+        test_data = (
+            b'Some header data <?xpacket begin="test"?>'
+            b'XMP content here<?xpacket end="w"?> trailer data'
+        )
         result = extract_enclosed_data_for_jpg(test_data, b'<?xpacket', b'<?xpacket end="w"?>')
         assert result is not None, "Should extract XMP data"
         assert b'XMP content here' in result, "Should contain the XMP content"
@@ -563,7 +620,6 @@ def test_exif_extra_tags_for_tif():
         logger.info("✓ exif_extra_tags_for_tif test passed")
     except Exception as e:
         logger.error(f"exif_extra_tags_for_tif test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -602,7 +658,6 @@ def test_write_image_with_exif_data_png_edge_cases():
         logger.info("All PNG edge case tests passed")
     except Exception as e:
         logger.error(f"PNG edge cases test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -638,7 +693,6 @@ def test_save_exif_data_different_formats():
         logger.info("All save_exif_data format tests passed")
     except Exception as e:
         logger.error(f"save_exif_data test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -654,7 +708,6 @@ def test_exif_dict_functionality():
         logger.info("All exif_dict functionality tests passed")
     except Exception as e:
         logger.error(f"exif_dict test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -691,7 +744,6 @@ def test_error_handling():
         logger.info("All error handling tests passed")
     except Exception as e:
         logger.error(f"Error handling test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -719,7 +771,6 @@ def test_print_exif_edge_cases():
         logger.info("All print_exif edge case tests passed")
     except Exception as e:
         logger.error(f"print_exif edge cases test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -790,7 +841,7 @@ def test_exif_exposure_data_detection():
             37386: "FocalLength",
             41986: "ExposureMode",
             41987: "WhiteBalance",
-            41493: "ExposureIndex"
+            41493: "ExposureIndex",
         }
         found_exposure_data = {}
         for tag_id, tag_name in exposure_tags.items():
@@ -817,7 +868,8 @@ def test_exif_exposure_data_detection():
                         assert False
                 logger.info(
                     f"=== RESULT: {preserved_count}/{len(found_exposure_data)} "
-                    "exposure tags preserved ===")
+                    "exposure tags preserved ==="
+                )
         else:
             logger.warning("=== NO EXPOSURE DATA FOUND ===")
             logger.warning("Even with SubIFD extraction, no exposure data was found.")
@@ -828,7 +880,6 @@ def test_exif_exposure_data_detection():
             assert False
     except Exception as e:
         logger.error(f"Exposure data detection test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -852,7 +903,7 @@ def test_exif_subifd_exposure_preservation():
             34855: "ISOSpeedRatings",
             37377: "ShutterSpeedValue",
             37378: "ApertureValue",
-            37386: "FocalLength"
+            37386: "FocalLength",
         }
         found_tags = []
         for tag_id, tag_name in subifd_exposure_tags.items():
@@ -875,18 +926,19 @@ def test_exif_subifd_exposure_preservation():
                     else:
                         logger.warning(
                             f"SubIFD tag {tag_name} not preserved: "
-                            f"{original_exif[tag_id]} -> {copied_exif[tag_id]}")
+                            f"{original_exif[tag_id]} -> {copied_exif[tag_id]}"
+                        )
                         assert False
             logger.info(
                 f"=== RESULT: {preserved_count}/{len(subifd_exposure_tags)} "
-                "SubIFD exposure tags preserved ===")
+                "SubIFD exposure tags preserved ==="
+            )
             if preserved_count != len(subifd_exposure_tags):
                 logger.warning(f"Preserved {preserved_count}/{len(subifd_exposure_tags)} tags")
             else:
                 logger.info("✓ EXIF SubIFD exposure preservation test passed")
     except Exception as e:
         logger.warning(f"SubIFD exposure test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -924,21 +976,22 @@ def test_exif_tiff_with_subifd_data():
                 assert False
         logger.info(
             f"=== RESULT: {preserved_count}/{len(found_exposure)} "
-            "exposure tags preserved in TIFF ===")
+            "exposure tags preserved in TIFF ==="
+        )
         if preserved_count == 0:
             logger.warning(
                 "No exposure data was preserved in TIFF - "
-                "this is a known limitation with tifffile library")
+                "this is a known limitation with tifffile library"
+            )
         elif preserved_count < len(found_exposure):
             logger.warning(
-                f"Only {preserved_count}/{len(found_exposure)} "
-                "exposure tags preserved in TIFF")
+                f"Only {preserved_count}/{len(found_exposure)} exposure tags preserved in TIFF"
+            )
             assert False
         else:
             logger.info("✓ TIFF writing with SubIFD data test passed")
     except Exception as e:
         logger.error(f"TIFF SubIFD test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         logger.warning("TIFF SubIFD test encountered an error but continuing...")
         assert False
@@ -971,7 +1024,7 @@ def test_real_world_tiff_with_exif():
             34855: "ISOSpeedRatings",
             37377: "ShutterSpeedValue",
             37378: "ApertureValue",
-            37386: "FocalLength"
+            37386: "FocalLength",
         }
         preserved_count = 0
         for tag_id, tag_name in exposure_tags.items():
@@ -983,7 +1036,8 @@ def test_real_world_tiff_with_exif():
                 assert False
         logger.info(
             f"=== RESULT: {preserved_count}/{len(exposure_tags)}"
-            " exposure tags preserved in TIFF ===")
+            " exposure tags preserved in TIFF ==="
+        )
         try:
             with Image.open(out_file) as img:
                 img.verify()
@@ -994,7 +1048,6 @@ def test_real_world_tiff_with_exif():
         logger.info("✓ Real-world TIFF test passed")
     except Exception as e:
         logger.error(f"Real-world TIFF test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -1025,7 +1078,7 @@ def test_exif_round_trip_tiff_to_jpg():
             272: "Model",
             306: "DateTime",
             315: "Artist",
-            33432: "Copyright"
+            33432: "Copyright",
         }
         original_exposure_count = sum(1 for tag_id in exposure_tags if tag_id in original_exif)
         logger.info(f"Found {original_exposure_count} exposure tags in original JPG")
@@ -1039,8 +1092,8 @@ def test_exif_round_trip_tiff_to_jpg():
         print_exif(tiff_exif)
         tiff_exposure_count = sum(1 for tag_id in exposure_tags if tag_id in tiff_exif)
         logger.info(
-            f"Preserved {tiff_exposure_count}/{original_exposure_count} "
-            "exposure tags in TIFF")
+            f"Preserved {tiff_exposure_count}/{original_exposure_count} exposure tags in TIFF"
+        )
 
         def normalize_exif_types(exif_dict):
             normalized = {}
@@ -1077,6 +1130,7 @@ def test_exif_round_trip_tiff_to_jpg():
                 else:
                     normalized[tag_id] = value
             return normalized
+
         normalized_tiff_exif = normalize_exif_types(tiff_exif)
         temp_jpg = output_dir + "/roundtrip_final.jpg"
         logger.info("*** Writing JPG with normalized TIFF EXIF ***")
@@ -1087,8 +1141,8 @@ def test_exif_round_trip_tiff_to_jpg():
         print_exif(final_exif)
         final_exposure_count = sum(1 for tag_id in exposure_tags if tag_id in final_exif)
         logger.info(
-            f"Preserved {final_exposure_count}/{original_exposure_count} "
-            "exposure tags in final JPG")
+            f"Preserved {final_exposure_count}/{original_exposure_count} exposure tags in final JPG"
+        )
         logger.info("=== Detailed EXIF Preservation Analysis ===")
         preserved_tags = []
         lost_tags = []
@@ -1112,7 +1166,8 @@ def test_exif_round_trip_tiff_to_jpg():
                             preserved_tags.append((tag_name, original_value, final_value))
                         else:
                             lost_tags.append(
-                                (tag_name, original_value, final_value, "value changed"))
+                                (tag_name, original_value, final_value, "value changed")
+                            )
                     elif values_equal(original_value, final_value):
                         preserved_tags.append((tag_name, original_value, final_value))
                     else:
@@ -1137,7 +1192,8 @@ def test_exif_round_trip_tiff_to_jpg():
             else:
                 logger.warning(
                     "⚠ TIFF->JPEG EXIF round-trip test: "
-                    f"Low preservation rate ({preservation_rate:.1f}%)")
+                    f"Low preservation rate ({preservation_rate:.1f}%)"
+                )
                 assert False
         else:
             logger.warning("No exposure tags found to compare")
@@ -1147,7 +1203,6 @@ def test_exif_round_trip_tiff_to_jpg():
                 logger.info(f"Cleaned up: {temp_file}")
     except Exception as e:
         logger.error(f"TIFF->JPEG round-trip test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -1177,7 +1232,6 @@ def test_pil_exif_basic():
             assert False
     except Exception as e:
         logger.error(f"Basic PIL test failed: {e}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -1203,7 +1257,8 @@ def test_jpg_to_jpg_vs_tiff_to_jpg():
         exposure_tags = [33434, 33437, 34855, 37377, 37378, 37386, 271, 272, 306]
         direct_preserved = sum(1 for tag_id in exposure_tags if tag_id in direct_exif)
         logger.info(
-            f"Direct JPG→JPG preserved {direct_preserved}/{len(exposure_tags)} exposure tags")
+            f"Direct JPG→JPG preserved {direct_preserved}/{len(exposure_tags)} exposure tags"
+        )
         logger.info("*** Test 2: JPG→TIFF→JPG ***")
         temp_tiff = output_dir + "/temp_for_comparison.tif"
         write_image_with_exif_data(exif, test_image, temp_tiff, verbose=False)
@@ -1257,14 +1312,14 @@ def test_jpg_to_jpg_vs_tiff_to_jpg():
         else:
             logger.warning(
                 f"⚠ Unexpected: Direct preserves {direct_preserved}, "
-                f"but via TIFF preserves {final_preserved}")
+                f"but via TIFF preserves {final_preserved}"
+            )
         for f in [temp_tiff, direct_out, final_jpg]:
             if os.path.exists(f):
                 os.remove(f)
                 logger.info(f"Cleaned up: {f}")
     except Exception as e:
         logger.error(f"Comparison test failed: {e}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -1299,7 +1354,6 @@ def test_png_metadata_enhancement():
         logger.info("✓ Enhanced PNG metadata test completed")
     except Exception as e:
         logger.error(f"Enhanced PNG metadata test failed: {e}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -1328,10 +1382,12 @@ def test_enhanced_png_exif():
         logger.info("*** Enhanced PNG EXIF ***")
         print_exif(enhanced_exif)
         key_tags = [271, 272, 33434, 33437, 34855, 37386, 42036]
-        basic_count = sum(1 for tag in key_tags
-                          if tag in basic_exif and basic_exif[tag] is not None)
-        enhanced_count = sum(1 for tag in key_tags
-                             if tag in enhanced_exif and enhanced_exif[tag] is not None)
+        basic_count = sum(
+            1 for tag in key_tags if tag in basic_exif and basic_exif[tag] is not None
+        )
+        enhanced_count = sum(
+            1 for tag in key_tags if tag in enhanced_exif and enhanced_exif[tag] is not None
+        )
         logger.info(f"Key tags found: Basic={basic_count}, Enhanced={enhanced_count}")
         if enhanced_count > basic_count:
             logger.info("✓ Enhanced EXIF extraction successful")
@@ -1340,7 +1396,6 @@ def test_enhanced_png_exif():
             assert False
     except Exception as e:
         logger.error(f"Enhanced PNG EXIF test failed: {e}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -1368,10 +1423,12 @@ def test_unified_exif_with_enhanced_png():
         legacy_exif = get_exif(png_out, enhanced_png_parsing=False)
         print_exif(legacy_exif)
         key_tags = [271, 272, 33434, 33437, 34855, 37386, 42036]
-        unified_count = sum(1 for tag in key_tags
-                            if tag in unified_exif and unified_exif[tag] is not None)
-        legacy_count = sum(1 for tag in key_tags
-                           if tag in legacy_exif and legacy_exif[tag] is not None)
+        unified_count = sum(
+            1 for tag in key_tags if tag in unified_exif and unified_exif[tag] is not None
+        )
+        legacy_count = sum(
+            1 for tag in key_tags if tag in legacy_exif and legacy_exif[tag] is not None
+        )
         logger.info(f"Key tags found: Unified={unified_count}, Legacy={legacy_count}")
         if unified_count > legacy_count:
             logger.info("✓ Unified EXIF with enhanced PNG parsing successful")
@@ -1379,15 +1436,15 @@ def test_unified_exif_with_enhanced_png():
             jpg_out = output_dir + "/test_png_to_jpg.jpg"
             write_image_with_exif_data(unified_exif, test_image, jpg_out, verbose=False)
             roundtrip_exif = get_exif(jpg_out)
-            roundtrip_count = sum(1 for tag in key_tags
-                                  if tag in roundtrip_exif and roundtrip_exif[tag] is not None)
+            roundtrip_count = sum(
+                1 for tag in key_tags if tag in roundtrip_exif and roundtrip_exif[tag] is not None
+            )
             logger.info(f"Key tags preserved in PNG→JPG: {roundtrip_count}/{unified_count}")
         else:
             logger.info("⚠ No improvement with unified EXIF")
             assert False
     except Exception as e:
         logger.error(f"Unified EXIF test failed: {e}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -1422,7 +1479,7 @@ def test_exif_round_trip_jpg_to_png_to_jpg():
             42036: "LensModel",
             36867: "DateTimeOriginal",
             37385: "Flash",
-            41987: "WhiteBalance"
+            41987: "WhiteBalance",
         }
         original_count = sum(1 for tag_id in key_exif_tags if tag_id in original_exif)
         logger.info(f"Found {original_count}/{len(key_exif_tags)} key EXIF tags in original JPG")
@@ -1458,31 +1515,44 @@ def test_exif_round_trip_jpg_to_png_to_jpg():
                 png_exif.get(tag_id)
                 final_value = final_exif.get(tag_id)
                 if final_value is not None:
-                    if (hasattr(original_value, 'numerator') and hasattr(final_value, 'numerator')):
+                    if hasattr(original_value, 'numerator') and hasattr(final_value, 'numerator'):
                         if abs(float(original_value) - float(final_value)) < 0.001:
                             preserved_tags.append((tag_name, original_value, final_value))
                         else:
                             value_changed_tags.append(
-                                (tag_name, original_value, final_value,
-                                 f"value changed: {original_value} -> {final_value}")
+                                (
+                                    tag_name,
+                                    original_value,
+                                    final_value,
+                                    f"value changed: {original_value} -> {final_value}",
+                                )
                             )
-                    elif (isinstance(original_value, (str, bytes)) and
-                          isinstance(final_value, (str, bytes))):
+                    elif isinstance(original_value, (str, bytes)) and isinstance(
+                        final_value, (str, bytes)
+                    ):
                         orig_str = safe_decode_bytes(original_value)
                         final_str = safe_decode_bytes(final_value)
                         if orig_str == final_str:
                             preserved_tags.append((tag_name, original_value, final_value))
                         else:
                             value_changed_tags.append(
-                                (tag_name, original_value, final_value,
-                                 f"value changed: {orig_str} -> {final_str}")
+                                (
+                                    tag_name,
+                                    original_value,
+                                    final_value,
+                                    f"value changed: {orig_str} -> {final_str}",
+                                )
                             )
                     elif original_value == final_value:
                         preserved_tags.append((tag_name, original_value, final_value))
                     else:
                         value_changed_tags.append(
-                            (tag_name, original_value, final_value,
-                             f"value changed: {original_value} -> {final_value}")
+                            (
+                                tag_name,
+                                original_value,
+                                final_value,
+                                f"value changed: {original_value} -> {final_value}",
+                            )
                         )
                 else:
                     lost_tags.append((tag_name, original_value, None, "tag missing in final JPG"))
@@ -1504,21 +1574,26 @@ def test_exif_round_trip_jpg_to_png_to_jpg():
         logger.info("=== ROUND-TRIP PRESERVATION RESULTS ===")
         logger.info(
             f"Perfect preservation: {perfect_preservation_rate:.1f}% "
-            f"({len(preserved_tags)}/{total_tested})")
+            f"({len(preserved_tags)}/{total_tested})"
+        )
         logger.info(
             f"Any preservation: {any_preservation_rate:.1f}% "
-            f"({len(preserved_tags) + len(value_changed_tags)}/{total_tested})")
-        logger.info(
-            f"Completely lost: {len(lost_tags)}/{total_tested}")
-        png_preservation = sum(1 for tag_id in key_exif_tags
-                               if tag_id in original_exif and tag_id in png_exif)
+            f"({len(preserved_tags) + len(value_changed_tags)}/{total_tested})"
+        )
+        logger.info(f"Completely lost: {len(lost_tags)}/{total_tested}")
+        png_preservation = sum(
+            1 for tag_id in key_exif_tags if tag_id in original_exif and tag_id in png_exif
+        )
         png_preservation_rate = png_preservation / total_tested * 100
         logger.info(
-            f"PNG preservation: {png_preservation_rate:.1f}% ({png_preservation}/{total_tested})")
-        assert perfect_preservation_rate >= 60, \
+            f"PNG preservation: {png_preservation_rate:.1f}% ({png_preservation}/{total_tested})"
+        )
+        assert perfect_preservation_rate >= 60, (
             f"Perfect preservation rate too low: {perfect_preservation_rate:.1f}%"
-        assert any_preservation_rate >= 70, \
+        )
+        assert any_preservation_rate >= 70, (
             f"Any preservation rate too low: {any_preservation_rate:.1f}%"
+        )
         for temp_file in [temp_png, final_jpg]:
             if os.path.exists(temp_file):
                 os.remove(temp_file)
@@ -1526,7 +1601,6 @@ def test_exif_round_trip_jpg_to_png_to_jpg():
         logger.info("✓ JPG->PNG->JPG round-trip test completed")
     except Exception as e:
         logger.error(f"JPG->PNG->JPG round-trip test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False, f"JPG->PNG->JPG round-trip test failed: {str(e)}"
 
@@ -1565,36 +1639,42 @@ def test_png_string_tags():
                 found_string_tags = []
                 for key, value in img.text.items():
                     logger.info(f"  {key}: {str(value)[:100]}")
-                    if key in ["CustomTag1", "CustomTag2",
-                               "AnotherStringTag", "Description", "Author"]:
+                    if key in [
+                        "CustomTag1",
+                        "CustomTag2",
+                        "AnotherStringTag",
+                        "Description",
+                        "Author",
+                    ]:
                         found_string_tags.append(key)
                 logger.info(f"Found {len(found_string_tags)} string tags in PNG text chunks")
                 assert "CustomTag1" in img.text, "CustomTag1 should be in PNG text"
-                assert "CustomTag2" in img.text, \
+                assert "CustomTag2" in img.text, (
                     "CustomTag2 (cleaned from PNG_CustomTag2) should be in PNG text"
+                )
                 assert "AnotherStringTag" in img.text, "AnotherStringTag should be in PNG text"
                 assert "Description" in img.text, "Description should be in PNG text"
                 assert "Author" in img.text, "Author should be in PNG text"
-                xmp_tags = [key for key in img.text.keys()
-                            if key.lower().startswith(('xmp', 'xml'))]
+                xmp_tags = [
+                    key for key in img.text.keys() if key.lower().startswith(('xmp', 'xml'))
+                ]
                 logger.info(f"XMP/XML tags found: {len(xmp_tags)}")
-                assert img.text["CustomTag1"] == "Custom Value 1", \
-                    "CustomTag1 value mismatch"
-                assert img.text["CustomTag2"] == "Custom Value 2", \
-                    "CustomTag2 value mismatch"
-                assert img.text["AnotherStringTag"] == "Another Value", \
+                assert img.text["CustomTag1"] == "Custom Value 1", "CustomTag1 value mismatch"
+                assert img.text["CustomTag2"] == "Custom Value 2", "CustomTag2 value mismatch"
+                assert img.text["AnotherStringTag"] == "Another Value", (
                     "AnotherStringTag value mismatch"
+                )
                 logger.info("✓ All string tag values match expected values")
             else:
                 logger.error(
-                    "No text chunks found in PNG - _add_png_text_tag may not have been called")
+                    "No text chunks found in PNG - _add_png_text_tag may not have been called"
+                )
                 assert False, "No text chunks found in PNG"
         assert 271 in written_exif or "Make" in str(written_exif), "Make tag should be preserved"
         assert 272 in written_exif or "Model" in str(written_exif), "Model tag should be preserved"
         logger.info("✓ PNG string tags test passed - _add_png_text_tag was successfully called")
     except Exception as e:
         logger.error(f"PNG string tags test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -1613,7 +1693,6 @@ def test_add_exif_data_to_jpg_file_error_handling():
             logger.warning("Test source file not found, skipping error handling test")
             assert False
         same_file_test = output_dir + "/test_same_file_error.jpg"
-        import shutil
         shutil.copy2(test_source, same_file_test)
         corrupt_exif = {
             # Very long string that might cause buffer issues
@@ -1661,7 +1740,8 @@ def test_add_exif_data_to_jpg_file_error_handling():
                     test_img.verify()
                     test_img.close()
                     logger.info(
-                        "✓ Different files: Output file created and valid despite potential issues")
+                        "✓ Different files: Output file created and valid despite potential issues"
+                    )
                 except Exception as img_error:
                     logger.error(f"Different files: Output file is invalid: {img_error}")
             else:
@@ -1708,19 +1788,18 @@ def test_add_exif_data_to_jpg_file_error_handling():
                     logger.info("✓ Edge case EXIF: EXIF data found in output")
                 else:
                     logger.warning(
-                        "Edge case EXIF: No EXIF data found in output (might be expected)")
+                        "Edge case EXIF: No EXIF data found in output (might be expected)"
+                    )
             else:
                 logger.error("Edge case EXIF: Output file was not created")
                 assert False
         except Exception as e:
             logger.error(f"Edge case EXIF: Unexpected exception: {str(e)}")
-            import traceback
             logger.error(traceback.format_exc())
             assert False
         logger.info("✓ All add_exif_data_to_jpg_file error handling tests passed")
     except Exception as e:
         logger.error(f"add_exif_data_to_jpg_file error handling test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -1767,7 +1846,6 @@ def test_write_image_with_exif_data_error_handling():
         logger.info("✓ All write_image_with_exif_data error handling tests passed")
     except Exception as e:
         logger.error(f"write_image_with_exif_data error handling test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -1782,8 +1860,11 @@ def test_copy_exif_error_handling():
         logger.info("======== Testing copy_exif_from_file_to_file Error Handling ========")
         logger.info("*** Testing non-existent source EXIF file ***")
         non_existent_source = "non_existent_source.jpg"
-        valid_target = "examples/input/img-jpg/0001.jpg" \
-            if os.path.exists("examples/input/img-jpg/0001.jpg") else None
+        valid_target = (
+            "examples/input/img-jpg/0001.jpg"
+            if os.path.exists("examples/input/img-jpg/0001.jpg")
+            else None
+        )
         if valid_target:
             try:
                 copy_exif_from_file_to_file(non_existent_source, valid_target)
@@ -1793,8 +1874,11 @@ def test_copy_exif_error_handling():
                 assert "File does not exist" in str(e)
                 logger.info("✓ Correctly caught exception for non-existent source")
         logger.info("*** Testing non-existent input file ***")
-        valid_source = "examples/input/img-jpg/0000.jpg" \
-            if os.path.exists("examples/input/img-jpg/0000.jpg") else None
+        valid_source = (
+            "examples/input/img-jpg/0000.jpg"
+            if os.path.exists("examples/input/img-jpg/0000.jpg")
+            else None
+        )
         non_existent_input = "non_existent_input.jpg"
         if valid_source:
             try:
@@ -1807,7 +1891,6 @@ def test_copy_exif_error_handling():
         logger.info("✓ All copy_exif_from_file_to_file error handling tests passed")
     except Exception as e:
         logger.error(f"copy_exif_from_file_to_file error handling test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2040,7 +2123,6 @@ def test_add_exif_data_to_jpg_file_same_file():
             logger.warning("Source file not found, skipping test")
             assert False
         test_file = output_dir + "/test_same_file.jpg"
-        import shutil
         shutil.copy2(source_file, test_file)
         exif = get_exif(source_file)
         add_exif_data_to_jpg_file(exif, test_file, test_file, verbose=True)
@@ -2095,7 +2177,8 @@ def test_insert_xmp_no_soi_marker():
         with open(invalid_jpeg, 'wb') as f:
             f.write(b'This is not a JPEG file')
         _insert_xmp_into_jpeg(
-            invalid_jpeg, b'<?xpacket begin="test"?><test>XMP</test>', verbose=True)
+            invalid_jpeg, b'<?xpacket begin="test"?><test>XMP</test>', verbose=True
+        )
         logger.info("✓ XMP insertion no SOI marker test passed")
     except Exception as e:
         logger.error(f"XMP insertion no SOI marker test failed: {str(e)}")
@@ -2115,7 +2198,6 @@ def test_insert_xmp_da_marker():
             logger.warning("Source file not found, skipping test")
             assert False
         test_file = output_dir + "/test_da_marker.jpg"
-        import shutil
         shutil.copy2(source_file, test_file)
         xmp_data = b'<?xpacket begin="test"?><test>XMP Data</test>'
         _insert_xmp_into_jpeg(test_file, xmp_data, verbose=True)
@@ -2218,14 +2300,16 @@ def test_add_exif_tags_to_pnginfo_skip_icc():
         assert os.path.exists(out_file), "Output file should exist"
         with Image.open(out_file) as img:
             if hasattr(img, 'text') and img.text:
-                icc_tags = [key for key in img.text.keys()
-                            if 'icc' in key.lower() or 'profile' in key.lower()]
+                icc_tags = [
+                    key
+                    for key in img.text.keys()
+                    if 'icc' in key.lower() or 'profile' in key.lower()
+                ]
                 assert len(icc_tags) == 0, f"ICC tags should be skipped but found: {icc_tags}"
                 assert "normal_tag" in img.text, "Normal tag should be included"
         logger.info("✓ ICC profile skipping test passed")
     except Exception as e:
         logger.error(f"ICC profile skipping test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2257,7 +2341,6 @@ def test_typed_tag_exception_handling():
         logger.info("✓ Typed tag exception handling test passed")
     except Exception as e:
         logger.error(f"Typed tag exception handling test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2286,7 +2369,6 @@ def test_add_exif_tag_exceptions():
         logger.info("✓ Add EXIF tag exceptions test passed")
     except Exception as e:
         logger.error(f"Add EXIF tag exceptions test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2316,7 +2398,6 @@ def test_png_text_tag_exceptions():
         logger.info("✓ PNG text tag exceptions test passed")
     except Exception as e:
         logger.error(f"PNG text tag exceptions test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2341,7 +2422,6 @@ def test_extract_icc_profile_non_profile():
         logger.info("✓ Extract ICC profile non-profile test passed")
     except Exception as e:
         logger.error(f"Extract ICC profile non-profile test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2360,7 +2440,6 @@ def test_clean_data_for_tiff_rational():
         logger.info("✓ Clean data for TIFF rational test passed")
     except Exception as e:
         logger.error(f"Clean data for TIFF rational test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2393,7 +2472,6 @@ def test_process_tiff_data_edge_cases():
         logger.info("✓ Process TIFF data edge cases test passed")
     except Exception as e:
         logger.error(f"Process TIFF data edge cases test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2421,7 +2499,6 @@ def test_tiff_write_fallback():
         logger.info("✓ TIFF write fallback test passed")
     except Exception as e:
         logger.error(f"TIFF write fallback test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2447,7 +2524,6 @@ def test_exif_dict_exif_prefix():
         logger.info("✓ EXIF dict EXIF_ prefix test passed")
     except Exception as e:
         logger.error(f"EXIF dict EXIF_ prefix test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2465,7 +2541,6 @@ def test_print_exif_none():
             logger.info("✓ Correctly caught None EXIF in print_exif")
     except Exception as e:
         logger.error(f"Print EXIF with None test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2495,10 +2570,11 @@ def test_exif_round_trip_tiff_to_png():
             33437: "FNumber",
             34855: "ISOSpeedRatings",
             37386: "FocalLength",
-            42036: "LensModel"
+            42036: "LensModel",
         }
         filtered_critical_tags = {
-            tag_id: tag_name for tag_id, tag_name in critical_tags.items()
+            tag_id: tag_name
+            for tag_id, tag_name in critical_tags.items()
             if tag_id not in NO_COPY_TIFF_TAGS_ID
         }
         original_tag_count = sum(1 for tag_id in filtered_critical_tags if tag_id in original_exif)
@@ -2507,7 +2583,8 @@ def test_exif_round_trip_tiff_to_png():
         test_image = np.ones((100, 100, 3), dtype=np.uint8) * 128
         logger.info("*** Writing PNG with TIFF EXIF ***")
         write_image_with_exif_data(
-            original_exif, test_image, temp_png, verbose=False, color_order='bgr')
+            original_exif, test_image, temp_png, verbose=False, color_order='bgr'
+        )
         assert os.path.exists(temp_png), "PNG file was not created"
         png_exif = get_exif(temp_png, enhanced_png_parsing=True)
         logger.info("*** PNG EXIF (after writing) ***")
@@ -2536,21 +2613,28 @@ def test_exif_round_trip_tiff_to_png():
                         preserved_tags.append((f"PNG:{tag_name}", original_value, png_value))
                     else:
                         lost_tags.append(
-                            (f"PNG:{tag_name}", original_value, png_value, "value changed in PNG"))
+                            (f"PNG:{tag_name}", original_value, png_value, "value changed in PNG")
+                        )
                 else:
                     lost_tags.append(
-                        (f"PNG:{tag_name}", original_value, None, "tag missing in PNG"))
+                        (f"PNG:{tag_name}", original_value, None, "tag missing in PNG")
+                    )
                 if final_value is not None:
                     if _values_equal(original_value, final_value):
-                        preserved_tags.append(
-                            (f"FINAL:{tag_name}", original_value, final_value))
+                        preserved_tags.append((f"FINAL:{tag_name}", original_value, final_value))
                     else:
                         lost_tags.append(
-                            (f"FINAL:{tag_name}", original_value, final_value,
-                             "value changed in final"))
+                            (
+                                f"FINAL:{tag_name}",
+                                original_value,
+                                final_value,
+                                "value changed in final",
+                            )
+                        )
                 else:
                     lost_tags.append(
-                        (f"FINAL:{tag_name}", original_value, None, "tag missing in final"))
+                        (f"FINAL:{tag_name}", original_value, None, "tag missing in final")
+                    )
         logger.info("✓ PRESERVED TAGS:")
         for tag_name, orig_val, final_val in preserved_tags:
             logger.info(f"  {tag_name}: {orig_val} -> {final_val}")
@@ -2563,11 +2647,11 @@ def test_exif_round_trip_tiff_to_png():
         for tag_id, _tag_name in filtered_critical_tags.items():
             if tag_id in original_exif:
                 total_possible_preservations += 2
-                if tag_id in png_exif and \
-                        _values_equal(original_exif[tag_id], png_exif[tag_id]):
+                if tag_id in png_exif and _values_equal(original_exif[tag_id], png_exif[tag_id]):
                     actual_preservations += 1
-                if tag_id in final_exif and \
-                        _values_equal(original_exif[tag_id], final_exif[tag_id]):
+                if tag_id in final_exif and _values_equal(
+                    original_exif[tag_id], final_exif[tag_id]
+                ):
                     actual_preservations += 1
         if total_possible_preservations > 0:
             preservation_rate = (actual_preservations / total_possible_preservations) * 100
@@ -2578,7 +2662,8 @@ def test_exif_round_trip_tiff_to_png():
             else:
                 logger.warning(
                     msg="⚠ TIFF->PNG EXIF round-trip test: "
-                    "Low preservation rate ({preservation_rate:.1f}%)")
+                    "Low preservation rate ({preservation_rate:.1f}%)"
+                )
                 assert False
         else:
             logger.warning("No critical tags found to compare")
@@ -2588,7 +2673,6 @@ def test_exif_round_trip_tiff_to_png():
                 logger.info(f"Cleaned up: {temp_file}")
     except Exception as e:
         logger.error(f"TIFF->PNG round-trip test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2615,9 +2699,9 @@ def test_exif_jpg_icc_profile():
         out_filename = output_dir + "/test_icc.jpg"
         test_exif = {
             271: "Test Camera",  # Make
-            272: "Test Model",   # Model
+            272: "Test Model",  # Model
             305: "Test Software",
-            34675: dummy_icc,    # INTERCOLORPROFILE
+            34675: dummy_icc,  # INTERCOLORPROFILE
         }
         test_image = np.ones((100, 100, 3), dtype=np.uint8) * 128
         write_image_with_exif_data(test_exif, test_image, out_filename, verbose=True)
@@ -2647,7 +2731,6 @@ def test_exif_jpg_icc_profile():
         logger.info("✓ JPG ICC profile test completed")
     except Exception as e:
         logger.error(f"JPG ICC profile test failed: {str(e)}")
-        import traceback
         logger.error(traceback.format_exc())
         assert False
 
@@ -2716,24 +2799,27 @@ if __name__ == '__main__':
 
 
 def test_tiff_exif_tags_in_exif_ifd(tmp_path):
-    """Exif-only tags (exposure, f-number, ISO, lens, ...) are written to the
-    Exif IFD that tag 34665 points to, not to the image IFD, where libtiff and
-    OpenCV report them as unknown fields."""
-    import numpy as np
-    import tifffile
-    from PIL.TiffImagePlugin import IFDRational
-    from shinestacker.algorithms.exif_tiff import write_image_with_exif_data_tif
-    exif = {271: "Sony", 272: "ILCE-7RM5", 306: "2026:10:19 16:06:49",
-            33434: IFDRational(1, 20), 33437: IFDRational(90, 10), 34855: 100,
-            36867: "2026:10:19 16:06:49", 37386: IFDRational(1000, 10),
-            42036: "FE 100mm F2.8 Macro GM OSS"}
+    exif = {
+        271: "Sony",
+        272: "ILCE-7RM5",
+        306: "2026:10:19 16:06:49",
+        33434: IFDRational(1, 20),
+        33437: IFDRational(90, 10),
+        34855: 100,
+        36867: "2026:10:19 16:06:49",
+        37386: IFDRational(1000, 10),
+        42036: "FE 100mm F2.8 Macro GM OSS",
+    }
     img = np.random.default_rng(0).integers(0, 65535, (32, 48, 3), dtype=np.uint16)
     out = str(tmp_path / "out.tif")
     write_image_with_exif_data_tif(exif, img, out)
     with tifffile.TiffFile(out) as tif:
         page = tif.pages[0]
-        assert not any(33434 <= t <= 33437 or 34850 <= t <= 34867 or t >= 36864 and t != 34675
-                       for t in page.tags.keys() if t != 34665 and t != 34675)
+        assert not any(
+            33434 <= t <= 33437 or 34850 <= t <= 34867 or t >= 36864 and t != 34675
+            for t in page.tags.keys()
+            if t != 34665 and t != 34675
+        )
         sub = page.tags[34665].value
         assert sub["ExposureTime"] == (1, 20) and sub["FNumber"] == (90, 10)
         assert sub["ISOSpeedRatings"] == 100 and sub["LensModel"] == "FE 100mm F2.8 Macro GM OSS"
@@ -2742,9 +2828,6 @@ def test_tiff_exif_tags_in_exif_ifd(tmp_path):
 
 
 def test_image_description_all_formats():
-    import tifffile
-    from shinestacker.algorithms.exif import copy_exif_from_file_to_file
-    from shinestacker.algorithms.exif_common import image_description
     output_dir = "output/img-exif"
     os.makedirs(output_dir, exist_ok=True)
     description = image_description(5)
@@ -2773,14 +2856,13 @@ def test_image_description_all_formats():
 
 
 def test_tiff_old_shape_json_description_replaced():
-    import tifffile
-    from shinestacker.algorithms.exif import copy_exif_from_file_to_file
     output_dir = "output/img-exif"
     os.makedirs(output_dir, exist_ok=True)
     img = (np.random.rand(32, 48, 3) * 255).astype(np.uint8)
     old = output_dir + "/descr_old.tif"
-    tifffile.imwrite(old, img,
-                     metadata={"description": "image generated with ShineStacker package"})
+    tifffile.imwrite(
+        old, img, metadata={"description": "image generated with ShineStacker package"}
+    )
     out = output_dir + "/descr_resaved.tif"
     tifffile.imwrite(out, img)
     copy_exif_from_file_to_file(old, out)

@@ -5,4 +5,4 @@ exclude =
 	.venv
 	dist/*
 max-line-length = 100
-ignore = E402, W503, W504
+ignore = E402, W503, W504, E203

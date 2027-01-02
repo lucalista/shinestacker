@@ -1,8 +1,14 @@
 import pytest
 import logging
 from PySide6.QtWidgets import QApplication
-from shinestacker.gui.gui_logging import (SimpleHtmlFormatter, SimpleHtmlHandler,
-                                          GuiLogger, QTextEditLogger, LogManager, LogWorker)
+from shinestacker.gui.gui_logging import (
+    SimpleHtmlFormatter,
+    SimpleHtmlHandler,
+    GuiLogger,
+    QTextEditLogger,
+    LogManager,
+    LogWorker,
+)
 
 
 @pytest.fixture
@@ -34,7 +40,7 @@ def test_simple_html_formatter():
         lineno=0,
         msg="Test message",
         args=None,
-        exc_info=None
+        exc_info=None,
     )
     formatted = formatter.format(record)
     assert "[INF]" in formatted
@@ -53,7 +59,7 @@ def test_simple_html_handler(qtbot, text_edit_logger):
         lineno=0,
         msg="Warning message",
         args=None,
-        exc_info=None
+        exc_info=None,
     )
     with qtbot.waitSignal(handler.html_signal, timeout=1000):
         handler.emit(record)
@@ -93,11 +99,12 @@ def test_log_manager_start_thread(qtbot, log_manager, text_edit_logger):
     def mock_run():
         worker.html_signal.emit("<div>Test message from worker</div>")
         worker.log_signal.emit("INFO", "Test log message")
+
     worker.run = mock_run
     log_manager.start_thread(worker)
     qtbot.waitUntil(
-        lambda: "Test message from worker" in text_edit_logger.text_edit.toHtml(),
-        timeout=1000)
+        lambda: "Test message from worker" in text_edit_logger.text_edit.toHtml(), timeout=1000
+    )
     logger = logging.getLogger(text_edit_logger.id_str())
     assert logger.level == logging.DEBUG
     assert len(logger.handlers) == 1
@@ -110,6 +117,7 @@ def test_log_manager_handle_end_message():
             self.end_status = status
             self.end_id_str = id_str
             self.end_message = message
+
     test_manager = TestLogManager()
     gui_logger = GuiLogger()
     test_manager.add_gui_logger(gui_logger)

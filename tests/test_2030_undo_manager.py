@@ -122,17 +122,20 @@ def test_undo_rotate_operations():
     undo_manager = UndoManager(mock_transformation_manager, mock_paint_area_manager)
     mock_layer = np.zeros((20, 20))
     undo_manager.undo_stack = [
-        {'description': gui_constants.ROTATE_90_CW_LABEL, 'area': (0, 0, 0, 0)}]
+        {'description': gui_constants.ROTATE_90_CW_LABEL, 'area': (0, 0, 0, 0)}
+    ]
     undo_manager.undo(mock_layer)
     mock_transformation_manager.rotate_90_ccw.assert_called_once_with(False)
     mock_transformation_manager.reset_mock()
     undo_manager.undo_stack = [
-        {'description': gui_constants.ROTATE_90_CCW_LABEL, 'area': (0, 0, 0, 0)}]
+        {'description': gui_constants.ROTATE_90_CCW_LABEL, 'area': (0, 0, 0, 0)}
+    ]
     undo_manager.undo(mock_layer)
     mock_transformation_manager.rotate_90_cw.assert_called_once_with(False)
     mock_transformation_manager.reset_mock()
     undo_manager.undo_stack = [
-        {'description': gui_constants.ROTATE_180_LABEL, 'area': (0, 0, 0, 0)}]
+        {'description': gui_constants.ROTATE_180_LABEL, 'area': (0, 0, 0, 0)}
+    ]
     undo_manager.undo(mock_layer)
     mock_transformation_manager.rotate_180.assert_called_once_with(False)
 
@@ -170,17 +173,20 @@ def test_redo_rotate_operations():
     undo_manager = UndoManager(mock_transformation_manager, mock_paint_area_manager)
     mock_layer = np.zeros((20, 20))
     undo_manager.redo_stack = [
-        {'description': gui_constants.ROTATE_90_CW_LABEL, 'area': (0, 0, 0, 0)}]
+        {'description': gui_constants.ROTATE_90_CW_LABEL, 'area': (0, 0, 0, 0)}
+    ]
     undo_manager.redo(mock_layer)
     mock_transformation_manager.rotate_90_cw.assert_called_once_with(False)
     mock_transformation_manager.reset_mock()
     undo_manager.redo_stack = [
-        {'description': gui_constants.ROTATE_90_CCW_LABEL, 'area': (0, 0, 0, 0)}]
+        {'description': gui_constants.ROTATE_90_CCW_LABEL, 'area': (0, 0, 0, 0)}
+    ]
     undo_manager.redo(mock_layer)
     mock_transformation_manager.rotate_90_ccw.assert_called_once_with(False)
     mock_transformation_manager.reset_mock()
     undo_manager.redo_stack = [
-        {'description': gui_constants.ROTATE_180_LABEL, 'area': (0, 0, 0, 0)}]
+        {'description': gui_constants.ROTATE_180_LABEL, 'area': (0, 0, 0, 0)}
+    ]
     undo_manager.redo(mock_layer)
     mock_transformation_manager.rotate_180.assert_called_once_with(False)
 

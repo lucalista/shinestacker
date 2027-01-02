@@ -17,9 +17,7 @@ class MockElement:
 
     def clone(self, name_postfix=''):
         new_elem = MockElement(
-            self.params.get('name', '') + name_postfix,
-            self.type_name,
-            self._enabled
+            self.params.get('name', '') + name_postfix, self.type_name, self._enabled
         )
         new_elem.sub_actions = [sa.clone() for sa in self.sub_actions]
         return new_elem
@@ -54,8 +52,7 @@ class TestElementActionManager(unittest.TestCase):
         self.project = MockProject()
         self.selection_state = SelectionState()
         self.undo_manager = ProjectUndoManager()
-        self.manager = ElementActionManager(
-            self.project, self.undo_manager, self.selection_state)
+        self.manager = ElementActionManager(self.project, self.undo_manager, self.selection_state)
         self.manager.save_undo_state = Mock()
         self.manager.parent = Mock(return_value=None)
         self.manager.project = Mock(return_value=self.project)

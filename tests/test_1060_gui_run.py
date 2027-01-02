@@ -6,7 +6,11 @@ from shinestacker.config.constants import constants
 from shinestacker.gui.colors import ColorEntry
 from shinestacker.common_project.run_worker import RunWorker, JobLogWorker
 from shinestacker.classic_project.gui_run import (
-    ColorPalette, ColorButton, TimerProgressBar, RunWindow)
+    ColorPalette,
+    ColorButton,
+    TimerProgressBar,
+    RunWindow,
+)
 
 
 @pytest.fixture(scope="session")

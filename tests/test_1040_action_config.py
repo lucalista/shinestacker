@@ -1,11 +1,21 @@
 import pytest
 from unittest.mock import MagicMock, patch
 from PySide6.QtWidgets import QApplication, QFormLayout
+from shinestacker.config.app_config import AppConfig
+from shinestacker.config.defaults import DEFAULTS
 from shinestacker.gui.action_config import FieldBuilder
 from shinestacker.gui.action_config_dialog import (
-    ActionConfigDialog, DefaultActionConfigurator,
-    FIELD_TEXT, FIELD_ABS_PATH, FIELD_REL_PATH, FIELD_FLOAT,
-    FIELD_INT, FIELD_INT_TUPLE, FIELD_BOOL, FIELD_COMBO)
+    ActionConfigDialog,
+    DefaultActionConfigurator,
+    FIELD_TEXT,
+    FIELD_ABS_PATH,
+    FIELD_REL_PATH,
+    FIELD_FLOAT,
+    FIELD_INT,
+    FIELD_INT_TUPLE,
+    FIELD_BOOL,
+    FIELD_COMBO,
+)
 
 
 @pytest.fixture(scope="session")
@@ -55,15 +65,17 @@ def test_field_builder_add_field(form_layout, mock_action, qapp):
     int_field = builder.add_field('int_field', FIELD_INT, 'Integer Field')
     assert int_field is not None
     assert 'int_field' in builder.fields
-    int_tuple_field = builder.add_field('int_tuple', FIELD_INT_TUPLE, 'Integer Tuple',
-                                        size=2, labels=('X', 'Y'))
+    int_tuple_field = builder.add_field(
+        'int_tuple', FIELD_INT_TUPLE, 'Integer Tuple', size=2, labels=('X', 'Y')
+    )
     assert int_tuple_field is not None
     assert 'int_tuple' in builder.fields
     bool_field = builder.add_field('bool_field', FIELD_BOOL, 'Boolean Field')
     assert bool_field is not None
     assert 'bool_field' in builder.fields
-    combo_field = builder.add_field('combo_field', FIELD_COMBO, 'Combo Field',
-                                    options=['Option1', 'Option2'])
+    combo_field = builder.add_field(
+        'combo_field', FIELD_COMBO, 'Combo Field', options=['Option1', 'Option2']
+    )
     assert combo_field is not None
     assert 'combo_field' in builder.fields
 
@@ -85,12 +97,13 @@ def test_field_builder_update_params(form_layout, mock_action, tmp_path, qapp):
     builder.add_field('text_field', FIELD_TEXT, 'Text Field')
     builder.add_field('abs_path', FIELD_ABS_PATH, 'Absolute Path')
     builder.add_field(
-        'float_field', FIELD_FLOAT,
-        'Float Field', default=3.14, min_val=0.0, max_val=10.0, step=0.1)
+        'float_field', FIELD_FLOAT, 'Float Field', default=3.14, min_val=0.0, max_val=10.0, step=0.1
+    )
     builder.add_field('int_field', FIELD_INT, 'Integer Field')
     builder.add_field('bool_field', FIELD_BOOL, 'Boolean Field')
-    builder.add_field('combo_field', FIELD_COMBO, 'Combo Field',
-                      options=['Option1', 'Option2'], default='Option1')
+    builder.add_field(
+        'combo_field', FIELD_COMBO, 'Combo Field', options=['Option1', 'Option2'], default='Option1'
+    )
     builder.fields['text_field']['widget'].setText("Test Value")
     builder.fields['abs_path']['widget'].layout().itemAt(0).widget().setText(str(tmp_path))
     builder.fields['float_field']['widget'].setValue(3.14)
@@ -125,28 +138,35 @@ def test_field_builder_required_fields(form_layout, mock_action, qapp):
     mock_warning.assert_called_once()
 
 
-SIFT_DEFAULTS = {'detector': 'SIFT', 'descriptor': 'SIFT', 'match_method': 'KNN',
-                 'sift_backend': 'opencv'}
+SIFT_DEFAULTS = {
+    'detector': 'SIFT',
+    'descriptor': 'SIFT',
+    'match_method': 'KNN',
+    'sift_backend': 'opencv',
+}
 
 
 def _default_params(**overrides):
-    # AppConfig reads the user's settings file, and the built-in detector is ORB, so the
-    # dialog gets fixed defaults: the built-in ones with a SIFT setup, unless overridden
-    from shinestacker.config.app_config import AppConfig
-    from shinestacker.config.defaults import DEFAULTS
     get = AppConfig.get
     defaults = {**DEFAULTS['align_frames_params'], **SIFT_DEFAULTS, **overrides}
-    return patch.object(AppConfig, 'get', side_effect=lambda key, default=None: (
-        defaults if key == 'align_frames_params' else get(key, default)))
+    return patch.object(
+        AppConfig,
+        'get',
+        side_effect=lambda key, default=None: (
+            defaults if key == 'align_frames_params' else get(key, default)
+        ),
+    )
 
 
 def _align_dialog(mock_action, params, silx=True, **defaults):
     # silx: whether the opencl extra (silx, pyopencl) is installed
     mock_action.type_name = "AlignFrames"
     mock_action.params = {'border_value': [0, 0, 0, 0], **params}
-    with patch('shinestacker.gui.config_dialog.ConfigDialog.adjust_dialog_size'), \
-            patch('shinestacker.gui.action_config_dialog.silx_installed', return_value=silx), \
-            _default_params(**defaults):
+    with (
+        patch('shinestacker.gui.config_dialog.ConfigDialog.adjust_dialog_size'),
+        patch('shinestacker.gui.action_config_dialog.silx_installed', return_value=silx),
+        _default_params(**defaults),
+    ):
         return ActionConfigDialog(mock_action, '.')
 
 

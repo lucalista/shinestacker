@@ -211,7 +211,8 @@ def test_device_name_selects_gpu_and_strips_whitespace(monkeypatch):
     ocl = SimpleNamespace(create_context=lambda **kwargs: (
         calls.append(kwargs) or SimpleNamespace(devices=[SimpleNamespace(name=' Test GPU ')])))
     monkeypatch.setattr(silx_sift, '_probe', {'usable': True, 'has_gpu': True})
-    monkeypatch.setattr(silx_sift.importlib, 'import_module', lambda _name: SimpleNamespace(ocl=ocl))
+    monkeypatch.setattr(
+        silx_sift.importlib, 'import_module', lambda _name: SimpleNamespace(ocl=ocl))
     assert silx_sift.device_name() == 'Test GPU'
     assert calls == [{'devicetype': 'GPU'}]
 

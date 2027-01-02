@@ -132,7 +132,7 @@ ignore = [
     "TRY003",
     # Allow plain TODO comments
     "FIX002", "TD002", "TD003",
-    "B905", "B017"
+    "B905", "B017", "E203"
 ]
 
 [tool.ruff.lint.per-file-ignores]

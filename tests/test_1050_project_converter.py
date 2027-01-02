@@ -70,11 +70,7 @@ def test_run_stopped_job(converter, logger):
 
 
 def test_filter_dict_keys(converter):
-    test_dict = {
-        "prefix_key1": "value1",
-        "prefix_key2": "value2",
-        "other_key": "value3"
-    }
+    test_dict = {"prefix_key1": "value1", "prefix_key2": "value2", "other_key": "value3"}
     with_prefix, without_prefix = converter.filter_dict_keys(test_dict, "prefix_")
     assert with_prefix == {"key1": "value1", "key2": "value2"}
     assert without_prefix == {"other_key": "value3"}
@@ -96,8 +92,8 @@ def test_job_with_valid_config(converter, tmp_path):
             "name": "test_job",
             "enabled": True,
             "working_path": working_path,
-            "input_path": "input/path"
-        }
+            "input_path": "input/path",
+        },
     )
     config.sub_actions = []
     job = converter.job(config)
@@ -114,11 +110,13 @@ def test_project_with_multiple_jobs(converter, tmp_path):
     os.makedirs(working_path1)
     os.makedirs(working_path2)
     project = Project()
-    job1 = ActionConfig("JOB_TYPE",
-                        {"name": "job1", "enabled": True, "working_path": working_path1})
+    job1 = ActionConfig(
+        "JOB_TYPE", {"name": "job1", "enabled": True, "working_path": working_path1}
+    )
     job1.sub_actions = []
-    job2 = ActionConfig("JOB_TYPE",
-                        {"name": "job2", "enabled": True, "working_path": working_path2})
+    job2 = ActionConfig(
+        "JOB_TYPE", {"name": "job2", "enabled": True, "working_path": working_path2}
+    )
     job2.sub_actions = []
     project.jobs = [job1, job2]
     jobs = converter.project(project)
@@ -135,7 +133,7 @@ def test_run_job_with_mock_job(converter, real_job):
             "name": real_job.name,
             "enabled": real_job.enabled,
             "working_path": real_job.working_path,
-        }
+        },
     )
     with patch.object(converter, 'job', return_value=real_job):
         with patch.object(converter, 'run', return_value=(constants.RUN_COMPLETED, "")):
@@ -151,11 +149,14 @@ def test_run_project(converter):
     job2 = ActionConfig("JOB_TYPE", {"name": "job2", "enabled": True, "working_path": "/tmp/job2"})
     job2.sub_actions = []
     project.jobs = [job1, job2]
-    with patch.object(converter, 'project',
-                      return_value=[MagicMock(), MagicMock()]) as mock_project:
-        with patch.object(converter, 'run',
-                          side_effect=[(constants.RUN_COMPLETED, ""),
-                                       (constants.RUN_COMPLETED, "")]):
+    with patch.object(
+        converter, 'project', return_value=[MagicMock(), MagicMock()]
+    ) as mock_project:
+        with patch.object(
+            converter,
+            'run',
+            side_effect=[(constants.RUN_COMPLETED, ""), (constants.RUN_COMPLETED, "")],
+        ):
             status, msg = converter.run_project(project)
     assert status == constants.RUN_COMPLETED
     assert msg == ""

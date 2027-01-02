@@ -3,7 +3,6 @@ from shinestacker.common_project.selection_state import SelectionState
 
 
 class TestSelectionState(unittest.TestCase):
-
     def test_init_default(self):
         state = SelectionState()
         self.assertEqual(state.job_index, -1)
