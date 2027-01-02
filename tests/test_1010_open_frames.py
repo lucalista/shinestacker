@@ -13,7 +13,7 @@ from shinestacker.app import open_frames
         (True, "Can't find processed images"),
     ],
 )
-def test_missing_images_warning(monkeypatch, tmp_path, use_paths, message):
+def test_missing_processed_images_warning(monkeypatch, tmp_path, use_paths, message):
     app = MagicMock()
     monkeypatch.setattr(open_frames.QApplication, "instance", lambda: app)
     warning = MagicMock()

@@ -40,16 +40,23 @@ def get_exif(exif_filename, enhanced_png_parsing=True):
             raise RuntimeError(f"PIL.Image.open UnidentifiedImageError exception: {str(e)}") from e
         image = None
 
-    if extension_tif(exif_filename) or is_raw:
-        return get_exif_from_tiff(image, exif_filename)
-    if extension_jpg(exif_filename):
-        return get_exif_from_jpg(image, exif_filename)
-    if extension_png(exif_filename):
-        if enhanced_png_parsing:
-            return get_enhanced_exif_from_png(image)
-        exif_data = get_exif_from_png(image)
-        return exif_data if exif_data else image.getexif()
-    return image.getexif()
+    try:
+        if extension_tif(exif_filename) or is_raw:
+            exif_data = get_exif_from_tiff(image, exif_filename)
+            # Pillow can lazily read TIFF tag values from the image file.
+            dict(exif_data)
+            return exif_data
+        if extension_jpg(exif_filename):
+            return get_exif_from_jpg(image, exif_filename)
+        if extension_png(exif_filename):
+            if enhanced_png_parsing:
+                return get_enhanced_exif_from_png(image)
+            exif_data = get_exif_from_png(image)
+            return exif_data if exif_data else image.getexif()
+        return image.getexif()
+    finally:
+        if image is not None:
+            image.close()
 
 
 def write_image_with_exif_data(exif, image, out_filename, verbose=False, color_order="auto"):
